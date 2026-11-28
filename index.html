@@ -46,7 +46,7 @@ th{position:sticky;top:0;background:var(--bg);cursor:pointer}td[contenteditable]
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div class="box" id="vb">
- <div class="row"><input id="vq" style="flex:1;min-width:180px" placeholder="Ask or update: “who do I need to follow up?”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button></div>
+ <div class="row"><input id="vq" style="flex:1;min-width:180px" placeholder="Say or type: “spoke to nayblanco, she loved the beats, check back next week”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button></div>
  <div id="vout" style="margin-top:10px"></div>
  <div id="ql" style="display:none;margin-top:10px" class="det">
   <input id="qn" list="dl" placeholder="Artist handle (new names are added)"><datalist id="dl"></datalist>
@@ -60,7 +60,7 @@ th{position:sticky;top:0;background:var(--bg);cursor:pointer}td[contenteditable]
 </main>
 <script>
 (function(){
-const C=[["id","ID"],["h","Artist"],["st","Status"],["il","Interest"],["last","Last contact"],["nx","Next follow-up"],["nt","Follow-up note"],["tabs","Lists"],["fee","Fee"],["paid","Paid"],["rem","Remaining"],["fu","Pay follow-up"],["rk","Rank"],["step","Next step"],["pt","Project"],["sg","Stage"],["rel","Release"],["snd","Sound"],["rr","Response"],["n","Notes"],["w","Wait flag"],["log","History"],["ig","Instagram"]];
+const C=[["id","ID"],["h","Artist"],["st","Status"],["il","Interest"],["last","Last contact"],["nx","Next follow-up"],["nt","Follow-up note"],["tabs","Lists"],["fee","Fee"],["paid","Paid"],["rem","Remaining"],["fu","Pay follow-up"],["rk","Rank"],["step","Next step"],["pt","Project"],["sg","Stage"],["rel","Release"],["snd","Sound"],["rr","Response"],["n","Notes"],["w","Wait flag"],["log","History"],["ig","Instagram"],["wa","WhatsApp"]];
 const $=i=>document.getElementById(i);
 let cfg={};try{cfg=JSON.parse(localStorage.getItem("cfg")||"{}")}catch(e){}
 const S={a:[],tab:"due",q:"",open:null,dirty:{},sort:null,chip:""};
@@ -72,8 +72,11 @@ const diff=(a,b)=>Math.round((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/8
 const pretty=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"}):"—";
 const find=id=>S.a.find(a=>a.id===id);
 let igm={};try{igm=JSON.parse(localStorage.getItem("igmap")||"{}")}catch(e){}
+let wam={};try{wam=JSON.parse(localStorage.getItem("wamap")||"{}")}catch(e){}
+function saveWam(){try{localStorage.setItem("wamap",JSON.stringify(wam))}catch(e){}}
 function saveIgm(){try{localStorage.setItem("igmap",JSON.stringify(igm))}catch(e){}}
-function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
+function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wa){wam[a.id]=a.wa}else if(wam[a.id]){a.wa=wam[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();saveWam();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
+const waOf=v=>{let d=String(v||"").replace(/\D/g,"").replace(/^00/,"");return /^[1-9]\d{6,14}$/.test(d)?d:""};
 const igOf=a=>String(a.ig||a.h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?].*$/,"").replace(/\s+/g,"").toLowerCase();
 const key=h=>String(h).toLowerCase().replace(/\s+/g,"");
 function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c[1]])});a.tabs=a.tabs?a.tabs.split("+").filter(Boolean):[];try{a.log=a.log?JSON.parse(a.log):[]}catch(e){a.log=[]}return a}
@@ -101,14 +104,15 @@ function matches(a){const q=S.q.toLowerCase();if(q&&(a.h+" "+a.n+" "+a.snd).toLo
  if(S.chip==="hot"&&a.il!=="hot")return false;if(S.chip==="buy"&&!(a.tabs.includes("Buying")||a.tabs.includes("Definitely")))return false;
  if(S.chip==="owed"&&!(a.rem&&a.rem!=="nb"))return false;return true}
 function rows(){return S.a.filter(a=>matches(a)&&(S.tab==="due"?isDue(a):S.tab==="wait"?noDate(a):true)).sort((x,y)=>{const d=rank(x)-rank(y);if(d)return d;const a=x.nx||"9",b=y.nx||"9";return a<b?-1:a>b?1:0})}
-function dmd(a,days){a.last=today();a.nx=days?add(days):"";a.nt="";a.log.push({d:today(),t:"DM’d"+(days?", next in "+days+"d":"")});touch(a);draw()}
+function dmd(a,days){a.last=today();a.nx=days?add(days):"";a.nt="";a.log.push({d:today(),t:"DM’d"+(days?", next in "+days+"d":"")});S.fmsg="✓ Saved. Last contact today"+(days?", next follow-up "+pretty(a.nx):"")+".";touch(a);draw()}
 function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",placeholder:ph,"aria-label":ph,rows:2});i.addEventListener("input",()=>{a[k]=i.value;touch(a)});return i}
 function sel(a,k,o){const s=el("select",{"aria-label":k},o.map(v=>el("option",{value:v,text:v||"—"})));s.value=a[k]||"";s.addEventListener("change",()=>{a[k]=s.value;touch(a);draw()});return s}
 const route=()=>{const m=/^#a-(.+)$/.exec(location.hash);if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
-function go(id){S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
+function go(id){S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
 function back(){if(S.nav){S.nav=false;history.back()}else location.hash=""}
 function lab(t,i){return el("label",{class:"mu",text:t},[i])}
-function setIg(a,n,t){if(!n)return;if(n===a.ig){draw();return}a.ig=n;igm[a.id]=n;saveIgm();a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
+function setWa(a,n){if(!n)return;if(S.edit)S.edit.wa=false;if(n===a.wa){draw();return}a.wa=n;wam[a.id]=n;saveWam();a.log.push({d:today(),t:"WhatsApp verified: +"+n});touch(a);draw()}
+function setIg(a,n,t){if(!n)return;if(S.edit)S.edit.ig=false;if(n===a.ig){draw();return}a.ig=n;igm[a.id]=n;saveIgm();a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
  const pg=el("div",{class:"pg"});v.appendChild(pg);
@@ -119,27 +123,46 @@ function page(a,v){
  pg.appendChild(el("div",{class:"box"},[el("div",{class:"name",text:a.h}),el("div",{style:"margin-top:6px"},[a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il,style:"margin-left:0"}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying",style:a.il?"":"margin-left:0"}):null,ok?el("span",{class:"b ok",text:"✓ verified",style:(a.il||a.tabs.includes("Definitely"))?"":"margin-left:0"}):null])]));
  /* voice or text */
  const vin=el("input",{placeholder:"Say or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",style:"flex:1;min-width:160px"});
- const vo=el("div",{class:"ans",text:S.pnote||""});S.pnote="";
+ const vo=el("div",{class:"ans"});undoBar(vo);S.pnote="";S.undo=null;
  const mic=el("button",{class:"sm","aria-label":"Voice input",title:"Voice input"});mic.innerHTML=WAVE;
  const run=()=>runAsk(vin.value.trim(),vo,a);
  voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
  sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
  /* Instagram */
+ const E=S.edit||(S.edit={ig:false,wa:false});
  const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
  const fix=()=>setIg(a,igOf({ig:inp.value}),"Instagram verified:");
  inp.addEventListener("keydown",e=>{if(e.key==="Enter")fix()});
+ const igEdit=!ok||E.ig;
  sec("Instagram",[
   el("div",{class:"h "+(ok?"ok":"warm"),text:ok?"✓ Verified real account: @"+h:"Not verified yet. Guessed from the name: @"+h}),
-  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>window.open("https://ig.me/m/"+h,"_blank","noopener")}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}})]),
-  el("div",{class:"mu",text:"Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically."}),
-  el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}})]),
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>window.open("https://ig.me/m/"+h,"_blank","noopener")}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}}),ok&&!E.ig?el("button",{class:"sm",text:"Change handle",on:{click:()=>{E.ig=true;draw()}}}):null]),
+  igEdit?el("div",{class:"mu",text:"Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically."}):null,
+  igEdit?el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}}),ok?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.ig=false;draw()}}}):null]):null,
   !ok&&/\s/.test(a.h)?el("div",{class:"mu",text:"The name has spaces, so this guess may not match their real handle."}):null,
-  ok?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";delete igm[a.id];saveIgm();touch(a);draw()}}})]):null]);
+  ok&&E.ig?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";delete igm[a.id];saveIgm();E.ig=false;touch(a);draw()}}})]):null]);
+ /* WhatsApp */
+ const waOk=!!a.wa;
+ const wi=el("input",{value:a.wa?"+"+a.wa:"",type:"tel",placeholder:"Phone with country code, e.g. +44 7700 900123","aria-label":"WhatsApp number",style:"flex:1"});
+ const wm=el("div",{class:"mu"});
+ const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";return}setWa(a,n)};
+ wi.addEventListener("keydown",e=>{if(e.key==="Enter")waFix()});
+ const waEdit=!waOk||E.wa;
+ sec("WhatsApp",[
+  el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
+  waOk?el("div",{class:"row"},[el("button",{class:"p sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  waEdit?el("div",{class:"mu",text:"Paste their number with the country code. Saving it marks it as verified automatically."}):null,
+  waEdit?el("div",{class:"row"},[wi,el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null]):null,
+  waEdit?wm:null,
+  waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
+ const dd=a.nx?diff(a.nx,today()):null,fm=S.fmsg||"";S.fmsg="";
  sec("Follow-up",[
-  el("div",{class:"mu",text:"I messaged them today. Follow up in:"}),
-  el("div",{class:"row"},[[3,"3 days"],[7,"1 week"],[14,"2 weeks"],[30,"1 month"]].map(x=>el("button",{class:"sm",text:x[1],on:{click:()=>dmd(a,x[0])}})).concat([el("button",{class:"sm",text:"Just log it (keep date)",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});touch(a);draw()}}})])),
+  el("div",{class:"h",text:"Next follow-up: "+(a.nx?pretty(a.nx)+" · "+(dd>0?"in "+dd+" day"+(dd===1?"":"s"):dd===0?"today":(-dd)+" day"+(dd===-1?"":"s")+" overdue"):"not set")}),
+  el("div",{class:"mu",text:"I messaged them today. Tap how long until I follow up. It saves right away:"}),
+  el("div",{class:"row"},[[3,"3 days"],[7,"1 week"],[14,"2 weeks"],[30,"1 month"]].map(x=>el("button",{class:"sm"+(a.nx===add(x[0])&&a.last===today()?" on":""),text:x[1],on:{click:()=>dmd(a,x[0])}})).concat([el("button",{class:"sm",text:"Just log it (keep date)",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.fmsg="✓ Logged. Last contact today (next follow-up date unchanged).";touch(a);draw()}}})])),
+  fm?el("div",{class:"h ok",text:fm}):null,
   el("div",{class:"g2"},[lab("Next follow-up",nx),el("div",{class:"mu",text:"Last contact: "+pretty(a.last)})]),
   el("div",{class:"g2"},[lab("Status",sel(a,"st",["Active","Not Active","Nb"])),lab("Interest",sel(a,"il",["hot","warm","light warm","cold","will bounce back",""]))]),
   a.nt?el("div",{class:"mu",text:"Original follow-up note: "+a.nt}):null]);
@@ -157,7 +180,7 @@ function card(a){
  const m=a.rem&&a.rem!=="nb"?" · owes $"+a.rem:a.fee&&a.fee!=="nb"?" · fee $"+a.fee:"";
  const c=el("div",{class:"card"});
  c.appendChild(el("div",{class:"top",on:{click:()=>go(a.id)}},[
-  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.n||"").slice(0,90)+m})]),
+  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),a.wa?el("a",{class:"b",href:"https://wa.me/"+a.wa,target:"_blank",rel:"noopener",text:"WA",title:"Open WhatsApp",on:{click:e=>e.stopPropagation()}}):null,a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.n||"").slice(0,90)+m})]),
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
@@ -167,7 +190,7 @@ function sheetView(v){
  const th=el("tr",{},C.map(c=>el("th",{text:c[1]+(S.sort&&S.sort.k===c[0]?(S.sort.d>0?" ▲":" ▼"):""),on:{click:()=>{S.sort={k:c[0],d:S.sort&&S.sort.k===c[0]?-S.sort.d:1};draw()}}})));
  const tb=el("tbody");
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
-  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
+  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(c[0]==="wa"){const n=waOf(t);if(t&&!n){td.textContent=a.wa||"";return}if(n===a.wa)return;a.wa=n;if(n)wam[a.id]=n;else delete wam[a.id];saveWam();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
  v.appendChild(el("div",{class:"tw",style:"max-height:70vh"},[el("table",{},[el("thead",{},[th]),tb])]))}
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
@@ -203,22 +226,28 @@ function gem(parts,json){return fetch("https://generativelanguage.googleapis.com
 const WAVE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>';
 const STOPI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>';
 function limit(e,o){const main=o.id==="vout";o.textContent=(e.status===429?"Gemini limit reached for now. ":"Voice processing failed ("+e.message.slice(0,80)+"). ")+(main?"Use Quick log below.":"Type it and tap Save as note instead.");if(main)$("ql").style.display="grid"}
+function applyUps(ups){
+ S.undo=ups.map(u=>structuredClone(find(u.id)));
+ ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
+ const L={last:"last contact",next:"next follow-up",note:"note",status:"status",interest:"interest"};
+ S.pnote="Updated "+ups.map(u=>find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>(L[k]||k)+" → "+u[k]).join(", ")).join(" | ")}
+function undoBar(o){
+ if(!S.pnote)return;o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:S.pnote}));const sn=S.undo;
+ if(sn)o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"sm",text:"Undo",on:{click:()=>{sn.forEach(x=>{const a=find(x.id);if(a){Object.assign(a,x);touch(a)}});S.undo=null;S.pnote="Undone.";draw();o.textContent="";undoBar(o)}}})]))}
 function show(res,o,solo){
  o.textContent="";o.appendChild(el("div",{class:"ans",text:res.answer||""}));
  if(!solo)(res.ids||[]).filter(find).slice(0,20).forEach(i=>o.appendChild(card(find(i))));
  const ups=(res.updates||[]).filter(u=>solo?u.id===solo.id:find(u.id));
- if(ups.length){o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:"Proposed changes:"}));
-  ups.forEach(u=>o.appendChild(el("div",{class:"mu",text:"• "+find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>k+" → "+u[k]).join(", ")})));
-  o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"p",text:"Apply",on:{click:()=>{ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});S.pnote="Done. Changes applied.";draw();if(!solo)o.textContent="Done. Updated "+ups.length+"."}}}),el("button",{text:"Cancel",on:{click:()=>{o.textContent=""}}})]))}}
-const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null,"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null}]}. For questions, updates is []. ';
+ if(ups.length){applyUps(ups);draw();if(!solo){undoBar(o)}}}
+const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null (what the artist said or what happened),"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null}]}. For questions, updates is []. ';
 function runAsk(t,o,solo){
  if(!t)return;
  if(!cfg.gkey){o.textContent=solo?"Add a Gemini key in Settings to use Go, or tap Save as note.":"Add a Gemini key in Settings to use commands, or use Quick log.";if(!solo)$("ql").style.display="grid";return}
  o.textContent="Thinking…";
  let p;
- if(solo){p="You manage a beat producer’s artist leads. Today is "+today()+". The producer is viewing ONE artist page. Record: "+JSON.stringify(Object.assign(toRow(solo),{History:solo.log.slice(-5)}))+"\n\nThe producer said: \""+t+"\"\n"+FMT+"Use ONLY id \""+solo.id+"\" in updates, and ids is []. 'Contacted/DM’d today' sets last to today. Convert relative dates like 'Friday' or 'next week' to real dates."}
+ if(solo){p="You manage a beat producer’s artist leads. Today is "+today()+". The producer is viewing ONE artist page. Record: "+JSON.stringify(Object.assign(toRow(solo),{History:solo.log.slice(-5)}))+"\n\nThe producer said: \""+t+"\"\n"+FMT+"Use ONLY id \""+solo.id+"\" in updates, and ids is []. If the producer says they spoke to, messaged or DM’d the artist, set last to today. Put what the artist said or what happened in note, in short plain words (no “I said”). If a follow-up time is mentioned (\"check back next week\"), set next to the real date; convert relative dates like Friday to real dates. Only change what was actually said."}
  else{const db=S.a.map(a=>[a.id,a.st,a.il,a.last,a.nx||a.nt,a.tabs.join("+"),a.rem&&a.rem!=="nb"?"owes "+a.rem:"",(a.n||"").slice(0,60)].join("|")).join("\n");
-  p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\n"+FMT+"'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. 'Contacted/DM’d today' sets last to today. Convert relative dates like 'Friday' or 'next week' to real dates."}
+  p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\n"+FMT+"'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. If the producer says they spoke to, messaged or DM’d the artist, set last to today. Put what the artist said or what happened in note, in short plain words (no “I said”). If a follow-up time is mentioned (\"check back next week\"), set next to the real date; convert relative dates like Friday to real dates. Only change what was actually said."}
  gem([{text:p}],true).then(x=>show(JSON.parse(x.replace(/```json|```/g,"").trim()),o,solo)).catch(e=>limit(e,o))}
 function ask(){runAsk($("vq").value.trim(),$("vout"))}
 $("go").addEventListener("click",ask);$("vq").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
