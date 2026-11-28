@@ -5,8 +5,8 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23128056%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233cc590%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%2214.36%22%20y%3D%2234.57%22%20width%3D%224.41%22%20height%3D%2210.52%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2222.08%22%20y%3D%2227.14%22%20width%3D%224.41%22%20height%3D%2217.95%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2229.80%22%20y%3D%2217.86%22%20width%3D%224.41%22%20height%3D%2227.24%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2237.51%22%20y%3D%2229.62%22%20width%3D%224.41%22%20height%3D%2215.48%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2245.23%22%20y%3D%2223.43%22%20width%3D%224.41%22%20height%3D%2221.67%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Beat Tracker">
-<title>Beat Leads Tracker</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Artist Tracker">
+<title>Artist Tracker</title>
 <style>
 :root{--h:150;--k:1;--lb:95%;--bL:50%;--bg1:hsl(var(--h) calc(70%*var(--k)) var(--lb));--bg2:hsl(calc(var(--h) + 8) calc(60%*var(--k)) calc(var(--lb) - 1%));--bg3:hsl(calc(var(--h) - 12) calc(60%*var(--k)) calc(var(--lb) - 1%));--tx:hsl(var(--h) calc(30%*var(--k)) 12%);--mu:hsl(var(--h) calc(12%*var(--k)) 38%);--card:rgba(255,255,255,.55);--bd:rgba(255,255,255,.75);--in:rgba(255,255,255,.55);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 40% / .16);--sh:0 10px 34px hsl(var(--h) 40% 30% / .16),inset 0 1px 0 rgba(255,255,255,.8);--hot:#e0452f;--warm:#d98a1f;--cool:#2b7fd6;--ok:#1f8f5f;--bl1:hsl(var(--h) calc(70%*var(--k)) var(--bL) / .5);--bl2:hsl(calc(var(--h) + 40) calc(70%*var(--k)) calc(var(--bL) + 10%) / .4);--bl3:hsl(calc(var(--h) - 40) calc(70%*var(--k)) calc(var(--bL) + 5%) / .4);--g1:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--g2:hsl(var(--h) calc(60%*var(--k) + 8%) 42%);--g3:hsl(calc(var(--h) + 25) calc(60%*var(--k) + 8%) 52%);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:hsl(var(--h) calc(40%*var(--k)) 7%);--bg2:hsl(calc(var(--h) + 8) calc(40%*var(--k)) 10%);--bg3:hsl(calc(var(--h) - 12) calc(40%*var(--k)) 9%);--tx:hsl(var(--h) calc(30%*var(--k)) 95%);--mu:hsl(var(--h) calc(14%*var(--k)) 68%);--card:hsl(var(--h) calc(30%*var(--k)) 20% / .5);--bd:rgba(255,255,255,.13);--in:rgba(255,255,255,.07);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 65%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .2);--sh:0 10px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}}
@@ -39,10 +39,11 @@ a.b{color:var(--ac);text-decoration:none}.hot{color:var(--hot)}.warm{color:var(-
 .tw{overflow:auto;border:1px solid var(--bd);border-radius:20px;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--sh)}
 table{border-collapse:collapse;font-size:13px;width:100%}th,td{border-bottom:1px solid var(--bd);padding:7px 10px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;text-align:left}
 th{position:sticky;top:0;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);cursor:pointer}td[contenteditable]:focus{outline:2px solid var(--ac);white-space:normal;border-radius:6px}
+.pg .det{margin-top:0}.pg label.mu{display:grid;gap:4px}.pg h2{font-size:12px;margin:0 0 2px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.5px}.name{font-size:26px;font-weight:700;letter-spacing:-.5px;word-break:break-word}.hist{display:grid;gap:4px}
 #st{font-size:12px;color:var(--mu)}.ans{white-space:pre-wrap}
 </style></head><body><main>
-<div class="row" style="justify-content:space-between"><h1>Beat Leads Tracker</h1><span id="st"></span></div>
-<div class="box">
+<div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
+<div class="box" id="vb">
  <div class="row"><input id="vq" style="flex:1;min-width:180px" placeholder="Ask or update: “who do I need to follow up?”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button></div>
  <div id="vout" style="margin-top:10px"></div>
  <div id="ql" style="display:none;margin-top:10px" class="det">
@@ -98,26 +99,54 @@ function rows(){return S.a.filter(a=>matches(a)&&(S.tab==="due"?isDue(a):S.tab==
 function dmd(a,days){a.last=today();a.nx=days?add(days):"";a.nt="";a.log.push({d:today(),t:"DM’d"+(days?", next in "+days+"d":"")});touch(a);draw()}
 function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",placeholder:ph,"aria-label":ph,rows:2});i.addEventListener("input",()=>{a[k]=i.value;touch(a)});return i}
 function sel(a,k,o){const s=el("select",{"aria-label":k},o.map(v=>el("option",{value:v,text:v||"—"})));s.value=a[k]||"";s.addEventListener("change",()=>{a[k]=s.value;touch(a);draw()});return s}
-function detail(a){
+const route=()=>{const m=/^#a-(.+)$/.exec(location.hash);if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
+function go(id){S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
+function back(){if(S.nav){S.nav=false;history.back()}else location.hash=""}
+function lab(t,i){return el("label",{class:"mu",text:t},[i])}
+function setIg(a,n,t){if(!n)return;if(n===a.ig){draw();return}a.ig=n;a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
+function page(a,v){
+ document.title=a.h+" · Artist Tracker";
+ const pg=el("div",{class:"pg"});v.appendChild(pg);
+ const sec=(t,k)=>pg.appendChild(el("div",{class:"box det"},[el("h2",{text:t})].concat(k.filter(Boolean))));
+ const F=(k,l,area)=>lab(l,fld(a,k,"",area));
+ const h=igOf(a),ok=!!a.ig;
+ pg.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));
+ pg.appendChild(el("div",{class:"box"},[el("div",{class:"name",text:a.h}),el("div",{style:"margin-top:6px"},[a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il,style:"margin-left:0"}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying",style:a.il?"":"margin-left:0"}):null,ok?el("span",{class:"b ok",text:"✓ verified",style:(a.il||a.tabs.includes("Definitely"))?"":"margin-left:0"}):null])]));
+ /* Instagram */
+ const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
+ const fix=()=>setIg(a,igOf({ig:inp.value}),"Instagram verified:");
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter")fix()});
+ sec("Instagram",[
+  el("div",{class:"h "+(ok?"ok":"warm"),text:ok?"✓ Verified real account: @"+h:"Not verified yet. Guessed from the name: @"+h}),
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>window.open("https://ig.me/m/"+h,"_blank","noopener")}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}})]),
+  el("div",{class:"mu",text:"Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically."}),
+  el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}})]),
+  !ok&&/\s/.test(a.h)?el("div",{class:"mu",text:"The name has spaces, so this guess may not match their real handle."}):null,
+  ok?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";touch(a);draw()}}})]):null]);
+ /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
- return el("div",{class:"det"},[
+ sec("Follow-up",[
   el("div",{class:"row"},[el("button",{class:"p sm",text:"DM’d today",on:{click:()=>dmd(a,a.nx&&a.nx>today()?diff(a.nx,today()):7)}})].concat([[3,"3d"],[7,"1w"],[14,"2w"],[30,"1m"]].map(x=>el("button",{class:"sm",text:"DM’d + "+x[1],on:{click:()=>dmd(a,x[0])}})))),
-  el("div",{class:"g2"},[el("label",{class:"mu",text:"Next follow-up"},[nx]),el("span",{class:"mu",text:"Last contact: "+pretty(a.last)})]),
-  el("div",{class:"g2"},[sel(a,"st",["Active","Not Active","Nb"]),sel(a,"il",["hot","warm","light warm","cold","will bounce back",""])]),
-  el("div",{class:"g2"},[fld(a,"fee","Fee ($)"),fld(a,"paid","Paid ($)"),fld(a,"rem","Remaining ($)"),fld(a,"snd","Sound / refs")]),
-  el("div",{class:"g2"},[fld(a,"ig","Instagram handle (blank = "+igOf({h:a.h})+")"),el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+igOf(a),"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>window.open("https://ig.me/m/"+igOf(a),"_blank","noopener")}})])]),
-  a.ig||!/\s/.test(a.h)?null:el("div",{class:"mu",text:"The name has spaces, so check this guess matches their real handle."}),
-  fld(a,"n","Notes",1),
-  a.nt?el("div",{class:"mu",text:"Original follow-up note: "+a.nt}):null,
-  a.log.length?el("div",{class:"mu",text:"History: "+a.log.slice(-4).map(l=>pretty(l.d)+" "+l.t).join(" · ")}):null])}
+  el("div",{class:"g2"},[lab("Next follow-up",nx),el("div",{class:"mu",text:"Last contact: "+pretty(a.last)})]),
+  el("div",{class:"g2"},[lab("Status",sel(a,"st",["Active","Not Active","Nb"])),lab("Interest",sel(a,"il",["hot","warm","light warm","cold","will bounce back",""]))]),
+  a.nt?el("div",{class:"mu",text:"Original follow-up note: "+a.nt}):null]);
+ /* money */
+ sec("Money",[el("div",{class:"g2"},[F("fee","Fee ($)"),F("paid","Paid ($)"),F("rem","Remaining ($)"),F("fu","Pay follow-up")])]);
+ /* project */
+ sec("Project",[el("div",{class:"g2"},[F("pt","Project"),F("sg","Stage"),F("rel","Release"),F("snd","Sound / refs"),F("rr","Response"),F("step","Next step"),F("rk","Rank"),F("w","Wait flag")])]);
+ /* lists */
+ const tb=el("input",{value:a.tabs.join("+"),placeholder:"e.g. Main+Buying"});tb.addEventListener("input",()=>{a.tabs=tb.value.split("+").map(x=>x.trim()).filter(Boolean);touch(a)});
+ sec("Lists",[lab("Lists (join with +)",tb)]);
+ sec("Notes",[fld(a,"n","Notes",1)]);
+ sec("History",[a.log.length?el("div",{class:"hist"},a.log.slice().reverse().map(l=>el("div",{class:"mu",text:pretty(l.d)+" · "+l.t}))):el("div",{class:"mu",text:"Nothing logged yet."})])}
 function card(a){
  const od=a.nx&&a.nx<today()?diff(today(),a.nx):0;
  const m=a.rem&&a.rem!=="nb"?" · owes $"+a.rem:a.fee&&a.fee!=="nb"?" · fee $"+a.fee:"";
  const c=el("div",{class:"card"});
- c.appendChild(el("div",{class:"top",on:{click:()=>{S.open=S.open===a.id?null:a.id;draw()}}},[
-  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}})]),el("div",{class:"mu",text:(a.n||"").slice(0,90)+m})]),
-  el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date")})]));
- if(S.open===a.id)c.appendChild(detail(a));return c}
+ c.appendChild(el("div",{class:"top",on:{click:()=>go(a.id)}},[
+  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.n||"").slice(0,90)+m})]),
+  el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
+ return c}
 function sheetView(v){
  v.appendChild(el("div",{class:"mu",text:"Click a cell to edit. Click a heading to sort. Changes save to your Google Sheet."}));
  const r=S.a.filter(matches);
@@ -125,7 +154,7 @@ function sheetView(v){
  const th=el("tr",{},C.map(c=>el("th",{text:c[1]+(S.sort&&S.sort.k===c[0]?(S.sort.d>0?" ▲":" ▼"):""),on:{click:()=>{S.sort={k:c[0],d:S.sort&&S.sort.k===c[0]?-S.sort.d:1};draw()}}})));
  const tb=el("tbody");
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
-  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
+  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
  v.appendChild(el("div",{class:"tw",style:"max-height:70vh"},[el("table",{},[el("thead",{},[th]),tb])]))}
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
@@ -138,7 +167,10 @@ function draw(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
  const T=$("tabs");T.textContent="";
  [["due","Due now ("+n.due+")"],["wait","No date ("+n.wait+")"],["all","All ("+S.a.length+")"],["sheet","Sheet"],["set","Settings"]].forEach(x=>T.appendChild(el("button",{text:x[1],class:S.tab===x[0]?"on":"",on:{click:()=>{S.tab=x[0];S.open=null;draw()}}})));
+ const rid=route();$("vb").style.display=rid?"none":"";T.style.display=rid?"none":"";
  const v=$("view");v.textContent="";$("msg").textContent="";
+ if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
+ document.title="Artist Tracker";
  if(S.tab==="set"){settings(v);return}
  v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",style:"flex:1"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat(S.tab==="sheet"?[]:[["hot","Hot"],["buy","Buying"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
  if(S.tab==="sheet"){sheetView(v)}else{const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));$("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
@@ -188,6 +220,7 @@ try{accent(localStorage.getItem("accent")||"green")}catch(e){}
 try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow)}catch(e){}
 if(!cfg.url)S.tab="set";
 draw();if(cfg.url)load();
+window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,route()?0:(S.sy||0))});
 window.addEventListener("online",flush);
 })();
 </script></body></html>
