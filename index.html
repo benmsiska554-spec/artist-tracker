@@ -1,45 +1,47 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1a8f60">
+<meta name="theme-color" content="#e4ece8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22g%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20offset%3D%220%22%20stop-color%3D%22%23128056%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%233cc590%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2215%22%20fill%3D%22url%28%23g%29%22/%3E%3Crect%20x%3D%2214.36%22%20y%3D%2234.57%22%20width%3D%224.41%22%20height%3D%2210.52%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2222.08%22%20y%3D%2227.14%22%20width%3D%224.41%22%20height%3D%2217.95%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2229.80%22%20y%3D%2217.86%22%20width%3D%224.41%22%20height%3D%2227.24%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2237.51%22%20y%3D%2229.62%22%20width%3D%224.41%22%20height%3D%2215.48%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3Crect%20x%3D%2245.23%22%20y%3D%2223.43%22%20width%3D%224.41%22%20height%3D%2221.67%22%20rx%3D%222.20%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Artist Tracker">
 <title>Artist Tracker</title>
 <style>
-:root{--h:150;--k:1;--lb:95%;--bL:50%;--bg1:hsl(var(--h) calc(70%*var(--k)) var(--lb));--bg2:hsl(calc(var(--h) + 8) calc(60%*var(--k)) calc(var(--lb) - 1%));--bg3:hsl(calc(var(--h) - 12) calc(60%*var(--k)) calc(var(--lb) - 1%));--tx:hsl(var(--h) calc(30%*var(--k)) 12%);--mu:hsl(var(--h) calc(12%*var(--k)) 38%);--card:rgba(255,255,255,.55);--bd:rgba(255,255,255,.75);--in:rgba(255,255,255,.55);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 40% / .16);--sh:0 10px 34px hsl(var(--h) 40% 30% / .16),inset 0 1px 0 rgba(255,255,255,.8);--hot:#e0452f;--warm:#d98a1f;--cool:#2b7fd6;--ok:#1f8f5f;--bl1:hsl(var(--h) calc(70%*var(--k)) var(--bL) / .5);--bl2:hsl(calc(var(--h) + 40) calc(70%*var(--k)) calc(var(--bL) + 10%) / .4);--bl3:hsl(calc(var(--h) - 40) calc(70%*var(--k)) calc(var(--bL) + 5%) / .4);--g1:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--g2:hsl(var(--h) calc(60%*var(--k) + 8%) 42%);--g3:hsl(calc(var(--h) + 25) calc(60%*var(--k) + 8%) 52%);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:hsl(var(--h) calc(40%*var(--k)) 7%);--bg2:hsl(calc(var(--h) + 8) calc(40%*var(--k)) 10%);--bg3:hsl(calc(var(--h) - 12) calc(40%*var(--k)) 9%);--tx:hsl(var(--h) calc(30%*var(--k)) 95%);--mu:hsl(var(--h) calc(14%*var(--k)) 68%);--card:hsl(var(--h) calc(30%*var(--k)) 20% / .5);--bd:rgba(255,255,255,.13);--in:rgba(255,255,255,.07);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 65%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .2);--sh:0 10px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}}
-:root[data-theme="dark"]{--bg1:hsl(var(--h) calc(40%*var(--k)) 7%);--bg2:hsl(calc(var(--h) + 8) calc(40%*var(--k)) 10%);--bg3:hsl(calc(var(--h) - 12) calc(40%*var(--k)) 9%);--tx:hsl(var(--h) calc(30%*var(--k)) 95%);--mu:hsl(var(--h) calc(14%*var(--k)) 68%);--card:hsl(var(--h) calc(30%*var(--k)) 20% / .5);--bd:rgba(255,255,255,.13);--in:rgba(255,255,255,.07);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 65%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .2);--sh:0 10px 34px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.12)}
+:root{--h:150;--k:1;--bg:hsl(var(--h) calc(16%*var(--k)) 91%);--sl:rgba(255,255,255,.95);--sd:hsl(var(--h) calc(20%*var(--k)) 74%);--tx:hsl(var(--h) calc(22%*var(--k)) 20%);--mu:hsl(var(--h) calc(10%*var(--k)) 38%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 40% / .25);--ln:hsl(var(--h) calc(15%*var(--k)) 50% / .2);--hot:#d23a26;--warm:#b86f0d;--cool:#2373c6;--ok:#1b7f55;--g1:hsl(var(--h) calc(65%*var(--k) + 8%) 32%);--g2:hsl(var(--h) calc(60%*var(--k) + 8%) 40%);--raise:8px 8px 18px var(--sd),-8px -8px 18px var(--sl);--raise-s:4px 4px 9px var(--sd),-4px -4px 9px var(--sl);--raise-xs:2px 2px 5px var(--sd),-2px -2px 5px var(--sl);--inset:inset 4px 4px 9px var(--sd),inset -4px -4px 9px var(--sl);--inset-s:inset 2px 2px 5px var(--sd),inset -2px -2px 5px var(--sl);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:hsl(var(--h) calc(14%*var(--k)) 16%);--sl:rgba(255,255,255,.06);--sd:rgba(0,0,0,.6);--tx:hsl(var(--h) calc(20%*var(--k)) 93%);--mu:hsl(var(--h) calc(12%*var(--k)) 68%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 66%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .3);--ln:rgba(255,255,255,.1)}}
+:root[data-theme="dark"]{--bg:hsl(var(--h) calc(14%*var(--k)) 16%);--sl:rgba(255,255,255,.06);--sd:rgba(0,0,0,.6);--tx:hsl(var(--h) calc(20%*var(--k)) 93%);--mu:hsl(var(--h) calc(12%*var(--k)) 68%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 66%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .3);--ln:rgba(255,255,255,.1)}
 *{box-sizing:border-box}
-body{margin:0;color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;background:linear-gradient(135deg,var(--bg1),var(--bg2) 50%,var(--bg3));background-attachment:fixed}
-body::before{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;filter:blur(24px);background:radial-gradient(38% 38% at 18% 20%,var(--bl1),transparent 70%),radial-gradient(34% 34% at 82% 28%,var(--bl2),transparent 70%),radial-gradient(40% 40% at 58% 86%,var(--bl3),transparent 70%);animation:fl 24s ease-in-out infinite alternate}
-@keyframes fl{to{transform:translate3d(5%,-4%,0) scale(1.12) rotate(7deg)}}
+body{margin:0;color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;background:var(--bg)}
 @keyframes pop{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){body::before{animation:none}*{transition:none!important;animation:none!important}}
-main{max-width:900px;margin:0 auto;padding:16px 14px 70px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+main{max-width:900px;margin:0 auto;padding:18px 16px 70px}
 h1{font-size:22px;margin:4px 0;letter-spacing:-.3px}
-.box,.card{background:var(--card);border:1px solid var(--bd);border-radius:24px;padding:14px;margin-bottom:12px;box-shadow:var(--sh);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);transition:transform .25s ease,box-shadow .25s ease}
-.card:hover{transform:translateY(-2px)}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.box,.card{background:var(--bg);border-radius:26px;padding:16px;margin-bottom:18px;box-shadow:var(--raise);transition:box-shadow .2s ease}
+.card:active{box-shadow:var(--raise-s)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 input,select,textarea,button{font:inherit;color:inherit}
-input,select,textarea{background:var(--in);border:1px solid var(--bd);border-radius:16px;padding:9px 13px;min-width:0;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:border-color .2s,box-shadow .2s}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ac);box-shadow:0 0 0 3px var(--ac2)}
+input,select,textarea{background:var(--bg);border:none;border-radius:16px;padding:10px 14px;min-width:0;box-shadow:var(--inset);transition:box-shadow .2s}
+input:focus,select:focus,textarea:focus{outline:none;box-shadow:var(--inset),0 0 0 2px var(--ac)}
+input[type=checkbox]{box-shadow:none}
 textarea{width:100%}
-button{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:9px 16px;cursor:pointer;box-shadow:var(--sh);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transition:transform .15s ease,background .2s,box-shadow .2s}
-button:hover{transform:translateY(-1px)}button:active{transform:scale(.96)}
-button.p{background:linear-gradient(135deg,var(--g1),var(--g2) 60%,var(--g3));border-color:transparent;color:#fff}
-button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
-.sm{font-size:13px;padding:6px 12px}.mu{color:var(--mu);font-size:13px}.h{font-weight:600}
+button{background:var(--bg);border:none;border-radius:999px;padding:10px 18px;cursor:pointer;box-shadow:var(--raise-s);transition:box-shadow .15s ease,color .2s}
+button svg{display:block}
+button:active{box-shadow:var(--inset-s)}
+button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+button.p{background:linear-gradient(145deg,var(--g2),var(--g1));color:#fff;font-weight:600}
+button.p:active{box-shadow:inset 3px 3px 7px rgba(0,0,0,.35),inset -2px -2px 5px rgba(255,255,255,.12)}
+button.on{box-shadow:var(--inset-s);color:var(--ac);font-weight:600}
+.sm{font-size:13px;padding:7px 14px}.mu{color:var(--mu);font-size:13px}.h{font-weight:600}
 .top{display:flex;justify-content:space-between;gap:8px;cursor:pointer}
-.b{font-size:12px;padding:1px 9px;border-radius:99px;border:1px solid currentColor;margin-left:6px}
-a.b{color:var(--ac);text-decoration:none}.hot{color:var(--hot)}.warm{color:var(--warm)}.cool{color:var(--cool)}.ok{color:var(--ok)}
-.det{margin-top:10px;display:grid;gap:8px;animation:pop .25s ease}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.empty{color:var(--mu);text-align:center;padding:24px 0}
-.tw{overflow:auto;border:1px solid var(--bd);border-radius:20px;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:var(--sh)}
-table{border-collapse:collapse;font-size:13px;width:100%}th,td{border-bottom:1px solid var(--bd);padding:7px 10px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;text-align:left}
-th{position:sticky;top:0;background:var(--card);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);cursor:pointer}td[contenteditable]:focus{outline:2px solid var(--ac);white-space:normal;border-radius:6px}
-.pg .det{margin-top:0}.pg label.mu{display:grid;gap:4px}.pg h2{font-size:12px;margin:0 0 2px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.5px}.name{font-size:26px;font-weight:700;letter-spacing:-.5px;word-break:break-word}.hist{display:grid;gap:4px}
+.b{font-size:12px;padding:2px 10px;border-radius:99px;box-shadow:var(--inset-s);margin-left:6px;font-weight:600;display:inline-block}
+a.b{color:var(--ac);text-decoration:none;box-shadow:var(--raise-xs)}.hot{color:var(--hot)}.warm{color:var(--warm)}.cool{color:var(--cool)}.ok{color:var(--ok)}
+.det{margin-top:10px;display:grid;gap:10px;animation:pop .25s ease}.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tabs{display:flex;gap:10px;margin:14px 0 18px;flex-wrap:wrap}.empty{color:var(--mu);text-align:center;padding:24px 0}
+.tw{overflow:auto;border-radius:22px;background:var(--bg);box-shadow:var(--raise)}
+table{border-collapse:collapse;font-size:13px;width:100%}th,td{border-bottom:1px solid var(--ln);padding:8px 10px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+th{position:sticky;top:0;background:var(--bg);cursor:pointer}td[contenteditable]:focus{outline:2px solid var(--ac);white-space:normal;border-radius:6px}
+.pg .det{margin-top:0}.pg label.mu{display:grid;gap:6px}.pg h2{font-size:12px;margin:0 0 2px;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.5px}.name{font-size:26px;font-weight:700;letter-spacing:-.5px;word-break:break-word}.hist{display:grid;gap:4px}
 #st{font-size:12px;color:var(--mu)}.ans{white-space:pre-wrap}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
@@ -69,6 +71,9 @@ function add(n,f){const d=f?new Date(f+"T12:00:00"):new Date();d.setDate(d.getDa
 const diff=(a,b)=>Math.round((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/864e5);
 const pretty=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"}):"—";
 const find=id=>S.a.find(a=>a.id===id);
+let igm={};try{igm=JSON.parse(localStorage.getItem("igmap")||"{}")}catch(e){}
+function saveIgm(){try{localStorage.setItem("igmap",JSON.stringify(igm))}catch(e){}}
+function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
 const igOf=a=>String(a.ig||a.h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?].*$/,"").replace(/\s+/g,"").toLowerCase();
 const key=h=>String(h).toLowerCase().replace(/\s+/g,"");
 function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c[1]])});a.tabs=a.tabs?a.tabs.split("+").filter(Boolean):[];try{a.log=a.log?JSON.parse(a.log):[]}catch(e){a.log=[]}return a}
@@ -82,7 +87,7 @@ function call(body){
  const p=body?fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:cfg.token},body))}):fetch(cfg.url+"?token="+encodeURIComponent(cfg.token||""));
  return p.then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j})}
 function cache(){try{localStorage.setItem("rows",JSON.stringify(S.a.map(toRow)))}catch(e){}}
-function load(){status("Loading…");return call().then(j=>{S.a=j.rows.map(fromRow);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw()}).catch(e=>{status("Offline: showing saved copy");draw()})}
+function load(){status("Loading…");return call().then(j=>{S.a=j.rows.map(fromRow);mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw()}).catch(e=>{status("Offline: showing saved copy");draw()})}
 let ft=null;
 function touch(a){S.dirty[a.id]=1;cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
 function flush(){
@@ -103,7 +108,7 @@ const route=()=>{const m=/^#a-(.+)$/.exec(location.hash);if(!m)return null;try{r
 function go(id){S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
 function back(){if(S.nav){S.nav=false;history.back()}else location.hash=""}
 function lab(t,i){return el("label",{class:"mu",text:t},[i])}
-function setIg(a,n,t){if(!n)return;if(n===a.ig){draw();return}a.ig=n;a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
+function setIg(a,n,t){if(!n)return;if(n===a.ig){draw();return}a.ig=n;igm[a.id]=n;saveIgm();a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
  const pg=el("div",{class:"pg"});v.appendChild(pg);
@@ -112,6 +117,13 @@ function page(a,v){
  const h=igOf(a),ok=!!a.ig;
  pg.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));
  pg.appendChild(el("div",{class:"box"},[el("div",{class:"name",text:a.h}),el("div",{style:"margin-top:6px"},[a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il,style:"margin-left:0"}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying",style:a.il?"":"margin-left:0"}):null,ok?el("span",{class:"b ok",text:"✓ verified",style:(a.il||a.tabs.includes("Definitely"))?"":"margin-left:0"}):null])]));
+ /* voice or text */
+ const vin=el("input",{placeholder:"Say or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",style:"flex:1;min-width:160px"});
+ const vo=el("div",{class:"ans",text:S.pnote||""});S.pnote="";
+ const mic=el("button",{class:"sm","aria-label":"Voice input",title:"Voice input"});mic.innerHTML=WAVE;
+ const run=()=>runAsk(vin.value.trim(),vo,a);
+ voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
+ sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
  /* Instagram */
  const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
  const fix=()=>setIg(a,igOf({ig:inp.value}),"Instagram verified:");
@@ -122,11 +134,12 @@ function page(a,v){
   el("div",{class:"mu",text:"Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically."}),
   el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}})]),
   !ok&&/\s/.test(a.h)?el("div",{class:"mu",text:"The name has spaces, so this guess may not match their real handle."}):null,
-  ok?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";touch(a);draw()}}})]):null]);
+  ok?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";delete igm[a.id];saveIgm();touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
  sec("Follow-up",[
-  el("div",{class:"row"},[el("button",{class:"p sm",text:"DM’d today",on:{click:()=>dmd(a,a.nx&&a.nx>today()?diff(a.nx,today()):7)}})].concat([[3,"3d"],[7,"1w"],[14,"2w"],[30,"1m"]].map(x=>el("button",{class:"sm",text:"DM’d + "+x[1],on:{click:()=>dmd(a,x[0])}})))),
+  el("div",{class:"mu",text:"I messaged them today. Follow up in:"}),
+  el("div",{class:"row"},[[3,"3 days"],[7,"1 week"],[14,"2 weeks"],[30,"1 month"]].map(x=>el("button",{class:"sm",text:x[1],on:{click:()=>dmd(a,x[0])}})).concat([el("button",{class:"sm",text:"Just log it (keep date)",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});touch(a);draw()}}})])),
   el("div",{class:"g2"},[lab("Next follow-up",nx),el("div",{class:"mu",text:"Last contact: "+pretty(a.last)})]),
   el("div",{class:"g2"},[lab("Status",sel(a,"st",["Active","Not Active","Nb"])),lab("Interest",sel(a,"il",["hot","warm","light warm","cold","will bounce back",""]))]),
   a.nt?el("div",{class:"mu",text:"Original follow-up note: "+a.nt}):null]);
@@ -154,7 +167,7 @@ function sheetView(v){
  const th=el("tr",{},C.map(c=>el("th",{text:c[1]+(S.sort&&S.sort.k===c[0]?(S.sort.d>0?" ▲":" ▼"):""),on:{click:()=>{S.sort={k:c[0],d:S.sort&&S.sort.k===c[0]?-S.sort.d:1};draw()}}})));
  const tb=el("tbody");
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
-  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
+  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
  v.appendChild(el("div",{class:"tw",style:"max-height:70vh"},[el("table",{},[el("thead",{},[th]),tb])]))}
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
@@ -187,37 +200,45 @@ $("qs").addEventListener("click",()=>{
  a.log.push({d:today(),t:"Logged"+(t?": "+t:"")});touch(a);$("qm").textContent="Saved "+a.h;$("qn").value="";$("qt").value="";$("qx").value="";draw()});
 /* voice + AI */
 function gem(parts,json){return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+(cfg.model||"gemini-flash-latest")+":generateContent?key="+encodeURIComponent(cfg.gkey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:parts}],generationConfig:json?{responseMimeType:"application/json"}:{}})}).then(r=>r.json().then(j=>{if(!r.ok){const e=new Error(j.error&&j.error.message||"error");e.status=r.status;throw e}return j.candidates[0].content.parts.map(p=>p.text||"").join("")}))}
-function limit(e){const o=$("vout");o.textContent=(e.status===429?"Gemini limit reached for now. ":"Voice processing failed ("+e.message.slice(0,80)+"). ")+"Use Quick log below.";$("ql").style.display="grid"}
-function show(res){
- const o=$("vout");o.textContent="";o.appendChild(el("div",{class:"ans",text:res.answer||""}));
- (res.ids||[]).filter(find).slice(0,20).forEach(i=>o.appendChild(card(find(i))));
- const ups=(res.updates||[]).filter(u=>find(u.id));
+const WAVE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>';
+const STOPI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>';
+function limit(e,o){const main=o.id==="vout";o.textContent=(e.status===429?"Gemini limit reached for now. ":"Voice processing failed ("+e.message.slice(0,80)+"). ")+(main?"Use Quick log below.":"Type it and tap Save as note instead.");if(main)$("ql").style.display="grid"}
+function show(res,o,solo){
+ o.textContent="";o.appendChild(el("div",{class:"ans",text:res.answer||""}));
+ if(!solo)(res.ids||[]).filter(find).slice(0,20).forEach(i=>o.appendChild(card(find(i))));
+ const ups=(res.updates||[]).filter(u=>solo?u.id===solo.id:find(u.id));
  if(ups.length){o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:"Proposed changes:"}));
   ups.forEach(u=>o.appendChild(el("div",{class:"mu",text:"• "+find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>k+" → "+u[k]).join(", ")})));
-  o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"p",text:"Apply",on:{click:()=>{ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});draw();o.textContent="Done. Updated "+ups.length+"."}}}),el("button",{text:"Cancel",on:{click:()=>{o.textContent=""}}})]))}}
-function ask(){
- const t=$("vq").value.trim();if(!t)return;
- if(!cfg.gkey){$("vout").textContent="Add a Gemini key in Settings to use commands, or use Quick log.";$("ql").style.display="grid";return}
- $("vout").textContent="Thinking…";
- const db=S.a.map(a=>[a.id,a.st,a.il,a.last,a.nx||a.nt,a.tabs.join("+"),a.rem&&a.rem!=="nb"?"owes "+a.rem:"",(a.n||"").slice(0,60)].join("|")).join("\n");
- const p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\nReply with ONLY JSON: {\"answer\":string (short, plain), \"ids\":[artist ids to list, most important first, max 20], \"updates\":[{\"id\":string,\"last\":\"YYYY-MM-DD\" or null,\"next\":\"YYYY-MM-DD\" or null,\"note\":string or null,\"status\":\"Active\"|\"Not Active\" or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null}]}. For questions, updates is []. 'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. 'Contacted/DM’d today' sets last to today. Convert relative dates like 'Friday' or 'next week' to real dates.";
- gem([{text:p}],true).then(x=>show(JSON.parse(x.replace(/```json|```/g,"").trim()))).catch(limit)}
+  o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"p",text:"Apply",on:{click:()=>{ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});S.pnote="Done. Changes applied.";draw();if(!solo)o.textContent="Done. Updated "+ups.length+"."}}}),el("button",{text:"Cancel",on:{click:()=>{o.textContent=""}}})]))}}
+const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null,"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null}]}. For questions, updates is []. ';
+function runAsk(t,o,solo){
+ if(!t)return;
+ if(!cfg.gkey){o.textContent=solo?"Add a Gemini key in Settings to use Go, or tap Save as note.":"Add a Gemini key in Settings to use commands, or use Quick log.";if(!solo)$("ql").style.display="grid";return}
+ o.textContent="Thinking…";
+ let p;
+ if(solo){p="You manage a beat producer’s artist leads. Today is "+today()+". The producer is viewing ONE artist page. Record: "+JSON.stringify(Object.assign(toRow(solo),{History:solo.log.slice(-5)}))+"\n\nThe producer said: \""+t+"\"\n"+FMT+"Use ONLY id \""+solo.id+"\" in updates, and ids is []. 'Contacted/DM’d today' sets last to today. Convert relative dates like 'Friday' or 'next week' to real dates."}
+ else{const db=S.a.map(a=>[a.id,a.st,a.il,a.last,a.nx||a.nt,a.tabs.join("+"),a.rem&&a.rem!=="nb"?"owes "+a.rem:"",(a.n||"").slice(0,60)].join("|")).join("\n");
+  p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\n"+FMT+"'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. 'Contacted/DM’d today' sets last to today. Convert relative dates like 'Friday' or 'next week' to real dates."}
+ gem([{text:p}],true).then(x=>show(JSON.parse(x.replace(/```json|```/g,"").trim()),o,solo)).catch(e=>limit(e,o))}
+function ask(){runAsk($("vq").value.trim(),$("vout"))}
 $("go").addEventListener("click",ask);$("vq").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,mr=null;
-$("mic").addEventListener("click",()=>{
- if(rec){rec.stop();return}if(mr){mr.stop();return}
- if(SR){rec=new SR();rec.interimResults=true;rec.lang=navigator.language||"en-US";const base=$("vq").value;
-  rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("vq").value=(base?base+" ":"")+t};
-  rec.onend=()=>{rec=null;$("mic").textContent="🎤";if($("vq").value.trim())ask()};rec.onerror=()=>{};rec.start();$("mic").textContent="⏹";return}
- if(!cfg.gkey||!navigator.mediaDevices||!window.MediaRecorder){$("vout").textContent="Voice needs a Gemini key in Settings in this browser. You can still type.";return}
- navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);
-  mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;$("mic").textContent="🎤";const b=new Blob(ch,{type:m}),fr=new FileReader();
-   fr.onload=()=>{$("vout").textContent="Transcribing…";gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{$("vq").value=t.trim();ask()}).catch(limit)};fr.readAsDataURL(b)};
-  mr.start();$("mic").textContent="⏹"}).catch(()=>{$("vout").textContent="Microphone permission was denied. You can still type."})});
+function voice(btn,inp,o,run,idle,on){
+ btn.addEventListener("click",()=>{
+  if(rec){rec.stop();return}if(mr){mr.stop();return}
+  if(SR){rec=new SR();rec.interimResults=true;rec.lang=navigator.language||"en-US";const base=inp.value;
+   rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=(base?base+" ":"")+t};
+   rec.onend=()=>{rec=null;btn.innerHTML=idle;if(inp.value.trim())run()};rec.onerror=()=>{};rec.start();btn.innerHTML=on;return}
+  if(!cfg.gkey||!navigator.mediaDevices||!window.MediaRecorder){o.textContent="Voice needs a Gemini key in Settings in this browser. You can still type.";return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;btn.innerHTML=idle;const b=new Blob(ch,{type:m}),fr=new FileReader();
+    fr.onload=()=>{o.textContent="Transcribing…";gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=t.trim();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
+   mr.start();btn.innerHTML=on}).catch(()=>{o.textContent="Microphone permission was denied. You can still type."})})}
+$("mic").innerHTML=WAVE;$("mic").setAttribute("aria-label","Voice input");voice($("mic"),$("vq"),$("vout"),ask,WAVE,STOPI);
 /* boot */
 try{theme(localStorage.getItem("theme")||"auto")}catch(e){}
 try{accent(localStorage.getItem("accent")||"green")}catch(e){}
-try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow)}catch(e){}
+try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow);mergeIg(false)}catch(e){}
 if(!cfg.url)S.tab="set";
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,route()?0:(S.sy||0))});
