@@ -92,7 +92,9 @@ function call(body){
 function cache(){try{localStorage.setItem("rows",JSON.stringify(S.a.map(toRow)))}catch(e){}}
 function load(){status("Loading…");return call().then(j=>{S.a=j.rows.map(fromRow);mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw()}).catch(e=>{status("Offline: showing saved copy");draw()})}
 let ft=null;
-function touch(a){S.dirty[a.id]=1;cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
+function fixLists(a){if(a.tabs.includes("Buying")&&a.tabs.includes("Moving"))a.tabs=a.tabs.filter(x=>x!=="Moving")}
+function setList(a,k){if(k==="Buying"){a.tabs=a.tabs.filter(x=>x!=="Moving");if(!a.tabs.includes("Buying"))a.tabs.push("Buying")}else if(k==="Moving"){if(!a.tabs.includes("Buying")&&!a.tabs.includes("Moving"))a.tabs.push("Moving")}}
+function touch(a){fixLists(a);S.dirty[a.id]=1;cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
 function flush(){
  const ids=Object.keys(S.dirty);if(!ids.length)return;
  ids.forEach(i=>delete S.dirty[i]);
@@ -102,10 +104,12 @@ const noDate=a=>a.st!=="Not Active"&&!a.nx;
 function rank(a){const b=a.tabs.includes("Definitely")?-2:a.tabs.includes("Buying")?-1:0;const i={hot:0,warm:1,"light warm":2}[a.il];return b*10+(i===undefined?3:i)}
 function matches(a){const q=S.q.toLowerCase();if(q&&(a.h+" "+a.n+" "+a.snd).toLowerCase().indexOf(q)<0)return false;
  if(S.chip==="hot"&&a.il!=="hot")return false;if(S.chip==="buy"&&!(a.tabs.includes("Buying")||a.tabs.includes("Definitely")))return false;
- if(S.chip==="owed"&&!(a.rem&&a.rem!=="nb"))return false;return true}
-function rows(){return S.a.filter(a=>matches(a)&&(S.tab==="due"?isDue(a):S.tab==="wait"?noDate(a):true)).sort((x,y)=>{const d=rank(x)-rank(y);if(d)return d;const a=x.nx||"9",b=y.nx||"9";return a<b?-1:a>b?1:0})}
+ if(S.chip==="move"&&!a.tabs.includes("Moving"))return false;if(S.chip==="owed"&&!(a.rem&&a.rem!=="nb"))return false;return true}
+function rows(){return S.a.filter(a=>matches(a)&&(S.tab==="due"?isDue(a):S.tab==="wait"?noDate(a):true)).sort((x,y)=>{if(S.chip==="move"){const q=(+x.rk||9)-(+y.rk||9);if(q)return q}const d=rank(x)-rank(y);if(d)return d;const a=x.nx||"9",b=y.nx||"9";return a<b?-1:a>b?1:0})}
 function dmd(a,days){a.last=today();a.nx=days?add(days):"";a.nt="";a.log.push({d:today(),t:"DM’d"+(days?", next in "+days+"d":"")});S.fmsg="✓ Saved. Last contact today"+(days?", next follow-up "+pretty(a.nx):"")+".";touch(a);draw()}
-function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",placeholder:ph,"aria-label":ph,rows:2});i.addEventListener("input",()=>{a[k]=i.value;touch(a)});return i}
+function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",placeholder:ph,"aria-label":ph,rows:area?6:2});i.addEventListener("input",()=>{a[k]=i.value;touch(a)});
+ if(area){i.style.minHeight="160px";i.style.lineHeight="1.6";i.style.padding="14px 16px";i.style.resize="vertical";const fit=()=>{i.style.height="auto";i.style.height=Math.max(160,i.scrollHeight+4)+"px"};i.addEventListener("input",fit);setTimeout(fit,0)}
+ return i}
 function sel(a,k,o){const s=el("select",{"aria-label":k},o.map(v=>el("option",{value:v,text:v||"—"})));s.value=a[k]||"";s.addEventListener("change",()=>{a[k]=s.value;touch(a);draw()});return s}
 const route=()=>{const m=/^#a-(.+)$/.exec(location.hash);if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
 function go(id){S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
@@ -173,7 +177,8 @@ function page(a,v){
  sec("Project",[el("div",{class:"g2"},[F("pt","Project"),F("sg","Stage"),F("rel","Release"),F("snd","Sound / refs"),F("rr","Response"),F("step","Next step"),F("rk","Rank"),F("w","Wait flag")])]);
  /* lists */
  const tb=el("input",{value:a.tabs.join("+"),placeholder:"e.g. Main+Buying"});tb.addEventListener("input",()=>{a.tabs=tb.value.split("+").map(x=>x.trim()).filter(Boolean);touch(a)});
- sec("Lists",[lab("Lists (join with +)",tb)]);
+const lb=(k,l)=>{const on=a.tabs.includes(k);return el("button",{class:"sm"+(on?" on":""),text:l,on:{click:()=>{if(on){a.tabs=a.tabs.filter(x=>x!==k);a.log.push({d:today(),t:"Removed from "+l})}else{setList(a,k);a.log.push({d:today(),t:"Added to "+l+(k==="Buying"?" (removed from Moving forward)":"")})}touch(a);draw()}}})};
+ sec("Lists",[el("div",{class:"row"},[lb("Buying","Buying"),lb("Moving","Moving forward"),el("button",{class:"sm",text:"Sent beat previews",on:{click:()=>{a.n=(a.n?a.n+" | ":"")+pretty(today())+": sent beat previews";a.log.push({d:today(),t:"Sent beat previews"});S.fmsg=a.tabs.includes("Buying")?"✓ Logged. They’re on Buying, so they stay there.":"✓ Logged and added to Moving forward.";setList(a,"Moving");touch(a);draw()}}})]),el("div",{class:"mu",text:"An artist is never on Buying and Moving forward at once. Buying wins. “Sent beat previews” adds them to Moving forward unless they’re buying."}),lab("Lists (advanced, join with +)",tb)]);
  sec("Notes",[fld(a,"n","Notes",1)]);
  sec("History",[a.log.length?el("div",{class:"hist"},a.log.slice().reverse().map(l=>el("div",{class:"mu",text:pretty(l.d)+" · "+l.t}))):el("div",{class:"mu",text:"Nothing logged yet."})])}
 function card(a){
@@ -181,7 +186,7 @@ function card(a){
  const m=a.rem&&a.rem!=="nb"?" · owes $"+a.rem:a.fee&&a.fee!=="nb"?" · fee $"+a.fee:"";
  const c=el("div",{class:"card"});
  c.appendChild(el("div",{class:"top",on:{click:()=>go(a.id)}},[
-  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),a.wa?el("a",{class:"b",href:"https://wa.me/"+a.wa,target:"_blank",rel:"noopener",text:"WA",title:"Open WhatsApp",on:{click:e=>e.stopPropagation()}}):null,a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.n||"").slice(0,90)+m})]),
+  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Buying")||a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,a.tabs.includes("Moving")?el("span",{class:"b cool",text:"moving fwd"+(a.rk?" #"+a.rk:"")}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),a.wa?el("a",{class:"b",href:"https://wa.me/"+a.wa,target:"_blank",rel:"noopener",text:"WA",title:"Open WhatsApp",on:{click:e=>e.stopPropagation()}}):null,a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.tabs.includes("Moving")&&a.step?"Next: "+a.step.slice(0,50)+" · ":"")+(a.n||"").slice(0,90)+m})]),
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
@@ -231,6 +236,15 @@ function newPage(v){
   if(g){igm[id]=g;saveIgm()}if(wn){wam[id]=wn;saveWam()}
   S.a.push(a);touch(a);S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.fmsg="✓ Added "+h+" to your list.";
   location.replace("#a-"+encodeURIComponent(id))}}})]),msg])}
+const SENT=/\b(sent|shared)\b[^|.;]{0,45}\b(beat|beats|preview|previews)\b/i;
+function tidyBox(){
+ const mv=S.a.filter(a=>SENT.test(a.n||"")&&!a.tabs.includes("Buying")&&!a.tabs.includes("Moving")),ov=S.a.filter(a=>a.tabs.includes("Buying")&&a.tabs.includes("Moving"));
+ const box=el("div",{class:"box det"},[el("h2",{text:"Tidy lists"}),el("div",{class:"mu",text:"Finds artists whose notes say you sent them beats or previews but who aren’t on Moving forward or Buying, and artists sitting on both Buying and Moving forward."})]);
+ if(!mv.length&&!ov.length){box.appendChild(el("div",{class:"mu",text:"Nothing to fix. Your lists are tidy."}));return box}
+ if(mv.length){box.appendChild(el("div",{class:"mu",style:"font-weight:600",text:"Add to Moving forward ("+mv.length+")"}));box.appendChild(el("div",{class:"mu",text:mv.map(a=>a.h).join(", ")}))}
+ if(ov.length){box.appendChild(el("div",{class:"mu",style:"font-weight:600",text:"Remove from Moving forward, already on Buying ("+ov.length+")"}));box.appendChild(el("div",{class:"mu",text:ov.map(a=>a.h).join(", ")}))}
+ box.appendChild(el("button",{class:"p",text:"Apply changes",on:{click:()=>{mv.forEach(a=>{setList(a,"Moving");a.log.push({d:today(),t:"Added to Moving forward (sent previews)"});touch(a)});ov.forEach(a=>{a.log.push({d:today(),t:"Removed from Moving forward (on Buying)"});touch(a)});draw()}}}));
+ return box}
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
  v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),f("gkey","Gemini API key (optional, for voice commands)","","password"),f("model","Gemini model (optional)","gemini-flash-latest"),
@@ -238,20 +252,30 @@ function settings(v){
   el("div",{class:"mu",text:"Theme (this device)"}),el("div",{class:"row"},["auto","light","dark"].map(t=>el("button",{class:"sm"+((localStorage.getItem("theme")||"auto")===t?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);draw()}}}))),el("div",{class:"mu",text:"Color (this device)"}),el("div",{class:"row"},Object.keys(AC).map(n=>el("button",{class:"sm"+((localStorage.getItem("accent")||"green")===n?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))),el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]))}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
+const PAGES=["due","wait","all","sheet","set","new"];
+const pageOf=()=>{const h=location.hash.slice(1);return PAGES.includes(h)?h:""};
+function openPage(p){S.sy=window.scrollY;S.nav=true;location.hash=p}
+function backRow(title){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
+function listPage(v,V){
+ document.title={due:"Due now",wait:"No date",all:"All artists"}[V]+" · Artist Tracker";
+ v.appendChild(backRow({due:"Due now",wait:"No date",all:"All artists"}[V]));
+ v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",style:"flex:1"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat([["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
+ const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
+ $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
 function draw(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
+ $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
  const T=$("tabs");T.textContent="";
- [["due","Due now ("+n.due+")"],["wait","No date ("+n.wait+")"],["all","All ("+S.a.length+")"],["sheet","Sheet"],["set","Settings"]].forEach(x=>T.appendChild(el("button",{text:x[1],class:S.tab===x[0]?"on":"",on:{click:x[0]==="sheet"?()=>{S.sy=window.scrollY;S.nav=true;location.hash="sheet"}:()=>{S.tab=x[0];S.open=null;draw()}}})));
- const rid=route(),sh=isSheet(),nw=isNew();$("vb").style.display=(rid||sh||nw)?"none":"";T.style.display=(rid||sh||nw)?"none":"";document.querySelector("main").style.maxWidth=sh?"1400px":"";
+ [["due","Due now ("+n.due+")"],["wait","No date ("+n.wait+")"],["all","All ("+S.a.length+")"],["sheet","Sheet"],["set","Settings"]].forEach(x=>T.appendChild(el("button",{text:x[1],on:{click:()=>openPage(x[0])}})));
+ const rid=route(),V=pageOf();$("vb").style.display=(rid||V)?"none":"";T.style.display=(rid||V)?"none":"";document.querySelector("main").style.maxWidth=V==="sheet"?"1400px":"";
  const v=$("view");v.textContent="";$("msg").textContent="";
  if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
- if(sh){sheetPage(v);return}
- if(nw){newPage(v);return}
- document.title="Artist Tracker";
- if(S.tab==="set"){settings(v);return}
- v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",style:"flex:1"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat(S.tab==="sheet"?[]:[["hot","Hot"],["buy","Buying"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
- if(S.tab==="sheet"){sheetView(v)}else{const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));$("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
- $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})))}
+ if(V==="sheet"){sheetPage(v);return}
+ if(V==="new"){newPage(v);return}
+ if(!V){document.title="Artist Tracker";return}
+ S.tab=V;
+ if(V==="set"){document.title="Settings · Artist Tracker";v.appendChild(backRow("Settings"));settings(v);v.appendChild(tidyBox());return}
+ listPage(v,V)}
 /* quick log */
 $("qlb").addEventListener("click",()=>{const q=$("ql");q.style.display=q.style.display==="none"?"grid":"none"});
 $("nab").addEventListener("click",()=>{S.sy=window.scrollY;S.nav=true;location.hash="new"});
@@ -270,9 +294,9 @@ const STOPI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"
 function limit(e,o){const main=o.id==="vout";o.textContent=(e.status===429?"Gemini limit reached for now. ":"Voice processing failed ("+e.message.slice(0,80)+"). ")+(main?"Use Quick log below.":"Type it and tap Save as note instead.");if(main)$("ql").style.display="grid"}
 function applyUps(ups){
  S.undo=ups.map(u=>structuredClone(find(u.id)));
- ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
- const L={last:"last contact",next:"next follow-up",note:"note",status:"status",interest:"interest"};
- S.pnote="Updated "+ups.map(u=>find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>(L[k]||k)+" → "+u[k]).join(", ")).join(" | ")}
+ ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.wantsToBuy){setList(a,"Buying");a.log.push({d:today(),t:"Now buying (removed from Moving forward)"})}if(u.sentPreviews){setList(a,"Moving");a.log.push({d:today(),t:"Sent beat previews"})}if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
+ const L={last:"last contact",next:"next follow-up",note:"note",status:"status",interest:"interest",wantsToBuy:"moved to Buying list",sentPreviews:"added to Moving forward"};
+ S.pnote="Updated "+ups.map(u=>find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>(L[k]||k)+(u[k]===true?"":" → "+u[k])).join(", ")).join(" | ")}
 function undoBar(o){
  if(!S.pnote)return;o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:S.pnote}));const sn=S.undo;
  if(sn)o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"sm",text:"Undo",on:{click:()=>{sn.forEach(x=>{const a=find(x.id);if(a){Object.assign(a,x);touch(a)}});S.undo=null;S.pnote="Undone.";draw();o.textContent="";undoBar(o)}}})]))}
@@ -282,8 +306,8 @@ function show(res,o,solo){
  const ups=(res.updates||[]).filter(u=>solo?u.id===solo.id:find(u.id));
  if(ups.length){applyUps(ups);draw();if(!solo){undoBar(o)}}
  if(!solo&&Array.isArray(res.new)&&res.new.length)newProposal(res.new,o)}
-const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null (what the artist said or what happened),"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null}]}. For questions, updates is []. ';
-const FMTN='Also, if the producer says to add, or says they just messaged or DM’d, an artist who is NOT in the records, add a top-level "new" key: [{"name":string (their Instagram handle if said, else their name),"instagram":string or null,"whatsapp":string or null (digits with country code),"interest":"hot"|"warm"|"light warm"|"cold" or null,"status":"Active"|"Not Active" or null,"list":"Main"|"Main+Buying"|"Main+Moving" or null,"project":string or null,"stage":string or null,"sound":string or null,"release":string or null,"fee":string or null,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null}]. Never put an artist already in the records into new; use updates for them. If they say they DM’d the new artist, set last to today. ';
+const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null (what the artist said or what happened),"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null,"wantsToBuy":true or null (the artist says they want to buy, are buying or have paid),"sentPreviews":true or null (the producer says they sent beat previews or beats)}]}. For questions, updates is []. ';
+const FMTN='Also, if the producer says to add, or says they just messaged or DM’d, an artist who is NOT in the records, add a top-level "new" key: [{"name":string (their Instagram handle if said, else their name),"instagram":string or null,"whatsapp":string or null (digits with country code),"interest":"hot"|"warm"|"light warm"|"cold" or null,"status":"Active"|"Not Active" or null,"list":"Main"|"Main+Buying"|"Main+Moving" or null,"project":string or null,"stage":string or null,"sound":string or null,"release":string or null,"fee":string or null,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null}]. Never put an artist already in the records into new; use updates for them. If they say they DM’d the new artist, set last to today. If they sent beat previews to the new artist, set list to "Main+Moving". ';
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?d:"";
 function addNew(n){
  const h=String(n.name||"").trim(),id=key(h);if(!h||find(id))return null;
@@ -327,9 +351,9 @@ $("mic").innerHTML=WAVE;$("mic").setAttribute("aria-label","Voice input");voice(
 try{theme(localStorage.getItem("theme")||"auto")}catch(e){}
 try{accent(localStorage.getItem("accent")||"green")}catch(e){}
 try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow);mergeIg(false)}catch(e){}
-if(!cfg.url)S.tab="set";
+if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
-window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||isSheet()||isNew())?0:(S.sy||0))});
+window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
 window.addEventListener("online",flush);
 })();
 </script></body></html>
