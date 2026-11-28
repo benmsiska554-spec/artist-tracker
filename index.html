@@ -148,6 +148,8 @@ function page(a,v){
   ok&&E.ig?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";delete igm[a.id];saveIgm();E.ig=false;touch(a);draw()}}})]):null]);
  /* WhatsApp */
  const waOk=!!a.wa;
+ let wd="";try{wd=localStorage.getItem("wamsg")||""}catch(e){}
+ const wmsg=el("input",{value:wd,placeholder:"Draft message for Send DM (optional, saved on this device)","aria-label":"WhatsApp draft message",style:"flex:1"});wmsg.addEventListener("input",()=>{try{localStorage.setItem("wamsg",wmsg.value)}catch(e){}});
  const wi=el("input",{value:a.wa?"+"+a.wa:"",type:"tel",placeholder:"Phone with country code, e.g. +44 7700 900123","aria-label":"WhatsApp number",style:"flex:1"});
  const wm=el("div",{class:"mu"});
  const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";return}setWa(a,n)};
@@ -155,7 +157,8 @@ function page(a,v){
  const waEdit=!waOk||E.wa;
  sec("WhatsApp",[
   el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
-  waOk?el("div",{class:"row"},[el("button",{class:"p sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener")}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  waOk?el("div",{class:"row"},[wmsg]):null,
   waEdit?el("div",{class:"mu",text:"Paste their number with the country code. Saving it marks it as verified automatically."}):null,
   waEdit?el("div",{class:"row"},[wi,el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null]):null,
   waEdit?wm:null,
