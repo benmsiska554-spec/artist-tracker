@@ -126,6 +126,17 @@ function page(a,v){
  const h=igOf(a),ok=!!a.ig;
  pg.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));
  pg.appendChild(el("div",{class:"box"},[el("div",{class:"name",text:a.h}),el("div",{style:"margin-top:6px"},[a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il,style:"margin-left:0"}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying",style:a.il?"":"margin-left:0"}):null,ok?el("span",{class:"b ok",text:"✓ verified",style:(a.il||a.tabs.includes("Definitely"))?"":"margin-left:0"}):null])]));
+ /* capture from chat */
+ const hotDm=S.afterDm===a.id;
+ const cin=el("textarea",{rows:5,placeholder:"Paste the chat, or type or say what happened (what they liked, their sound, when to follow up…)","aria-label":"Chat or notes",style:"min-height:130px"});
+ const cout=el("div",{class:"ans"});
+ const imgs=[],cst=el("div",{class:"mu"}),fi=el("input",{type:"file",accept:"image/*",multiple:"multiple",style:"display:none","aria-label":"Add screenshots"});
+ fi.addEventListener("change",()=>{const fl=[...fi.files].slice(0,6-imgs.length);Promise.all(fl.map(shrink)).then(r=>{r.forEach(x=>imgs.push(x));cst.textContent=imgs.length?imgs.length+" screenshot"+(imgs.length>1?"s":"")+" added":"";fi.value=""}).catch(()=>{cst.textContent="Couldn’t read that image."})});
+ const crun=()=>captureRun(cin.value.trim(),a,cout,hotDm,imgs);
+ const cmic=el("button",{class:"sm","aria-label":"Voice input",title:"Voice input"});cmic.innerHTML=WAVE;voice(cmic,cin,cout,crun,WAVE,STOPI);
+ sec(hotDm?"Back from your chat?":"Capture from a chat",[
+  el("div",{class:"mu",text:hotDm?"Add screenshots of the chat, paste it, or say what happened. I’ll pick out what to save and you confirm.":"Add screenshots of a chat, paste it, or say what happened, and I’ll pick out what to save."}),cin,
+  el("div",{class:"row"},[cmic,el("button",{class:"sm",text:"Add screenshots",on:{click:()=>fi.click()}}),fi,el("button",{class:"p sm",text:"Find what to save",on:{click:crun}}),hotDm?el("button",{class:"sm",text:"Just log DM’d today",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.afterDm=null;S.fmsg="✓ Saved. Last contact today.";touch(a);draw()}}}):null,hotDm?el("button",{class:"sm",text:"Skip",on:{click:()=>{S.afterDm=null;draw()}}}):null]),cst,cout]).id="cap";
  /* voice or text */
  const vin=el("input",{placeholder:"Say or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",style:"flex:1;min-width:160px"});
  const vo=el("div",{class:"ans"});undoBar(vo);S.pnote="";S.undo=null;
@@ -141,7 +152,7 @@ function page(a,v){
  const igEdit=!ok||E.ig;
  sec("Instagram",[
   el("div",{class:"h "+(ok?"ok":"warm"),text:ok?"✓ Verified real account: @"+h:"Not verified yet. Guessed from the name: @"+h}),
-  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>window.open("https://ig.me/m/"+h,"_blank","noopener")}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}}),ok&&!E.ig?el("button",{class:"sm",text:"Change handle",on:{click:()=>{E.ig=true;draw()}}}):null]),
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+h,"_blank","noopener");S.afterDm=a.id;draw()}}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}}),ok&&!E.ig?el("button",{class:"sm",text:"Change handle",on:{click:()=>{E.ig=true;draw()}}}):null]),
   igEdit?el("div",{class:"mu",text:"Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically."}):null,
   igEdit?el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}}),ok?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.ig=false;draw()}}}):null]):null,
   !ok&&/\s/.test(a.h)?el("div",{class:"mu",text:"The name has spaces, so this guess may not match their real handle."}):null,
@@ -157,7 +168,7 @@ function page(a,v){
  const waEdit=!waOk||E.wa;
  sec("WhatsApp",[
   el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
-  waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener")}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");S.afterDm=a.id;draw()}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
   waOk?el("div",{class:"row"},[wmsg]):null,
   waEdit?el("div",{class:"mu",text:"Paste their number with the country code. Saving it marks it as verified automatically."}):null,
   waEdit?el("div",{class:"row"},[wi,el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null]):null,
@@ -297,8 +308,8 @@ const STOPI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"
 function limit(e,o){const main=o.id==="vout";o.textContent=(e.status===429?"Gemini limit reached for now. ":"Voice processing failed ("+e.message.slice(0,80)+"). ")+(main?"Use Quick log below.":"Type it and tap Save as note instead.");if(main)$("ql").style.display="grid"}
 function applyUps(ups){
  S.undo=ups.map(u=>structuredClone(find(u.id)));
- ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.wantsToBuy){setList(a,"Buying");a.log.push({d:today(),t:"Now buying (removed from Moving forward)"})}if(u.sentPreviews){setList(a,"Moving");a.log.push({d:today(),t:"Sent beat previews"})}if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
- const L={last:"last contact",next:"next follow-up",note:"note",status:"status",interest:"interest",wantsToBuy:"moved to Buying list",sentPreviews:"added to Moving forward"};
+ ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.sound&&!(a.snd||"").toLowerCase().includes(String(u.sound).toLowerCase()))a.snd=(a.snd?a.snd+" / ":"")+u.sound;if(u.project)a.pt=u.project;if(u.stage)a.sg=u.stage;if(u.release)a.rel=u.release;if(u.fee)a.fee=String(u.fee);if(u.wantsToBuy){setList(a,"Buying");a.log.push({d:today(),t:"Now buying (removed from Moving forward)"})}if(u.sentPreviews){setList(a,"Moving");a.log.push({d:today(),t:"Sent beat previews"})}if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
+ const L={last:"last contact",next:"next follow-up",note:"note",status:"status",interest:"interest",sound:"sound",project:"project",stage:"stage",release:"release",fee:"fee",wantsToBuy:"moved to Buying list",sentPreviews:"added to Moving forward"};
  S.pnote="Updated "+ups.map(u=>find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>(L[k]||k)+(u[k]===true?"":" → "+u[k])).join(", ")).join(" | ")}
 function undoBar(o){
  if(!S.pnote)return;o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:S.pnote}));const sn=S.undo;
@@ -309,7 +320,7 @@ function show(res,o,solo){
  const ups=(res.updates||[]).filter(u=>solo?u.id===solo.id:find(u.id));
  if(ups.length){applyUps(ups);draw();if(!solo){undoBar(o)}}
  if(!solo&&Array.isArray(res.new)&&res.new.length)newProposal(res.new,o)}
-const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null (what the artist said or what happened),"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null,"wantsToBuy":true or null (the artist says they want to buy, are buying or have paid),"sentPreviews":true or null (the producer says they sent beat previews or beats)}]}. For questions, updates is []. ';
+const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null (what the artist said or what happened),"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null,"sound":string or null (genres or artists they like or want),"project":string or null,"stage":string or null,"release":string or null,"fee":string or null,"wantsToBuy":true or null (the artist says they want to buy, are buying or have paid),"sentPreviews":true or null (the producer says they sent beat previews or beats)}]}. For questions, updates is []. ';
 const FMTN='Also, if the producer says to add, or says they just messaged or DM’d, an artist who is NOT in the records, add a top-level "new" key: [{"name":string (their Instagram handle if said, else their name),"instagram":string or null,"whatsapp":string or null (digits with country code),"interest":"hot"|"warm"|"light warm"|"cold" or null,"status":"Active"|"Not Active" or null,"list":"Main"|"Main+Buying"|"Main+Moving" or null,"project":string or null,"stage":string or null,"sound":string or null,"release":string or null,"fee":string or null,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null}]. Never put an artist already in the records into new; use updates for them. If they say they DM’d the new artist, set last to today. If they sent beat previews to the new artist, set list to "Main+Moving". ';
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?d:"";
 function addNew(n){
@@ -335,7 +346,25 @@ function runAsk(t,o,solo){
  else{const db=S.a.map(a=>[a.id,a.st,a.il,a.last,a.nx||a.nt,a.tabs.join("+"),a.rem&&a.rem!=="nb"?"owes "+a.rem:"",(a.n||"").slice(0,60)].join("|")).join("\n");
   p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\n"+FMT+FMTN+"'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. If the producer says they spoke to, messaged or DM’d the artist, set last to today. Put what the artist said or what happened in note, in short plain words (no “I said”). If a follow-up time is mentioned (\"check back next week\"), set next to the real date; convert relative dates like Friday to real dates. Only change what was actually said."}
  gem([{text:p}],true).then(x=>show(JSON.parse(x.replace(/```json|```/g,"").trim()),o,solo)).catch(e=>limit(e,o))}
+function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
 function ask(){runAsk($("vq").value.trim(),$("vout"))}
+const CAPL={last:"Last contact",next:"Next follow-up",note:"Note",sound:"Sound",project:"Project",stage:"Stage",release:"Release",fee:"Fee",interest:"Interest",status:"Status",wantsToBuy:"Move to Buying list",sentPreviews:"Add to Moving forward"};
+function captureRun(t,a,o,hot,imgs){
+ imgs=imgs||[];
+ if(!t&&!imgs.length){o.textContent="Type, say, paste or add screenshots of what happened first."+(hot?" Or tap “Just log DM’d today”.":"");return}
+ if(!cfg.gkey){o.textContent="Add a Gemini key in Settings to read the chat."+(hot?" Or tap “Just log DM’d today”.":"");return}
+ o.textContent="Reading…";
+ const p="You help a beat producer log what happened with ONE artist. Today is "+today()+". Current record: "+JSON.stringify(toRow(a))+"\n\nBelow is a pasted chat, screenshots of the chat (attached as images), and/or the producer’s own summary. Chat lines can come from either person. In screenshots, bubbles on the right are usually the producer’s and bubbles on the left the artist’s. Read any dates shown.\n\"\"\""+t.slice(0,12000)+"\"\"\"\nReply with ONLY JSON: {\"summary\":string (one short plain line of what happened),\"update\":{\"last\":\"YYYY-MM-DD\" or null (date of the latest contact; today if it just happened),\"next\":\"YYYY-MM-DD\" or null (only if a follow-up time was mentioned or agreed),\"note\":string or null (short plain summary of what the artist said or asked),\"sound\":string or null (genres or artists they like or want),\"project\":string or null,\"stage\":string or null,\"release\":string or null,\"fee\":string or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null,\"status\":\"Active\"|\"Not Active\" or null,\"wantsToBuy\":true or null,\"sentPreviews\":true or null}}. Only include facts clearly stated. Use null for everything else. Convert relative dates to real dates.";
+ gem([{text:p}].concat(imgs.map(d=>({inline_data:{mime_type:"image/jpeg",data:d}}))),true).then(x=>{
+  const r=JSON.parse(x.replace(/```json|```/g,"").trim()),u=Object.assign({},r.update||{});
+  u.last=okD(u.last)||(hot?today():"");u.next=okD(u.next);
+  const keys=Object.keys(CAPL).filter(k=>u[k]);
+  o.textContent="";o.appendChild(el("div",{class:"ans",text:r.summary||""}));
+  if(!keys.length){o.appendChild(el("div",{class:"mu",text:"Nothing clear to save from that."}));return}
+  o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:"Save these to "+a.h+"?"}));
+  keys.forEach(k=>o.appendChild(el("div",{class:"mu",text:"• "+CAPL[k]+(u[k]===true?"":": "+(k==="last"||k==="next"?pretty(u[k]):u[k]))})));
+  o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"p",text:"Save",on:{click:()=>{u.id=a.id;applyUps([u]);S.afterDm=null;draw()}}}),el("button",{text:"Not now",on:{click:()=>{o.textContent=""}}})]))
+ }).catch(e=>limit(e,o))}
 $("go").addEventListener("click",ask);$("vq").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,mr=null;
 function voice(btn,inp,o,run,idle,on){
@@ -358,5 +387,6 @@ if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
 window.addEventListener("online",flush);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.afterDm){const c=$("cap");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}});
 })();
 </script></body></html>
