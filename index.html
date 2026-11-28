@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b3fd9">
+<title>Beat Leads Tracker</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--tx:#1c1b19;--mu:#6b6862;--bd:#e3e0d9;--ac:#5b3fd9;--ac2:#efeaff;--hot:#d6402b;--warm:#d98a1f;--cool:#2b7fd6;--ok:#1f8f5f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root{--bg:#161513;--card:#201f1c;--tx:#f1efe9;--mu:#a09c93;--bd:#35332e;--ac:#9a85ff;--ac2:#2a2540}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:14px 14px 60px}
+h1{font-size:20px;margin:4px 0}
+.box,.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input,select,textarea,button{font:inherit;color:inherit}
+input,select,textarea{background:var(--bg);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;min-width:0}
+textarea{width:100%}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;cursor:pointer}
+button.p{background:var(--ac);border-color:var(--ac);color:#fff}button.on{background:var(--ac2);border-color:var(--ac);color:var(--ac)}
+.sm{font-size:13px;padding:5px 9px}.mu{color:var(--mu);font-size:13px}.h{font-weight:600}
+.top{display:flex;justify-content:space-between;gap:8px;cursor:pointer}
+.b{font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;margin-left:6px}
+.hot{color:var(--hot)}.warm{color:var(--warm)}.cool{color:var(--cool)}.ok{color:var(--ok)}
+.det{margin-top:10px;display:grid;gap:8px}.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tabs{display:flex;gap:6px;margin:10px 0;flex-wrap:wrap}.empty{color:var(--mu);text-align:center;padding:24px 0}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:12px}
+table{border-collapse:collapse;font-size:13px;width:100%}th,td{border-bottom:1px solid var(--bd);padding:6px 8px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;text-align:left}
+th{position:sticky;top:0;background:var(--card);cursor:pointer}td[contenteditable]:focus{outline:2px solid var(--ac);white-space:normal}
+#st{font-size:12px;color:var(--mu)}.ans{white-space:pre-wrap}
+</style></head><body><main>
+<div class="row" style="justify-content:space-between"><h1>Beat Leads Tracker</h1><span id="st"></span></div>
+<div class="box">
+ <div class="row"><input id="vq" style="flex:1;min-width:180px" placeholder="Ask or update: “who do I need to follow up?”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button></div>
+ <div id="vout" style="margin-top:10px"></div>
+ <div id="ql" style="display:none;margin-top:10px" class="det">
+  <input id="qn" list="dl" placeholder="Artist handle (new names are added)"><datalist id="dl"></datalist>
+  <div class="row"><label><input type="checkbox" id="qd" checked> DM’d today</label><input type="date" id="qx"><button class="sm" data-d="3">+3d</button><button class="sm" data-d="7">+1w</button><button class="sm" data-d="14">+2w</button><button class="sm" data-d="30">+1m</button></div>
+  <textarea id="qt" rows="2" placeholder="Note (optional)"></textarea>
+  <div class="row"><button id="qs" class="p">Save</button><span id="qm" class="mu"></span></div>
+ </div>
+</div>
+<div class="tabs" id="tabs"></div>
+<div id="view"></div><div id="msg" class="empty"></div>
+</main>
+<script>
+(function(){
+const C=[["id","ID"],["h","Artist"],["st","Status"],["il","Interest"],["last","Last contact"],["nx","Next follow-up"],["nt","Follow-up note"],["tabs","Lists"],["fee","Fee"],["paid","Paid"],["rem","Remaining"],["fu","Pay follow-up"],["rk","Rank"],["step","Next step"],["pt","Project"],["sg","Stage"],["rel","Release"],["snd","Sound"],["rr","Response"],["n","Notes"],["w","Wait flag"],["log","History"]];
+const $=i=>document.getElementById(i);
+let cfg={};try{cfg=JSON.parse(localStorage.getItem("cfg")||"{}")}catch(e){}
+const S={a:[],tab:"due",q:"",open:null,dirty:{},sort:null,chip:""};
+function el(t,p,k){const e=document.createElement(t);for(const x in(p||{})){if(x==="text")e.textContent=p[x];else if(x==="on")for(const v in p.on)e.addEventListener(v,p.on[v]);else if(x==="value")e.value=p[x];else e.setAttribute(x,p[x])}(k||[]).forEach(c=>{if(c)e.appendChild(c)});return e}
+const iso=d=>new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+const today=()=>iso(new Date());
+function add(n,f){const d=f?new Date(f+"T12:00:00"):new Date();d.setDate(d.getDate()+n);return iso(d)}
+const diff=(a,b)=>Math.round((new Date(a+"T12:00:00")-new Date(b+"T12:00:00"))/864e5);
+const pretty=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"numeric",month:"short"}):"—";
+const find=id=>S.a.find(a=>a.id===id);
+const key=h=>String(h).toLowerCase().replace(/\s+/g,"");
+function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c[1]])});a.tabs=a.tabs?a.tabs.split("+").filter(Boolean):[];try{a.log=a.log?JSON.parse(a.log):[]}catch(e){a.log=[]}return a}
+function toRow(a){const r={};C.forEach(c=>{let v=a[c[0]];if(c[0]==="tabs")v=(v||[]).join("+");if(c[0]==="log")v=JSON.stringify((v||[]).slice(-20));r[c[1]]=v==null?"":v});return r}
+function status(t){$("st").textContent=t}
+function call(body){
+ if(!cfg.url)return Promise.reject(new Error("no url"));
+ const p=body?fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:cfg.token},body))}):fetch(cfg.url+"?token="+encodeURIComponent(cfg.token||""));
+ return p.then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j})}
+function cache(){try{localStorage.setItem("rows",JSON.stringify(S.a.map(toRow)))}catch(e){}}
+function load(){status("Loading…");return call().then(j=>{S.a=j.rows.map(fromRow);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw()}).catch(e=>{status("Offline: showing saved copy");draw()})}
+let ft=null;
+function touch(a){S.dirty[a.id]=1;cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
+function flush(){
+ const ids=Object.keys(S.dirty);if(!ids.length)return;
+ ids.forEach(i=>delete S.dirty[i]);
+ call({action:"save",rows:ids.map(i=>toRow(find(i))).filter(Boolean)}).then(()=>status("Saved ✓")).catch(()=>{ids.forEach(i=>S.dirty[i]=1);status("Not saved. Retrying…");clearTimeout(ft);ft=setTimeout(flush,15000)})}
+const isDue=a=>a.st!=="Not Active"&&a.nx&&a.nx<=today();
+const noDate=a=>a.st!=="Not Active"&&!a.nx;
+function rank(a){const b=a.tabs.includes("Definitely")?-2:a.tabs.includes("Buying")?-1:0;const i={hot:0,warm:1,"light warm":2}[a.il];return b*10+(i===undefined?3:i)}
+function matches(a){const q=S.q.toLowerCase();if(q&&(a.h+" "+a.n+" "+a.snd).toLowerCase().indexOf(q)<0)return false;
+ if(S.chip==="hot"&&a.il!=="hot")return false;if(S.chip==="buy"&&!(a.tabs.includes("Buying")||a.tabs.includes("Definitely")))return false;
+ if(S.chip==="owed"&&!(a.rem&&a.rem!=="nb"))return false;return true}
+function rows(){return S.a.filter(a=>matches(a)&&(S.tab==="due"?isDue(a):S.tab==="wait"?noDate(a):true)).sort((x,y)=>{const d=rank(x)-rank(y);if(d)return d;const a=x.nx||"9",b=y.nx||"9";return a<b?-1:a>b?1:0})}
+function dmd(a,days){a.last=today();a.nx=days?add(days):"";a.nt="";a.log.push({d:today(),t:"DM’d"+(days?", next in "+days+"d":"")});touch(a);draw()}
+function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",placeholder:ph,"aria-label":ph,rows:2});i.addEventListener("input",()=>{a[k]=i.value;touch(a)});return i}
+function sel(a,k,o){const s=el("select",{"aria-label":k},o.map(v=>el("option",{value:v,text:v||"—"})));s.value=a[k]||"";s.addEventListener("change",()=>{a[k]=s.value;touch(a);draw()});return s}
+function detail(a){
+ const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
+ return el("div",{class:"det"},[
+  el("div",{class:"row"},[el("button",{class:"p sm",text:"DM’d today",on:{click:()=>dmd(a,a.nx&&a.nx>today()?diff(a.nx,today()):7)}})].concat([[3,"3d"],[7,"1w"],[14,"2w"],[30,"1m"]].map(x=>el("button",{class:"sm",text:"DM’d + "+x[1],on:{click:()=>dmd(a,x[0])}})))),
+  el("div",{class:"g2"},[el("label",{class:"mu",text:"Next follow-up"},[nx]),el("span",{class:"mu",text:"Last contact: "+pretty(a.last)})]),
+  el("div",{class:"g2"},[sel(a,"st",["Active","Not Active","Nb"]),sel(a,"il",["hot","warm","light warm","cold","will bounce back",""])]),
+  el("div",{class:"g2"},[fld(a,"fee","Fee ($)"),fld(a,"paid","Paid ($)"),fld(a,"rem","Remaining ($)"),fld(a,"snd","Sound / refs")]),
+  fld(a,"n","Notes",1),
+  a.nt?el("div",{class:"mu",text:"Original follow-up note: "+a.nt}):null,
+  a.log.length?el("div",{class:"mu",text:"History: "+a.log.slice(-4).map(l=>pretty(l.d)+" "+l.t).join(" · ")}):null])}
+function card(a){
+ const od=a.nx&&a.nx<today()?diff(today(),a.nx):0;
+ const m=a.rem&&a.rem!=="nb"?" · owes $"+a.rem:a.fee&&a.fee!=="nb"?" · fee $"+a.fee:"";
+ const c=el("div",{class:"card"});
+ c.appendChild(el("div",{class:"top",on:{click:()=>{S.open=S.open===a.id?null:a.id;draw()}}},[
+  el("div",{},[el("div",{},[el("span",{class:"h",text:a.h}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null]),el("div",{class:"mu",text:(a.n||"").slice(0,90)+m})]),
+  el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date")})]));
+ if(S.open===a.id)c.appendChild(detail(a));return c}
+function sheetView(v){
+ v.appendChild(el("div",{class:"mu",text:"Click a cell to edit. Click a heading to sort. Changes save to your Google Sheet."}));
+ const r=S.a.filter(matches);
+ if(S.sort){const k=S.sort.k;r.sort((x,y)=>String(x[k]).localeCompare(String(y[k]),undefined,{numeric:true})*S.sort.d)}
+ const th=el("tr",{},C.map(c=>el("th",{text:c[1]+(S.sort&&S.sort.k===c[0]?(S.sort.d>0?" ▲":" ▼"):""),on:{click:()=>{S.sort={k:c[0],d:S.sort&&S.sort.k===c[0]?-S.sort.d:1};draw()}}})));
+ const tb=el("tbody");
+ r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
+  const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
+ v.appendChild(el("div",{class:"tw",style:"max-height:70vh"},[el("table",{},[el("thead",{},[th]),tb])]))}
+function settings(v){
+ const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
+ v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),f("gkey","Gemini API key (optional, for voice commands)","","password"),f("model","Gemini model (optional)","gemini-flash-latest"),
+  el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),
+  el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]))}
+function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
+ const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
+function draw(){
+ const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
+ const T=$("tabs");T.textContent="";
+ [["due","Due now ("+n.due+")"],["wait","No date ("+n.wait+")"],["all","All ("+S.a.length+")"],["sheet","Sheet"],["set","Settings"]].forEach(x=>T.appendChild(el("button",{text:x[1],class:S.tab===x[0]?"on":"",on:{click:()=>{S.tab=x[0];S.open=null;draw()}}})));
+ const v=$("view");v.textContent="";$("msg").textContent="";
+ if(S.tab==="set"){settings(v);return}
+ v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",style:"flex:1"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat(S.tab==="sheet"?[]:[["hot","Hot"],["buy","Buying"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
+ if(S.tab==="sheet"){sheetView(v)}else{const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));$("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
+ $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})))}
+/* quick log */
+$("qlb").addEventListener("click",()=>{const q=$("ql");q.style.display=q.style.display==="none"?"grid":"none"});
+document.querySelectorAll("#ql [data-d]").forEach(b=>b.addEventListener("click",()=>{$("qx").value=add(+b.dataset.d)}));
+$("qs").addEventListener("click",()=>{
+ const h=$("qn").value.trim();if(!h){$("qm").textContent="Enter an artist.";return}
+ let a=find(key(h));
+ if(!a){a={id:key(h),h:h,st:"Active",il:"",last:"",nx:"",nt:"",tabs:["Main"],fee:"",paid:"",rem:"",fu:"",rk:"",step:"",pt:"",sg:"",rel:"",snd:"",rr:"",n:"",w:"0",log:[]};S.a.push(a)}
+ if($("qd").checked)a.last=today();if($("qx").value){a.nx=$("qx").value;a.nt=""}
+ const t=$("qt").value.trim();if(t)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;
+ a.log.push({d:today(),t:"Logged"+(t?": "+t:"")});touch(a);$("qm").textContent="Saved "+a.h;$("qn").value="";$("qt").value="";$("qx").value="";draw()});
+/* voice + AI */
+function gem(parts,json){return fetch("https://generativelanguage.googleapis.com/v1beta/models/"+(cfg.model||"gemini-flash-latest")+":generateContent?key="+encodeURIComponent(cfg.gkey),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:parts}],generationConfig:json?{responseMimeType:"application/json"}:{}})}).then(r=>r.json().then(j=>{if(!r.ok){const e=new Error(j.error&&j.error.message||"error");e.status=r.status;throw e}return j.candidates[0].content.parts.map(p=>p.text||"").join("")}))}
+function limit(e){const o=$("vout");o.textContent=(e.status===429?"Gemini limit reached for now. ":"Voice processing failed ("+e.message.slice(0,80)+"). ")+"Use Quick log below.";$("ql").style.display="grid"}
+function show(res){
+ const o=$("vout");o.textContent="";o.appendChild(el("div",{class:"ans",text:res.answer||""}));
+ (res.ids||[]).filter(find).slice(0,20).forEach(i=>o.appendChild(card(find(i))));
+ const ups=(res.updates||[]).filter(u=>find(u.id));
+ if(ups.length){o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:"Proposed changes:"}));
+  ups.forEach(u=>o.appendChild(el("div",{class:"mu",text:"• "+find(u.id).h+": "+Object.keys(u).filter(k=>k!=="id"&&u[k]).map(k=>k+" → "+u[k]).join(", ")})));
+  o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"p",text:"Apply",on:{click:()=>{ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});draw();o.textContent="Done. Updated "+ups.length+"."}}}),el("button",{text:"Cancel",on:{click:()=>{o.textContent=""}}})]))}}
+function ask(){
+ const t=$("vq").value.trim();if(!t)return;
+ if(!cfg.gkey){$("vout").textContent="Add a Gemini key in Settings to use commands, or use Quick log.";$("ql").style.display="grid";return}
+ $("vout").textContent="Thinking…";
+ const db=S.a.map(a=>[a.id,a.st,a.il,a.last,a.nx||a.nt,a.tabs.join("+"),a.rem&&a.rem!=="nb"?"owes "+a.rem:"",(a.n||"").slice(0,60)].join("|")).join("\n");
+ const p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\nReply with ONLY JSON: {\"answer\":string (short, plain), \"ids\":[artist ids to list, most important first, max 20], \"updates\":[{\"id\":string,\"last\":\"YYYY-MM-DD\" or null,\"next\":\"YYYY-MM-DD\" or null,\"note\":string or null,\"status\":\"Active\"|\"Not Active\" or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null}]}. For questions, updates is []. 'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. 'Contacted/DM’d today' sets last to today. Convert relative dates like 'Friday' or 'next week' to real dates.";
+ gem([{text:p}],true).then(x=>show(JSON.parse(x.replace(/```json|```/g,"").trim()))).catch(limit)}
+$("go").addEventListener("click",ask);$("vq").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,mr=null;
+$("mic").addEventListener("click",()=>{
+ if(rec){rec.stop();return}if(mr){mr.stop();return}
+ if(SR){rec=new SR();rec.interimResults=true;rec.lang=navigator.language||"en-US";const base=$("vq").value;
+  rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;$("vq").value=(base?base+" ":"")+t};
+  rec.onend=()=>{rec=null;$("mic").textContent="🎤";if($("vq").value.trim())ask()};rec.onerror=()=>{};rec.start();$("mic").textContent="⏹";return}
+ if(!cfg.gkey||!navigator.mediaDevices||!window.MediaRecorder){$("vout").textContent="Voice needs a Gemini key in Settings in this browser. You can still type.";return}
+ navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);
+  mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;$("mic").textContent="🎤";const b=new Blob(ch,{type:m}),fr=new FileReader();
+   fr.onload=()=>{$("vout").textContent="Transcribing…";gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{$("vq").value=t.trim();ask()}).catch(limit)};fr.readAsDataURL(b)};
+  mr.start();$("mic").textContent="⏹"}).catch(()=>{$("vout").textContent="Microphone permission was denied. You can still type."})});
+/* boot */
+try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow)}catch(e){}
+if(!cfg.url)S.tab="set";
+draw();if(cfg.url)load();
+window.addEventListener("online",flush);
+})();
+</script></body></html>
