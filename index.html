@@ -110,6 +110,7 @@ function sel(a,k,o){const s=el("select",{"aria-label":k},o.map(v=>el("option",{v
 const route=()=>{const m=/^#a-(.+)$/.exec(location.hash);if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
 function go(id){S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
 function back(){if(S.nav){S.nav=false;history.back()}else location.hash=""}
+const isSheet=()=>location.hash==="#sheet";
 function lab(t,i){return el("label",{class:"mu",text:t},[i])}
 function setWa(a,n){if(!n)return;if(S.edit)S.edit.wa=false;if(n===a.wa){draw();return}a.wa=n;wam[a.id]=n;saveWam();a.log.push({d:today(),t:"WhatsApp verified: +"+n});touch(a);draw()}
 function setIg(a,n,t){if(!n)return;if(S.edit)S.edit.ig=false;if(n===a.ig){draw();return}a.ig=n;igm[a.id]=n;saveIgm();a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
@@ -191,7 +192,11 @@ function sheetView(v){
  const tb=el("tbody");
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
   const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(c[0]==="wa"){const n=waOf(t);if(t&&!n){td.textContent=a.wa||"";return}if(n===a.wa)return;a.wa=n;if(n)wam[a.id]=n;else delete wam[a.id];saveWam();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
- v.appendChild(el("div",{class:"tw",style:"max-height:70vh"},[el("table",{},[el("thead",{},[th]),tb])]))}
+ v.appendChild(el("div",{class:"tw",style:"max-height:calc(100vh - 190px)"},[el("table",{},[el("thead",{},[th]),tb])]))}
+function sheetPage(v){
+ document.title="Sheet · Artist Tracker";
+ v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}}),(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",style:"flex:1"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()]));
+ sheetView(v)}
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
  v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),f("gkey","Gemini API key (optional, for voice commands)","","password"),f("model","Gemini model (optional)","gemini-flash-latest"),
@@ -202,10 +207,11 @@ function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';con
 function draw(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
  const T=$("tabs");T.textContent="";
- [["due","Due now ("+n.due+")"],["wait","No date ("+n.wait+")"],["all","All ("+S.a.length+")"],["sheet","Sheet"],["set","Settings"]].forEach(x=>T.appendChild(el("button",{text:x[1],class:S.tab===x[0]?"on":"",on:{click:()=>{S.tab=x[0];S.open=null;draw()}}})));
- const rid=route();$("vb").style.display=rid?"none":"";T.style.display=rid?"none":"";
+ [["due","Due now ("+n.due+")"],["wait","No date ("+n.wait+")"],["all","All ("+S.a.length+")"],["sheet","Sheet"],["set","Settings"]].forEach(x=>T.appendChild(el("button",{text:x[1],class:S.tab===x[0]?"on":"",on:{click:x[0]==="sheet"?()=>{S.sy=window.scrollY;S.nav=true;location.hash="sheet"}:()=>{S.tab=x[0];S.open=null;draw()}}})));
+ const rid=route(),sh=isSheet();$("vb").style.display=(rid||sh)?"none":"";T.style.display=(rid||sh)?"none":"";document.querySelector("main").style.maxWidth=sh?"1400px":"";
  const v=$("view");v.textContent="";$("msg").textContent="";
  if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
+ if(sh){sheetPage(v);return}
  document.title="Artist Tracker";
  if(S.tab==="set"){settings(v);return}
  v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",style:"flex:1"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat(S.tab==="sheet"?[]:[["hot","Hot"],["buy","Buying"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
@@ -270,7 +276,7 @@ try{accent(localStorage.getItem("accent")||"green")}catch(e){}
 try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow);mergeIg(false)}catch(e){}
 if(!cfg.url)S.tab="set";
 draw();if(cfg.url)load();
-window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,route()?0:(S.sy||0))});
+window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||isSheet())?0:(S.sy||0))});
 window.addEventListener("online",flush);
 })();
 </script></body></html>
