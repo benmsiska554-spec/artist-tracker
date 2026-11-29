@@ -216,7 +216,7 @@ function page(a,v){
  const run=()=>runAsk(vin.value.trim(),vo,a);
  voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
  sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
- sec("Message idea",[el("div",{class:"mu",text:"A short message based on everything saved about them. Tap New idea any time, for example after you add notes."}),ideaBlock(a,"",null)]);
+ sec("Message idea",[el("div",{class:"mu",text:"A short message based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details."}),ideaBlock(a,"",null)]);
  /* Instagram */
  const E=S.edit||(S.edit={ig:false,wa:false});
  const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
@@ -424,6 +424,9 @@ function copyText(t,b){
  const o=b.textContent,done=()=>{b.textContent="Copied ✓";setTimeout(()=>{b.textContent=o},1500)};
  const fb=()=>{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();try{document.execCommand("copy");done()}catch(e){b.textContent="Copy failed"}x.remove()};
  try{navigator.clipboard.writeText(t).then(done,fb)}catch(e){fb()}}
+function ideaRec(a){
+ const r={artist:a.h,status:a.st,interest:a.il,lastContact:a.last,nextDate:a.nx,lists:(a.tabs||[]).join(", "),project:a.pt,stage:a.sg,release:a.rel,sound:a.snd,notes:String(a.n||"").slice(-1500),recent:(a.log||[]).slice(-5).map(x=>(x.d||"")+" "+String(x.t||"").slice(0,200)).join(" | ")};
+ Object.keys(r).forEach(k=>{if(r[k]===""||r[k]==null)delete r[k]});return r}
 function ideaBlock(a,say,ctx){
  const I=(S.idea=S.idea||{});
  const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old}};
@@ -434,11 +437,11 @@ function ideaBlock(a,say,ctx){
  nb.addEventListener("click",()=>{
   if(!cfg.gkey){msg.textContent="Add a Gemini key in Settings to get message ideas.";return}
   const pv=I[a.id]||{old:[]},c=(ctx&&ctx())||{};nb.disabled=true;msg.textContent="Thinking…";
-  const p="You help a beat producer write the next message to ONE artist. Today is "+today()+". Current record: "+JSON.stringify(toRow(a))
-   +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(c.u):"")
-   +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(0,6000)+"\"\"\"":"")
+  const p="You help a beat producer write the next message to ONE artist. Today is "+today()+". Current summary: "+JSON.stringify(ideaRec(a))
+   +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
+   +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
    +(pv.cur?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify([pv.cur].concat(pv.old)):"")
-   +"\n\nWrite one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, fee, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
+   +"\n\nWrite one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
   gem([{text:p}],true).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
    .catch(e=>{msg.textContent=e.status===429?"Gemini limit reached for now. Try again in a bit.":"Couldn’t get an idea ("+String(e.message).slice(0,80)+")."})
    .then(()=>{nb.disabled=false})});
