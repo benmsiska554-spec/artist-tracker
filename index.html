@@ -196,9 +196,17 @@ html.sheetp #msg{display:none}
 html.sheetp .tw.full{border-radius:0;box-shadow:none;border:0;border-top:1px solid var(--ln);margin-top:16px;margin-left:calc(-1 * var(--gl));margin-right:calc(-1 * var(--gr))}
 html.sheetp main{--gl:clamp(10px,4vw,16px);--gr:var(--gl);padding-left:var(--gl)!important;padding-right:var(--gr)!important}
 .zrow{flex-wrap:nowrap;margin-top:10px}input.zr{flex:1;min-width:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--ac)}.zl{min-width:42px;text-align:right}
-@media(max-width:899px){html.sheetp.sheetp.sheetp body #tabs{display:none!important}}
 .tip.pw{white-space:pre-wrap}.tip.pw.off{white-space:nowrap}
 html[data-gui="peach"] .tile:nth-child(6){background:#dfead8}html[data-gui="midnight"] .tile:nth-child(6){background:linear-gradient(145deg,#d6e9f5,#b9d4e8);color:#16324a}html[data-gui="midnight"] .tile:nth-child(6) .lb,html[data-gui="midnight"] .tile:nth-child(6) .ic{color:#16324a}
+#navpeek{display:none}
+@media(max-width:899px){
+html[data-gui]:not([data-gui="claude"]):not([data-gui="chatgpt"]) #tabs{touch-action:none;transition:transform .22s ease,visibility 0s}
+html[data-gui]:not([data-gui="claude"]):not([data-gui="chatgpt"]) #tabs::after{content:"";position:absolute;left:50%;top:3px;width:34px;height:4px;margin-left:-17px;border-radius:4px;background:var(--mu);opacity:.35}
+html.navoff[data-gui]:not([data-gui="claude"]):not([data-gui="chatgpt"]) #tabs{transform:translateY(calc(100% + 40px + env(safe-area-inset-bottom,0px)));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
+html.navoff[data-gui]:not([data-gui="claude"]):not([data-gui="chatgpt"]) #navpeek{display:flex;justify-content:center;align-items:flex-end;position:fixed;left:50%;margin-left:-48px;width:96px;height:30px;bottom:env(safe-area-inset-bottom,0px);z-index:31;padding:0 0 7px;background:transparent;border:0;box-shadow:none;border-radius:0;touch-action:none}
+html.navoff #navpeek i{display:block;width:60px;height:6px;border-radius:6px;background:var(--mu);opacity:.65}
+html.navoff[data-gui]:not([data-gui="claude"]):not([data-gui="chatgpt"]) main{padding-bottom:50px}
+}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
@@ -460,7 +468,7 @@ function sheetView(v){
  tw.addEventListener("touchmove",e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();const [mx,my]=tw.dataset.px.split(",").map(Number);setZ(z0*dist(e.touches)/d0);tw.scrollLeft=cx*Z-mx;tw.scrollTop=cy*Z-my},{passive:false});
  const pend=()=>{if(d0){d0=0;try{localStorage.setItem("tz",String(Z))}catch(e){}}};tw.addEventListener("touchend",e=>{if(e.touches.length<2)pend()});tw.addEventListener("touchcancel",pend);
  v.appendChild(tw);requestAnimationFrame(sizeSheet)}
-function sizeSheet(){const t=document.querySelector(".tw.full");if(!t)return;const pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;t.style.height=Math.max(240,Math.floor(window.innerHeight-t.getBoundingClientRect().top-window.scrollY-pad))+"px"}
+function sizeSheet(){const t=document.querySelector(".tw.full");if(!t)return;let pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;const bar=document.getElementById("tabs"),cs=getComputedStyle(bar);if(window.innerWidth<900&&cs.position==="fixed"&&cs.display!=="none"&&!document.documentElement.classList.contains("navoff"))pad=window.innerHeight-bar.offsetTop+6;t.style.height=Math.max(240,Math.floor(window.innerHeight-t.getBoundingClientRect().top-window.scrollY-pad))+"px"}
 window.addEventListener("resize",sizeSheet);
 function sheetPage(v){
  document.title="Sheet · Artist Tracker";
@@ -1111,6 +1119,23 @@ if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
 window.addEventListener("online",flush);setInterval(dueCheck,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dueCheck()});
+/* bottom bar: slide it down to hide it, tap or slide up the small handle to bring it back */
+(function(){
+ const T=$("tabs"),R=document.documentElement,mq=matchMedia("(max-width:899px)");
+ const isBar=()=>mq.matches&&inGui()&&getComputedStyle(T).position==="fixed";
+ const set=off=>{R.classList.toggle("navoff",off);T.inert=off;try{off?localStorage.setItem("navoff","1"):localStorage.removeItem("navoff")}catch(e){}if(isSheet())sizeSheet()};
+ const peek=el("button",{id:"navpeek","aria-label":"Show menu bar",title:"Show menu bar"},[el("i")]);document.body.appendChild(peek);
+ const drag=(node,move,end)=>{let y=null,d=0,id=0,did=false;
+  node.addEventListener("pointerdown",e=>{if(!isBar())return;y=e.clientY;d=0;id=e.pointerId;did=false});
+  node.addEventListener("pointermove",e=>{if(y===null||e.pointerId!==id)return;d=e.clientY-y;if(!did&&Math.abs(d)>8){did=true;try{node.setPointerCapture(id)}catch(x){}}if(did)move(d)});
+  const up=e=>{if(y===null||e.pointerId!==id)return;y=null;end(e.type==="pointerup"?d:0);if(did)setTimeout(()=>{did=false},50)};
+  node.addEventListener("pointerup",up);node.addEventListener("pointercancel",up);
+  node.addEventListener("click",e=>{if(did){e.preventDefault();e.stopPropagation()}},true)};
+ drag(T,d=>{T.style.transition="none";T.style.transform="translateY("+Math.max(0,d)+"px)"},d=>{T.style.transition="";T.style.transform="";if(d>30)set(true)});
+ drag(peek,()=>{},d=>{if(d<-15)set(false)});
+ peek.addEventListener("click",()=>set(false));
+ let off=false;try{off=!!localStorage.getItem("navoff")}catch(e){}set(off);
+})();
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyOv)}catch(e){}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>{
  navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(reg=>{const chk=()=>reg.update().catch(()=>{});document.addEventListener("visibilitychange",()=>{if(!document.hidden)chk()});setInterval(chk,6*36e5)}).catch(()=>{});
