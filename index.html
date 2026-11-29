@@ -174,7 +174,7 @@ function call(body){
 function cache(){try{localStorage.setItem("rows",JSON.stringify(S.a.map(toRow)))}catch(e){}}
 function saveDirty(){try{localStorage.setItem("dirty",JSON.stringify(Object.keys(S.dirty)))}catch(e){}}
 function loadDirty(){try{JSON.parse(localStorage.getItem("dirty")||"[]").forEach(i=>{S.dirty[i]=1})}catch(e){}}
-function load(){status("Loading…");return call().then(j=>{const keep=Object.keys(S.dirty).map(find).filter(Boolean),km=new Map(keep.map(a=>[a.id,a]));S.a=j.rows.map(fromRow).map(a=>km.get(a.id)||a);keep.forEach(a=>{if(!S.a.includes(a))S.a.push(a)});mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw();if(Object.keys(S.dirty).length)flush()}).catch(e=>{status(Object.keys(S.dirty).length?"Offline. Changes saved on this device.":"Offline: showing saved copy");draw()})}
+function load(){status("Loading…");return call().then(j=>{const keep=Object.keys(S.dirty).map(find).filter(Boolean),km=new Map(keep.map(a=>[a.id,a]));S.a=j.rows.map(fromRow).map(a=>km.get(a.id)||a);keep.forEach(a=>{if(!S.a.includes(a))S.a.push(a)});mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw();dueCheck();if(Object.keys(S.dirty).length)flush()}).catch(e=>{status(Object.keys(S.dirty).length?"Offline. Changes saved on this device.":"Offline: showing saved copy");draw();dueCheck()})}
 let ft=null;
 function fixLists(a){if(a.tabs.includes("Buying")&&a.tabs.includes("Moving"))a.tabs=a.tabs.filter(x=>x!=="Moving")}
 function setList(a,k){if(k==="Buying"){a.tabs=a.tabs.filter(x=>x!=="Moving");if(!a.tabs.includes("Buying"))a.tabs.push("Buying")}else if(k==="Moving"){if(!a.tabs.includes("Buying")&&!a.tabs.includes("Moving"))a.tabs.push("Moving")}}
@@ -392,7 +392,35 @@ function settings(v){
  v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
  if(T==="ai"){v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return}
  if(T==="look"){v.appendChild(el("div",{class:"box det"},[el("div",{class:"mu",text:"Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)"}),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),el("div",{class:"mu",text:"Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours."}),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
- v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),el("div",{class:"mu",text:"Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet."}),el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]));v.appendChild(tidyBox())}
+ v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),el("div",{class:"mu",text:"Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet."}),el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]));v.appendChild(alertBox());v.appendChild(tidyBox())}
+/* due alerts (while the app is open or running in the background) */
+function alertBar(text){const o=$("abar");if(o)o.remove();
+ const b=el("div",{class:"box",id:"abar"},[el("div",{class:"row"},[el("div",{class:"grow",style:"font-weight:600",text:text}),el("button",{class:"sm",text:"Open",on:{click:()=>{b.remove();S.chip="";openPage("due")}}}),el("button",{class:"sm",text:"Dismiss",on:{click:()=>b.remove()}})])]);
+ document.querySelector("main").prepend(b)}
+function dueNote(test){
+ const n=S.a.filter(isDue).map(a=>a.h);if(!test&&!n.length)return;
+ const title=test?"Test alert":n.length+(n.length>1?" artists":" artist")+" to DM today",
+  body=test?"Due alerts are working.":n.slice(0,6).join(", ")+(n.length>6?" +"+(n.length-6)+" more":""),
+  fb=()=>alertBar(title+": "+body);
+ if(!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker){fb();return}
+ navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body:body,tag:"due-"+today()})).catch(fb)}
+function dueCheck(){
+ if(cfg.alerts!=="1"||!S.a.length||cfg.lastAlert===today())return;
+ const d=new Date(),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+ if(hm<(cfg.atime||"09:00"))return;
+ cfg.lastAlert=today();aiSave();dueNote(false)}
+function alertBox(){
+ const on=cfg.alerts==="1",perm=("Notification" in window)?Notification.permission:"unsupported",
+  t=el("input",{type:"time",value:cfg.atime||"09:00","aria-label":"Alert time"});
+ t.addEventListener("input",()=>{cfg.atime=t.value||"09:00";aiSave()});
+ const ask=()=>("Notification" in window&&Notification.permission==="default")?Notification.requestPermission():Promise.resolve();
+ return el("div",{class:"box det"},[
+  el("div",{class:"mu",style:"font-weight:600",text:"Due alerts"}),
+  el("div",{class:"mu",text:"Once a day, at the time you pick or the next time the app is open after it, you get an alert if artists are due. This works while the app is open or running in the background. It can’t wake a fully closed app."}),
+  el("div",{class:"row"},[el("button",{class:"sm"+(on?" on":""),text:on?"Alerts: On":"Alerts: Off",on:{click:()=>{if(on){cfg.alerts="";aiSave();draw();return}cfg.alerts="1";cfg.lastAlert="";aiSave();ask().then(()=>draw())}}}),
+   el("label",{class:"mu"},[document.createTextNode("Alert at "),t])]),
+  el("div",{class:"mu",text:perm==="granted"?"Notifications are allowed.":perm==="denied"?"Notifications are blocked in your browser settings, so you will see a banner inside the app instead.":perm==="default"?"Tap Alerts: On, then allow notifications when asked.":"This browser can’t show notifications, so you will see a banner inside the app instead."}),
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Send test alert",on:{click:()=>{ask().then(()=>dueNote(true))}}})])])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
 const PAGES=["due","wait","all","sheet","set","new"];
@@ -632,7 +660,7 @@ loadDirty();
 if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
-window.addEventListener("online",flush);
+window.addEventListener("online",flush);setInterval(dueCheck,60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)dueCheck()});
 try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyOv)}catch(e){}
 if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.afterDm){const c=$("cap");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}});
