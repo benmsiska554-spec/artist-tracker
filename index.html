@@ -189,6 +189,15 @@ html:is([data-gui="claude"],[data-gui="chatgpt"]):not([data-gui="home"]) #view .
 }
 @media(max-width:480px){.g2{grid-template-columns:1fr}}
 .hero .big{cursor:pointer;transition:transform .15s ease;-webkit-tap-highlight-color:transparent}.hero .big:active{transform:scale(.95)}.hero .big:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+/* full page sheet */
+.tip{cursor:pointer;color:var(--mu);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.tip.th{font-size:11px;line-height:1.25;text-align:center;max-width:150px}.tip.tl{display:block;font-size:13px}.tip.off{font-size:15px;line-height:1;padding:3px 12px;width:max-content}
+html.sheetp main{max-width:none!important;padding-bottom:0!important}
+html.sheetp #msg{display:none}
+html.sheetp .tw.full{border-radius:0;box-shadow:none;border:0;border-top:1px solid var(--ln);margin-top:16px;margin-left:calc(-1 * var(--gl));margin-right:calc(-1 * var(--gr))}
+html.sheetp main{--gl:clamp(10px,4vw,16px);--gr:var(--gl);padding-left:var(--gl)!important;padding-right:var(--gr)!important}
+.zrow{flex-wrap:nowrap;margin-top:10px}input.zr{flex:1;min-width:0;min-height:0;padding:0;border:0;background:transparent;box-shadow:none;accent-color:var(--ac)}.zl{min-width:42px;text-align:right}
+@media(max-width:899px){html.sheetp.sheetp.sheetp body #tabs{display:none!important}}
+.tip.pw{white-space:pre-wrap}.tip.pw.off{white-space:nowrap}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
@@ -318,7 +327,7 @@ function page(a,v){
  const crun=()=>captureRun(cin.value.trim(),a,cout,hotDm,imgs);
  const cmic=el("button",{class:"sm","aria-label":"Voice input",title:"Voice input"});cmic.innerHTML=WAVE;voice(cmic,cin,cout,crun,WAVE,STOPI);
  sec(hotDm?"Back from your chat?":"Capture from a chat",[
-  el("div",{class:"mu",text:hotDm?"Add screenshots or a screen recording of the chat, paste it, or say what happened. I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.":"Add screenshots or a screen recording of a chat, paste it, or say what happened, and I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too."}),cin,
+  tip(hotDm?"Add screenshots or a screen recording of the chat, paste it, or say what happened. I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.":"Add screenshots or a screen recording of a chat, paste it, or say what happened, and I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.","tl"),cin,
   el("div",{class:"row"},[cmic,el("button",{class:"sm",text:"Add screenshots or recording",on:{click:()=>fi.click()}}),fi,el("button",{class:"p sm",text:"Find what to save",on:{click:crun}}),hotDm?el("button",{class:"sm",text:"Just log DM’d today",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.afterDm=null;S.fmsg="✓ Saved. Last contact today.";touch(a);draw()}}}):null,hotDm?el("button",{class:"sm",text:"Skip",on:{click:()=>{S.afterDm=null;draw()}}}):null]),cst,cout]).id="cap";
  /* voice or text */
  const vin=el("input",{placeholder:"Say or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",class:"grow"});
@@ -327,7 +336,7 @@ function page(a,v){
  const run=()=>runAsk(vin.value.trim(),vo,a);
  voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
  sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
- sec("Message idea",[el("div",{class:"mu",text:"A short message based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details."}),ideaBlock(a,"",null)]);
+ sec("Message idea",[tip("A short message based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
  /* Instagram */
  const E=S.edit||(S.edit={ig:false,wa:false});
  const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
@@ -337,9 +346,9 @@ function page(a,v){
  sec("Instagram",[
   el("div",{class:"h "+(ok?"ok":"warm"),text:ok?"✓ Verified real account: @"+h:"Not verified yet. Guessed from the name: @"+h}),
   el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+h,"_blank","noopener");S.afterDm=a.id;draw()}}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}}),ok&&!E.ig?el("button",{class:"sm",text:"Change handle",on:{click:()=>{E.ig=true;draw()}}}):null]),
-  igEdit?el("div",{class:"mu",text:"Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically."}):null,
+  igEdit?tip("Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically.","tl"):null,
   igEdit?el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}}),ok?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.ig=false;draw()}}}):null]):null,
-  !ok&&/\s/.test(a.h)?el("div",{class:"mu",text:"The name has spaces, so this guess may not match their real handle."}):null,
+  !ok&&/\s/.test(a.h)?tip("The name has spaces, so this guess may not match their real handle.","tl"):null,
   ok&&E.ig?el("div",{class:"row"},[el("button",{class:"sm",text:"Clear verified handle",on:{click:()=>{a.log.push({d:today(),t:"Instagram cleared"});a.ig="";delete igm[a.id];saveIgm();E.ig=false;touch(a);draw()}}})]):null]);
  /* WhatsApp */
  const waOk=!!a.wa;
@@ -354,18 +363,18 @@ function page(a,v){
   el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
   waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");S.afterDm=a.id;draw()}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
   waOk?el("div",{class:"row"},[wmsg]):null,
-  waEdit?el("div",{class:"mu",text:"Paste their number with the country code. Saving it marks it as verified automatically."}):null,
+  waEdit?tip("Paste their number with the country code. Saving it marks it as verified automatically.","tl"):null,
   waEdit?el("div",{class:"row"},[wi]):null,
   waEdit?wm:null,
   waEdit?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null,!waOk?el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}):null]):null,
-  !waOk?el("div",{class:"mu",text:"“No WhatsApp” hides this section. You can add a number any time."}):null,
+  !waOk?tip("“No WhatsApp” hides this section. You can add a number any time.","tl"):null,
   waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
  const dd=a.nx?diff(a.nx,today()):null,fm=S.fmsg||"";S.fmsg="";
  sec("Follow-up",[
   el("div",{class:"h",text:"Next follow-up: "+(a.nx?pretty(a.nx)+" · "+(dd>0?"in "+dd+" day"+(dd===1?"":"s"):dd===0?"today":(-dd)+" day"+(dd===-1?"":"s")+" overdue"):"not set")}),
-  el("div",{class:"mu",text:"I messaged them today. Tap how long until I follow up. It saves right away:"}),
+  tip("I messaged them today. Tap how long until I follow up. It saves right away:","tl"),
   el("div",{class:"row"},[[3,"3 days"],[7,"1 week"],[14,"2 weeks"],[30,"1 month"]].map(x=>el("button",{class:"sm"+(a.nx===add(x[0])&&a.last===today()?" on":""),text:x[1],on:{click:()=>dmd(a,x[0])}})).concat([el("button",{class:"sm",text:"Just log it (keep date)",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.fmsg="✓ Logged. Last contact today (next follow-up date unchanged).";touch(a);draw()}}})])),
   fm?el("div",{class:"h ok",text:fm}):null,
   el("div",{class:"g2"},[lab("Next follow-up",nx),el("div",{class:"mu",text:"Last contact: "+pretty(a.last)})]),
@@ -378,7 +387,7 @@ function page(a,v){
  /* lists */
  const tb=el("input",{value:a.tabs.join("+"),placeholder:"e.g. Main+Buying"});tb.addEventListener("input",()=>{a.tabs=tb.value.split("+").map(x=>x.trim()).filter(Boolean);touch(a)});
 const lb=(k,l)=>{const on=a.tabs.includes(k);return el("button",{class:"sm"+(on?" on":""),text:l,on:{click:()=>{if(on){a.tabs=a.tabs.filter(x=>x!==k);a.log.push({d:today(),t:"Removed from "+l})}else{setList(a,k);a.log.push({d:today(),t:"Added to "+l+(k==="Buying"?" (removed from Moving forward)":"")})}touch(a);draw()}}})};
- sec("Lists",[el("div",{class:"row"},[lb("Buying","Buying"),lb("Moving","Moving forward"),el("button",{class:"sm",text:"Sent beat previews",on:{click:()=>{a.n=(a.n?a.n+" | ":"")+pretty(today())+": sent beat previews";a.log.push({d:today(),t:"Sent beat previews"});S.fmsg=a.tabs.includes("Buying")?"✓ Logged. They’re on Buying, so they stay there.":"✓ Logged and added to Moving forward.";setList(a,"Moving");touch(a);draw()}}})]),el("div",{class:"mu",text:"An artist is never on Buying and Moving forward at once. Buying wins. “Sent beat previews” adds them to Moving forward unless they’re buying."}),lab("Lists (advanced, join with +)",tb)]);
+ sec("Lists",[el("div",{class:"row"},[lb("Buying","Buying"),lb("Moving","Moving forward"),el("button",{class:"sm",text:"Sent beat previews",on:{click:()=>{a.n=(a.n?a.n+" | ":"")+pretty(today())+": sent beat previews";a.log.push({d:today(),t:"Sent beat previews"});S.fmsg=a.tabs.includes("Buying")?"✓ Logged. They’re on Buying, so they stay there.":"✓ Logged and added to Moving forward.";setList(a,"Moving");touch(a);draw()}}})]),tip("An artist is never on Buying and Moving forward at once. Buying wins. “Sent beat previews” adds them to Moving forward unless they’re buying.","tl"),lab("Lists (advanced, join with +)",tb)]);
  sec("Notes",[fld(a,"n","Notes",1)]);
  sec("History",[a.log.length?el("div",{class:"hist"},a.log.slice().reverse().map(l=>el("div",{class:"mu",text:pretty(l.d)+" · "+l.t}))):el("div",{class:"mu",text:"Nothing logged yet."})])}
 const AVC=(()=>{try{return JSON.parse(localStorage.getItem("avc")||"{}")}catch(e){return{}}})();
@@ -420,11 +429,14 @@ function card(a){
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
- v.appendChild(el("div",{class:"mu",text:"Pinch with two fingers to zoom the table. Drag the bar at the right edge of a heading to resize a column. Tap a cell to edit, a heading to sort. Changes save to your Google Sheet."}));
+ v.appendChild(el("div",{},[tip("Pinch or use the slider to zoom. Drag the bar at the right edge of a heading to resize a column (double-tap the bar to reset it). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
  let W={},wrap=false;try{W=JSON.parse(localStorage.getItem("colw")||"{}")||{};wrap=localStorage.getItem("wrap")==="1"}catch(e){}
- let Z=1;try{Z=Math.min(3,Math.max(.5,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
+ let Z=1;try{Z=Math.min(1,Math.max(.01,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
  const DW={id:130,h:150,n:220,nt:220,log:110,snd:160},dw=k=>Math.max(50,Math.round(W[k]||DW[k]||140)),saveW=()=>{try{localStorage.setItem("colw",JSON.stringify(W))}catch(e){}};
- let zb;v.appendChild(el("div",{class:"row",style:"margin:8px 0"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}}),zb=el("button",{class:"sm",text:"Zoom "+Math.round(Z*100)+"%",on:{click:()=>{Z=1;try{localStorage.removeItem("tz")}catch(e){}tbl.style.zoom=1;zb.textContent="Zoom 100%"}}}),el("button",{class:"sm",text:"Reset column widths",on:{click:()=>{W={};try{localStorage.removeItem("colw")}catch(e){}draw()}}})]));
+ const zr=el("input",{type:"range",min:"1",max:"100",step:"1",value:String(Math.round(Z*100)),"aria-label":"Table zoom",class:"zr"}),zb=el("span",{class:"mu zl",text:Math.round(Z*100)+"%"});
+ const setZ=z=>{Z=Math.min(1,Math.max(.01,z));tbl.style.zoom=Z;zr.value=String(Math.round(Z*100));zb.textContent=Math.round(Z*100)+"%"},saveZ=()=>{try{localStorage.setItem("tz",String(Z))}catch(e){}};
+ zr.addEventListener("input",()=>setZ(zr.value/100));zr.addEventListener("change",saveZ);
+ v.appendChild(el("div",{class:"row zrow"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}}),zr,zb]));
  const cols=C.map(c=>el("col",{style:"width:"+dw(c[0])+"px"})),tbl=el("table",{class:"rt"+(wrap?" wr":"")}),fit=()=>{tbl.style.width=C.reduce((t,c)=>t+dw(c[0]),0)+"px"};
  const r=S.a.filter(matches);
  if(S.sort){const k=S.sort.k;r.sort((x,y)=>String(x[k]).localeCompare(String(y[k]),undefined,{numeric:true})*S.sort.d)}
@@ -441,12 +453,14 @@ function sheetView(v){
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
   const td=el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(c[0]==="wa"){const n=waOf(t);if(t&&!n){td.textContent=a.wa||"";return}if(n===a.wa)return;a.wa=n;if(n)wam[a.id]=n;else delete wam[a.id];saveWam();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
  tbl.appendChild(el("colgroup",{},cols));tbl.appendChild(el("thead",{},[th]));tbl.appendChild(tb);fit();
- const tw=el("div",{class:"tw",style:"max-height:calc(100vh - 230px);touch-action:pan-x pan-y"},[tbl]);tbl.style.zoom=Z;
+ const tw=el("div",{class:"tw full",style:"touch-action:pan-x pan-y"},[tbl]);tbl.style.zoom=Z;
  let d0=0,z0=1,cx=0,cy=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
  tw.addEventListener("touchstart",e=>{if(e.touches.length===2){const r=tw.getBoundingClientRect(),mx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,my=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;d0=dist(e.touches);z0=Z;cx=(tw.scrollLeft+mx)/Z;cy=(tw.scrollTop+my)/Z;tw.dataset.px=mx+","+my}},{passive:true});
- tw.addEventListener("touchmove",e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();const [mx,my]=tw.dataset.px.split(",").map(Number);Z=Math.min(3,Math.max(.5,z0*dist(e.touches)/d0));tbl.style.zoom=Z;tw.scrollLeft=cx*Z-mx;tw.scrollTop=cy*Z-my;if(zb)zb.textContent="Zoom "+Math.round(Z*100)+"%"},{passive:false});
+ tw.addEventListener("touchmove",e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();const [mx,my]=tw.dataset.px.split(",").map(Number);setZ(z0*dist(e.touches)/d0);tw.scrollLeft=cx*Z-mx;tw.scrollTop=cy*Z-my},{passive:false});
  const pend=()=>{if(d0){d0=0;try{localStorage.setItem("tz",String(Z))}catch(e){}}};tw.addEventListener("touchend",e=>{if(e.touches.length<2)pend()});tw.addEventListener("touchcancel",pend);
- v.appendChild(tw)}
+ v.appendChild(tw);requestAnimationFrame(sizeSheet)}
+function sizeSheet(){const t=document.querySelector(".tw.full");if(!t)return;const pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;t.style.height=Math.max(240,Math.floor(window.innerHeight-t.getBoundingClientRect().top-window.scrollY-pad))+"px"}
+window.addEventListener("resize",sizeSheet);
 function sheetPage(v){
  document.title="Sheet · Artist Tracker";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}}),(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",class:"grow"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()]));
@@ -467,7 +481,7 @@ function newPage(v){
  const pg=el("div",{class:"pg"});v.appendChild(pg);
  const sec=(t,k)=>pg.appendChild(el("div",{class:"box det"},[el("h2",{text:t})].concat(k)));
  pg.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));
- pg.appendChild(el("div",{class:"box"},[el("div",{class:"name",text:"New artist"}),el("div",{class:"mu",text:"Only the name is required. Everything can be edited later."})]));
+ pg.appendChild(el("div",{class:"box"},[el("div",{class:"name",text:"New artist"}),tip("Only the name is required. Everything can be edited later.","tl")]));
  const pm=el("div",{class:"mu"}),pf=el("input",{type:"file",accept:"image/*",multiple:"multiple",style:"display:none","aria-label":"Profile screenshots"});
  pf.addEventListener("change",()=>{const fl=[...pf.files].slice(0,4);pf.value="";if(!fl.length)return;
   if(!hasAI("vis")){pm.textContent=noAI("vis");return}
@@ -498,7 +512,7 @@ function newPage(v){
 const SENT=/\b(sent|shared)\b[^|.;]{0,45}\b(beat|beats|preview|previews)\b/i;
 function tidyBox(){
  const mv=S.a.filter(a=>SENT.test(a.n||"")&&!a.tabs.includes("Buying")&&!a.tabs.includes("Moving")),ov=S.a.filter(a=>a.tabs.includes("Buying")&&a.tabs.includes("Moving"));
- const box=el("div",{class:"box det"},[el("h2",{text:"Tidy lists"}),el("div",{class:"mu",text:"Finds artists whose notes say you sent them beats or previews but who aren’t on Moving forward or Buying, and artists sitting on both Buying and Moving forward."})]);
+ const box=el("div",{class:"box det"},[el("h2",{text:"Tidy lists"}),tip("Finds artists whose notes say you sent them beats or previews but who aren’t on Moving forward or Buying, and artists sitting on both Buying and Moving forward.","tl")]);
  if(!mv.length&&!ov.length){box.appendChild(el("div",{class:"mu",text:"Nothing to fix. Your lists are tidy."}));return box}
  if(mv.length){box.appendChild(el("div",{class:"mu",style:"font-weight:600",text:"Add to Moving forward ("+mv.length+")"}));box.appendChild(el("div",{class:"mu",text:mv.map(a=>a.h).join(", ")}))}
  if(ov.length){box.appendChild(el("div",{class:"mu",style:"font-weight:600",text:"Remove from Moving forward, already on Buying ("+ov.length+")"}));box.appendChild(el("div",{class:"mu",text:ov.map(a=>a.h).join(", ")}))}
@@ -509,8 +523,8 @@ function settings(v){
  const T=S.setTab||"sync";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
  if(T==="ai"){v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return}
- if(T==="look"){v.appendChild(el("div",{class:"box det"},[el("div",{class:"mu",text:"Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)"}),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),el("div",{class:"mu",text:"Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours."}),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
- v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),el("div",{class:"mu",text:"Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet."}),el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]));v.appendChild(alertBox());v.appendChild(tidyBox())}
+ if(T==="look"){v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
+ v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored only in this browser. Enter them once on each device.","tl")]));v.appendChild(alertBox());v.appendChild(tidyBox())}
 /* due alerts (while the app is open or running in the background) */
 function alertBar(text){const o=$("abar");if(o)o.remove();
  const b=el("div",{class:"box",id:"abar"},[el("div",{class:"row"},[el("div",{class:"grow",style:"font-weight:600",text:text}),el("button",{class:"sm",text:"Open",on:{click:()=>{b.remove();S.chip="";openPage("due")}}}),el("button",{class:"sm",text:"Dismiss",on:{click:()=>b.remove()}})])]);
@@ -534,7 +548,7 @@ function alertBox(){
  const ask=()=>("Notification" in window&&Notification.permission==="default")?Notification.requestPermission():Promise.resolve();
  return el("div",{class:"box det"},[
   el("div",{class:"mu",style:"font-weight:600",text:"Due alerts"}),
-  el("div",{class:"mu",text:"Once a day, at the time you pick or the next time the app is open after it, you get an alert if artists are due. This works while the app is open or running in the background. It can’t wake a fully closed app."}),
+  tip("Once a day, at the time you pick or the next time the app is open after it, you get an alert if artists are due. This works while the app is open or running in the background. It can’t wake a fully closed app.","tl"),
   el("div",{class:"row"},[el("button",{class:"sm"+(on?" on":""),text:on?"Alerts: On":"Alerts: Off",on:{click:()=>{if(on){cfg.alerts="";aiSave();draw();return}cfg.alerts="1";cfg.lastAlert="";aiSave();ask().then(()=>draw())}}}),
    el("label",{class:"mu"},[document.createTextNode("Alert at "),t])]),
   el("div",{class:"mu",text:perm==="granted"?"Notifications are allowed.":perm==="denied"?"Notifications are blocked in your browser settings, so you will see a banner inside the app instead.":perm==="default"?"Tap Alerts: On, then allow notifications when asked.":"This browser can’t show notifications, so you will see a banner inside the app instead."}),
@@ -559,6 +573,7 @@ function draw0(){
  const rid0=route(),V0=pageOf();T.appendChild(el("button",{class:"hm"+(!rid0&&!V0?" cur":""),on:{click:()=>{S.sy=0;location.hash=""}}},[ic("home"),el("span",{class:"t",text:"Home"})]));
  [["due","DM now",n.due,"clock"],["wait","Set date",n.wait,"cal"],["all","All",S.a.length,"list"],["find","Find",null,"search"],["sheet","Sheet",null,"grid"],["set","Settings",null,"gear"]].forEach(x=>T.appendChild(el("button",{class:V0===x[0]?"cur":"",on:{click:()=>openPage(x[0])}},[ic(x[3]),el("span",{class:"t",text:x[1]}),x[2]==null?null:el("span",{class:"n",text:String(x[2])})])));
  const rid=route(),V=pageOf();$("vb").style.display=(rid||V)?"none":"";T.style.display=(rid||V)?"none":"";document.querySelector("main").style.maxWidth=V==="sheet"?"1400px":"";
+ document.documentElement.classList.toggle("sheetp",!rid&&V==="sheet");
  const v=$("view");v.textContent="";v.className="";$("msg").textContent="";
  if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
  if(V==="sheet"){sheetPage(v);return}
@@ -639,16 +654,16 @@ function aiBox(f){
  const w=el("div",{style:"display:grid;gap:8px"}),M=(t,b)=>w.appendChild(el("div",{class:"mu",style:b?"font-weight:600":"",text:t})),
   tg=(on,txt,fn)=>el("button",{class:"sm"+(on?" on":""),text:txt,on:{click:()=>{fn();aiSave();draw()}}});
  M("Free AI providers",1);
- M("Keys stay on this phone. The app uses your first choice and switches to the next if a limit is reached.");
+ w.appendChild(tip("Keys stay on this phone. The app uses your first choice and switches to the next if a limit is reached.","tl"));
  w.appendChild(el("div",{class:"row"},[tg(aiPriv(),aiPriv()?"Privacy mode: On":"Privacy mode: Off",()=>{cfg.priv=aiPriv()?"0":"1"})]));
- M("On: only providers you have confirmed as no-training are used, and phone numbers, emails and @handles are removed from message-idea requests. Screenshots are shrunk and their metadata stripped before sending.");
+ w.appendChild(tip("On: only providers you have confirmed as no-training are used, and phone numbers, emails and @handles are removed from message-idea requests. Screenshots are shrunk and their metadata stripped before sending.","tl"));
  const on=AIO.filter(id=>aiOk(id,"txt")).map(id=>AIP[id].n);M("Currently used: "+(on.length?on.join(", "):"none yet")+".");
  const to=el("div",{class:"mu",style:"white-space:pre-wrap"});
  w.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Test my providers",on:{click:()=>aiTest(to)}})]));w.appendChild(to);
  M("Try first");const fi=AIO.includes(cfg.first)?cfg.first:AIO[0];
  w.appendChild(el("div",{class:"row"},AIO.map(id=>tg(fi===id,AIP[id].n,()=>{cfg.first=id}))));
  AIO.forEach(id=>{const p=AIP[id],y=cfg[p.ok]==="1",st=!cfg[p.k]?"no key":p.np?(aiPriv()?"skipped in privacy mode":"backup"):(y||!aiPriv())?"ready ✓":"needs confirm",
-  d=el("details",{style:"border-top:1px solid rgba(128,128,128,.25);padding-top:8px"},[el("summary",{class:"h",style:"cursor:pointer;padding:4px 0",text:p.n+" · "+st}),el("div",{style:"display:grid;gap:8px;margin-top:8px"},[el("div",{class:"mu",text:p.h}),f(p.k,p.n+" API key","","password"),f(p.m,"Model (optional)",p.dm)].concat(p.np?[]:[el("div",{class:"row"},[tg(y,y?"No-training confirmed ✓":"Confirm no-training",()=>{cfg[p.ok]=y?"":"1"})])]))]);
+  d=el("details",{style:"border-top:1px solid rgba(128,128,128,.25);padding-top:8px"},[el("summary",{class:"h",style:"cursor:pointer;padding:4px 0",text:p.n+" · "+st}),el("div",{style:"display:grid;gap:8px;margin-top:8px"},[tip(p.h,"tl"),f(p.k,p.n+" API key","","password"),f(p.m,"Model (optional)",p.dm)].concat(p.np?[]:[el("div",{class:"row"},[tg(y,y?"No-training confirmed ✓":"Confirm no-training",()=>{cfg[p.ok]=y?"":"1"})])]))]);
   if(S.aiOpen===id)d.open=true;d.addEventListener("toggle",()=>{if(d.open)S.aiOpen=id;else if(S.aiOpen===id)S.aiOpen=""});w.appendChild(d)});
  return w}
 function limit(e,o){const main=o.id==="vout";
@@ -936,7 +951,7 @@ function reelBox(){
  const fi=el("input",{type:"file",accept:"video/*",style:"display:none","aria-label":"Choose a reel recording"});
  fi.addEventListener("change",()=>{const f=fi.files[0];fi.value="";if(f)reelAsk(f)});
  const k=[el("div",{class:"h",text:"Check a reel"}),
-  el("div",{class:"mu",text:"Screen-record a reel with sound on and the artist’s handle showing (20 to 30 seconds is enough). Gemini listens and suggests the genre. The whole recording is sent to Google, so crop out or avoid private notifications."}),
+  tip("Screen-record a reel with sound on and the artist’s handle showing (20 to 30 seconds is enough). Gemini listens and suggests the genre. The whole recording is sent to Google, so crop out or avoid private notifications.","tl"),
   hrow([hb("Gemini listens to a reel",el("button",{class:"p sm",text:R.busy?"Checking…":"Choose recording",on:{click:()=>{if(R.busy)return;if(!ok){FD.reel={msg:cfg.gkey?"Privacy mode is on and your Gemini key isn’t confirmed as no-training. Change this in Settings, AI.":"Add a Gemini key in Settings, AI first. Only Gemini can listen to reels."};draw();return}fi.click()}}})),fi,R.r?hb("Removes this result",el("button",{class:"sm",text:"Clear",on:{click:()=>{FD.reel=null;draw()}}})):null]),
   R.msg?el("div",{class:"mu",role:"status",text:R.msg}):null];
  const r=R.r;
@@ -956,10 +971,17 @@ function reelBox(){
      if(h&&!/^[a-z0-9._]{1,30}$/.test(h)){m.textContent="That handle doesn’t look right.";return}
      if(find(key(n))||(h&&S.a.some(a=>igOf(a)===h))){m.textContent="They’re already in your list.";return}
      findAdd({name:n,ig:h,tag:r.genres.join(" / "),src:"reel check",f:r.f});R.r=null;R.msg="✓ Added "+n+" to your list.";draw()}}}))]),
-   el("div",{class:"mu",text:"Check the handle is right before adding. It saves as verified."}),m)}
+   tip("Check the handle is right before adding. It saves as verified.","tl"),m)}
  return el("div",{class:"box det"},k)}
 /* a button with a few words under it saying what it does */
-const hb=(t,b)=>el("div",{style:"display:grid;gap:4px;justify-items:center;align-content:start;max-width:100%"},[b,el("span",{class:"mu",style:"font-size:11px;line-height:1.25;text-align:center;max-width:150px",text:t})]);
+const HOFF=lsGet("hintoff",{});
+/* a hint you can tap to hide; tap the ⓘ to bring it back */
+function tip(t,cls){
+ const e=el("span",{class:"tip "+cls,role:"button",tabindex:"0"});e.dataset.t=t;
+ const show=x=>{const off=!!HOFF[x.dataset.t];x.textContent=off?"ⓘ":x.dataset.t;x.classList.toggle("off",off);x.title=off?"Show hint":"Tap to hide";x.setAttribute("aria-label",off?"Show hint: "+x.dataset.t:x.dataset.t+". Tap to hide")};
+ const flip=ev=>{ev.preventDefault();ev.stopPropagation();HOFF[t]?delete HOFF[t]:HOFF[t]=1;lsSet("hintoff",HOFF);document.querySelectorAll(".tip").forEach(x=>{if(x.dataset.t===t)show(x)});if(isSheet())sizeSheet()};
+ e.addEventListener("click",flip);e.addEventListener("keydown",ev=>{if(ev.key==="Enter"||ev.key===" ")flip(ev)});show(e);return e}
+const hb=(t,b)=>el("div",{style:"display:grid;gap:4px;justify-items:center;align-content:start;max-width:100%"},[b,tip(t,"th")]);
 const hrow=k=>el("div",{class:"row",style:"align-items:flex-start"},k);
 /* follower range: Instagram has no follower search, so this checks counts visible in screenshots and reels */
 const folNum=v=>{const m=/^\s*([\d][\d.,\s]*)\s*([kmb])?(?![a-z])/i.exec(String(v==null?"":v));if(!m)return null;
@@ -974,10 +996,10 @@ function folBox(){
  const inp=(k,ph)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,"aria-label":ph,class:"grow",style:"flex-basis:110px"});i.addEventListener("change",()=>{cfg[k]=i.value.trim();aiSave();draw()});return i};
  const P=[["Any","","","No limit"],["Under 1K","","999","Just starting"],["1K–5K","1K","5K","Small"],["5K–20K","5K","20K","Growing"],["20K–100K","20K","100K","Established"],["100K+","100K","","Big"]];
  return el("div",{class:"box det"},[el("div",{class:"h",text:"Follower range"}),
-  el("div",{class:"mu",text:"Applies to Screenshot to leads and Check a reel, when a follower count is visible (profile screenshots show it). Database and Google searches can’t be filtered this way."}),
+  tip("Applies to Screenshot to leads and Check a reel, when a follower count is visible (profile screenshots show it). Database and Google searches can’t be filtered this way.","tl"),
   hrow(P.map(p=>{const on=(cfg.fmin||"")===p[1]&&(cfg.fmax||"")===p[2];return hb(p[3],el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:p[0],on:{click:()=>set(p[1],p[2])}}))})),
   el("div",{class:"row"},[inp("fmin","Minimum, e.g. 500"),inp("fmax","Maximum, e.g. 10K")]),
-  el("div",{class:"mu",text:"Or type your own range above."}),
+  tip("Or type your own range above.","tl"),
   folSet()?hrow([hb("Hides leads with no visible count",el("button",{class:"sm"+(cfg.fknown?" on":""),"aria-pressed":cfg.fknown?"true":"false",text:cfg.fknown?"Known counts only: On":"Known counts only: Off",on:{click:()=>{cfg.fknown=cfg.fknown?"":"1";aiSave();draw()}}}))]):null])}
 /* Screenshot to leads: read handles from screenshots of comments, tags or follower lists */
 function leadsRun(files){
@@ -1003,7 +1025,7 @@ function leadsBox(){
  const drop=r=>{L.list=L.list.filter(x=>x!==r);draw()};
  const shown=L.list.filter(r=>folIn(r.f)&&!(folSet()&&cfg.fknown&&r.f==null)),out=L.list.length-shown.length;
  return el("div",{class:"box det"},[el("div",{class:"h",text:"Screenshot to leads"}),
-  el("div",{class:"mu",text:"Screenshot comments, tags or a followers list (up to 9 at a time). I’ll pull out the handles you don’t have yet. Many may be fans, so check each page."}),
+  tip("Screenshot comments, tags or a followers list (up to 9 at a time). I’ll pull out the handles you don’t have yet. Many may be fans, so check each page.","tl"),
   hrow([hb("Pulls handles from pictures",el("button",{class:"p sm",text:L.busy?"Reading…":"Choose screenshots",on:{click:()=>{if(L.busy)return;if(!hasAI("vis")){FD.leads={list:L.list,msg:noAI("vis")};draw();return}fi.click()}}})),fi,
    L.list.length&&!L.busy?hb("Empties these results",el("button",{class:"sm",text:"Clear",on:{click:()=>{FD.leads=null;draw()}}})):null]),
   L.msg?el("div",{class:"mu",role:"status",text:L.msg}):null,out?el("div",{class:"mu",text:out+" hidden by your follower range. Change the range to see them."}):null].concat(shown.map(r=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:8px"},[
@@ -1020,7 +1042,7 @@ function findPage(v){
  if(!FD.sel){const saved=lsGet("fsel",null),top=mine.filter(x=>x.n).slice(0,2).map(x=>x.g[0]);FD.sel=new Set(saved&&saved.length?saved:top.length?top:["rnb","afrobeats"])}
  const cc=el("select",{"aria-label":"Country"},CTRY.map(c=>el("option",{value:c[0],text:c[1]})));cc.value=FD.cc;cc.addEventListener("change",()=>{FD.cc=cc.value;lsSet("fcc",FD.cc)});
  v.appendChild(el("div",{class:"box det"},[
-  el("div",{class:"mu",text:"Genres in your list come first, with how many artists have each. Tap a genre to include it in the search."}),
+  tip("Genres in your list come first, with how many artists have each. Tap a genre to include it in the search.","tl"),
   el("div",{class:"row"},mine.map(x=>{const on=FD.sel.has(x.g[0]);return el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:(on?"✓ ":"")+x.g[1]+(x.n?" "+x.n:""),on:{click:()=>{on?FD.sel.delete(x.g[0]):FD.sel.add(x.g[0]);lsSet("fsel",[...FD.sel]);draw()}}})})),
   hrow([hb("Limits where artists are from",cc),hb("Searches music databases (tap again to stop)",el("button",{class:"p",id:"fgo",text:FD.busy?"Stop":"Find artists",on:{click:()=>{if(FD.busy){FD.run++;FD.busy=false;FD.res.forEach(r=>r.done=true);FD.msg="Stopped.";lsSet("fres",FD.res);paint()}else findRun()}}}))])]));
  v.appendChild(folBox());
@@ -1029,7 +1051,7 @@ function findPage(v){
  /* direct searches, best for small artists */
  const first=GEN.find(g=>FD.sel.has(g[0]))||GEN[0],place=FD.cc?(CTRY.find(c=>c[0]===FD.cc)||["",""])[1]:"",word=first[4],tag=word.replace(/&/g,"n").replace(/[^a-z0-9]/gi,"");
  v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Smaller, newer artists: "+first[1]+(place?", "+place:"")}),
-  el("div",{class:"mu",text:"These open a live search so you can browse. Uses the first genre you picked."}),
+  tip("These open a live search so you can browse. Uses the first genre you picked.","tl"),
   hrow([
    hb("Posts tagged by artists",el("button",{class:"sm",text:"Instagram #"+tag+"artist",on:{click:()=>openUrl("https://www.instagram.com/explore/tags/"+tag+"artist/")}})),
    hb("Finds profiles mentioning new singles",el("button",{class:"sm",text:"Instagram profiles via Google",on:{click:()=>openUrl(gSearch('site:instagram.com "'+word+'" (singer OR artist) "new single"'+(place?' "'+place+'"':"")))}})),
@@ -1037,7 +1059,7 @@ function findPage(v){
  /* Spotify connection */
  const id=el("input",{value:cfg.spid||"",placeholder:"Spotify Client ID","aria-label":"Spotify Client ID",class:"grow"});id.addEventListener("input",()=>{cfg.spid=id.value.trim();aiSave()});
  const on=!!spTok(),d=el("details",{class:"box"},[el("summary",{class:"h",style:"cursor:pointer",text:on?"Spotify: connected ✓":"Add Spotify results (optional, needs Premium)"}),el("div",{class:"det"},on?[hrow([hb("Stops Spotify results",el("button",{class:"sm",text:"Disconnect Spotify",on:{click:()=>{try{localStorage.removeItem("sptok")}catch(e){}draw()}}}))])]:[
-  el("div",{class:"mu",style:"white-space:pre-wrap",text:"1. Go to developer.spotify.com/dashboard and create an app (Web API).\n2. Add the Redirect URI below, exactly.\n3. Copy the app’s Client ID, paste it here and tap Connect.\nSpotify only allows this if the app owner has Premium."}),
+  tip("1. Go to developer.spotify.com/dashboard and create an app (Web API).\n2. Add the Redirect URI below, exactly.\n3. Copy the app’s Client ID, paste it here and tap Connect.\nSpotify only allows this if the app owner has Premium.","tl pw"),
   el("div",{class:"row"},[el("span",{class:"mu",style:"word-break:break-all",text:spRedirect()}),hb("Copies the address",el("button",{class:"sm",text:"Copy",on:{click:e=>copyText(spRedirect(),e.currentTarget)}}))]),
   hrow([id,hb("Signs in to Spotify",el("button",{class:"p sm",text:"Connect Spotify",on:{click:()=>{if(!cfg.spid){id.focus();return}spLogin().catch(()=>{FD.msg="Spotify sign-in needs the app to be on an https address.";paint()})}}}))])])]);
  v.appendChild(d);
