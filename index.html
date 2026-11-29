@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Artist Tracker">
 <title>Artist Tracker</title>
-<script>try{var g=localStorage.getItem("gui");if(g)document.documentElement.setAttribute("data-gui",g)}catch(e){}</script>
+<script>try{var R=document.documentElement,g=localStorage.getItem("gui");if(g)R.setAttribute("data-gui",g);if(g&&localStorage.getItem("ov")){var T=localStorage.getItem("theme");R.setAttribute("data-ov",(T==="dark"||(T!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light")}}catch(e){}</script>
 <style>
 :root{--h:150;--k:1;--bg:hsl(var(--h) calc(16%*var(--k)) 91%);--sl:rgba(255,255,255,.95);--sd:hsl(var(--h) calc(20%*var(--k)) 74%);--tx:hsl(var(--h) calc(22%*var(--k)) 20%);--mu:hsl(var(--h) calc(10%*var(--k)) 38%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 40% / .25);--ln:hsl(var(--h) calc(15%*var(--k)) 50% / .2);--hot:#d23a26;--warm:#b86f0d;--cool:#2373c6;--ok:#1b7f55;--g1:hsl(var(--h) calc(65%*var(--k) + 8%) 32%);--g2:hsl(var(--h) calc(60%*var(--k) + 8%) 40%);--raise:8px 8px 18px var(--sd),-8px -8px 18px var(--sl);--raise-s:4px 4px 9px var(--sd),-4px -4px 9px var(--sl);--raise-xs:2px 2px 5px var(--sd),-2px -2px 5px var(--sl);--inset:inset 4px 4px 9px var(--sd),inset -4px -4px 9px var(--sl);--inset-s:inset 2px 2px 5px var(--sd),inset -2px -2px 5px var(--sl);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:hsl(var(--h) calc(14%*var(--k)) 16%);--sl:rgba(255,255,255,.06);--sd:rgba(0,0,0,.6);--tx:hsl(var(--h) calc(20%*var(--k)) 93%);--mu:hsl(var(--h) calc(12%*var(--k)) 68%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 66%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .3);--ln:rgba(255,255,255,.1)}}
@@ -57,6 +57,9 @@ html:root[data-gui="calm"] h1{text-transform:uppercase;letter-spacing:.22em;font
 html:root[data-gui="neu"]{--bg:#e6e9ef;--sl:#ffffff;--sd:#c3c9d6;--tx:#4a5260;--mu:#7a8291;--ac:#3f73dc;--ac2:rgba(63,115,220,.25);--ln:rgba(80,90,110,.15);--g1:#4f86f0;--g2:#7fa8f8;--on:#fff;--hot:#e0523f;--warm:#d08a1c;--cool:#3f73dc;--ok:#2f9a6e;--r:24px}
 html:root[data-gui="home"]{--bg:#dbe5f1;--bgi:linear-gradient(180deg,#e9f0f9 0%,#d3dff0 55%,#c6d4ea);--sf:#f8fafd;--sl:rgba(255,255,255,.9);--sd:rgba(110,135,175,.32);--tx:#1f2a3d;--mu:#6b7a93;--ac:#5560e8;--ac2:rgba(85,96,232,.22);--ln:rgba(90,110,150,.18);--g1:#3b82f6;--g2:#8b5cf6;--on:#fff;--hot:#e5533d;--warm:#e08a14;--cool:#3b82f6;--ok:#1fae63;--r:30px;--ri:20px}
 /* GUI layout layer */
+html:root[data-gui][data-ov]{--on:#fff;--bd:var(--ln);--raise:8px 8px 18px var(--sd),-8px -8px 18px var(--sl);--raise-s:4px 4px 9px var(--sd),-4px -4px 9px var(--sl);--raise-xs:2px 2px 5px var(--sd),-2px -2px 5px var(--sl);--inset:inset 4px 4px 9px var(--sd),inset -4px -4px 9px var(--sl);--inset-s:inset 2px 2px 5px var(--sd),inset -2px -2px 5px var(--sl)}
+html:root[data-gui][data-ov="light"]{--bg:hsl(var(--h) calc(16%*var(--k)) 91%);--bgi:linear-gradient(180deg,hsl(var(--h) calc(18%*var(--k)) 94%),hsl(var(--h) calc(16%*var(--k)) 89%));--sf:hsl(var(--h) calc(18%*var(--k)) 93%);--sl:rgba(255,255,255,.95);--sd:hsl(var(--h) calc(20%*var(--k)) 74%);--tx:hsl(var(--h) calc(22%*var(--k)) 20%);--mu:hsl(var(--h) calc(10%*var(--k)) 38%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 33%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 40% / .25);--ln:hsl(var(--h) calc(15%*var(--k)) 50% / .2);--g1:hsl(var(--h) calc(65%*var(--k) + 8%) 32%);--g2:hsl(var(--h) calc(60%*var(--k) + 8%) 42%);--hot:#d23a26;--warm:#b86f0d;--cool:#2373c6;--ok:#1b7f55}
+html:root[data-gui][data-ov="dark"]{--bg:hsl(var(--h) calc(14%*var(--k)) 16%);--bgi:linear-gradient(180deg,hsl(var(--h) calc(14%*var(--k)) 19%),hsl(var(--h) calc(14%*var(--k)) 13%));--sf:hsl(var(--h) calc(14%*var(--k)) 19%);--sl:rgba(255,255,255,.06);--sd:rgba(0,0,0,.6);--tx:hsl(var(--h) calc(20%*var(--k)) 93%);--mu:hsl(var(--h) calc(12%*var(--k)) 68%);--ac:hsl(var(--h) calc(65%*var(--k) + 8%) 66%);--ac2:hsl(var(--h) calc(65%*var(--k) + 8%) 60% / .3);--ln:rgba(255,255,255,.1);--g1:hsl(var(--h) calc(65%*var(--k) + 8%) 40%);--g2:hsl(var(--h) calc(60%*var(--k) + 8%) 52%);--hot:#ff6a55;--warm:#ffb020;--cool:#6db4ff;--ok:#4cd68a}
 #dash{display:none}html[data-gui] #dash{display:block}.ic{display:none}html[data-gui] .ic{display:inline-flex;width:1.3em;height:1.3em;flex:none}.ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:var(--sw,2);stroke-linecap:round;stroke-linejoin:round}
 .tabs .hm{display:none}.tabs .n::before{content:" ("}.tabs .n::after{content:")"}
 .hero{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--sf,var(--bg));border:var(--bw,0px) solid var(--bd,transparent);border-radius:var(--r,26px);padding:20px;margin-bottom:18px;box-shadow:var(--raise)}.hero .hi{font-size:22px;font-weight:700}.hero .sub{color:var(--mu);margin:4px 0 12px}.hero .big{text-align:center;flex:none}.hero .big b{display:block;font-size:44px;line-height:1}.hero .big span{font-size:12px;color:var(--mu)}
@@ -130,6 +133,12 @@ function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c
 function toRow(a){const r={};C.forEach(c=>{let v=a[c[0]];if(c[0]==="tabs")v=(v||[]).join("+");if(c[0]==="log")v=JSON.stringify((v||[]).slice(-20));r[c[1]]=v==null?"":v});return r}
 const AC={green:[150,1],blue:[215,1],purple:[265,.9],rose:[335,1],sunset:[18,1],teal:[183,1],graphite:[230,.1],white:[0,0,99,100]};
 function accent(n){if(!AC[n])n="green";try{localStorage.setItem("accent",n)}catch(e){}const r=document.documentElement.style;r.setProperty("--h",AC[n][0]);r.setProperty("--k",AC[n][1]);r.setProperty("--lb",(AC[n][2]||95)+"%");r.setProperty("--bL",(AC[n][3]||50)+"%")}
+function applyOv(){const r=document.documentElement,g=r.getAttribute("data-gui");let ov=null,t=null;try{ov=localStorage.getItem("ov");t=localStorage.getItem("theme")}catch(e){}
+ if(!g||!ov){r.removeAttribute("data-ov");return}
+ r.setAttribute("data-ov",(t==="dark"||(t!=="light"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches))?"dark":"light")}
+function setOv(on){try{on?localStorage.setItem("ov","1"):localStorage.removeItem("ov")}catch(e){}applyOv()}
+const inGui=()=>document.documentElement.hasAttribute("data-gui");
+const ovOn=()=>{try{return !!localStorage.getItem("ov")}catch(e){return false}};
 function theme(t){try{t==="auto"?localStorage.removeItem("theme"):localStorage.setItem("theme",t)}catch(e){}if(t==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",t)}
 const GUIS={
  classic:{n:"Classic",d:"Your original soft green",pv:["#e4ece8","#e4ece8","#128056","#1f3d30"]},
@@ -143,7 +152,7 @@ const GUIS={
  neu:{n:"Neumorphic Blue",d:"Cool grey with blue",pv:["#e6e9ef","#e6e9ef","#4f86f0","#4a5260"],bar:"#e6e9ef"},
  home:{n:"Smart Home",d:"Frosty white, blue and violet",pv:["#dbe5f1","#f8fafd","#5560e8","#1f2a3d"],bar:"#dbe5f1"}};
 function gui(id){if(!GUIS[id])id="classic";try{id==="classic"?localStorage.removeItem("gui"):localStorage.setItem("gui",id)}catch(e){}
- const r=document.documentElement;id==="classic"?r.removeAttribute("data-gui"):r.setAttribute("data-gui",id);
+ const r=document.documentElement;id==="classic"?r.removeAttribute("data-gui"):r.setAttribute("data-gui",id);applyOv();
  const m=document.querySelector('meta[name="theme-color"]');if(m){if(!m.dataset.o)m.dataset.o=m.getAttribute("content");m.setAttribute("content",GUIS[id].bar||m.dataset.o)}}
 function guiPicker(){const cur=(()=>{try{return localStorage.getItem("gui")||"classic"}catch(e){return"classic"}})();
  return el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px"},Object.keys(GUIS).map(k=>{const g=GUIS[k],c=g.pv;
@@ -163,15 +172,17 @@ function call(body){
  const p=body?fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:cfg.token},body))}):fetch(cfg.url+"?token="+encodeURIComponent(cfg.token||""));
  return p.then(r=>r.json()).then(j=>{if(j.error)throw new Error(j.error);return j})}
 function cache(){try{localStorage.setItem("rows",JSON.stringify(S.a.map(toRow)))}catch(e){}}
-function load(){status("Loading…");return call().then(j=>{S.a=j.rows.map(fromRow);mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw()}).catch(e=>{status("Offline: showing saved copy");draw()})}
+function saveDirty(){try{localStorage.setItem("dirty",JSON.stringify(Object.keys(S.dirty)))}catch(e){}}
+function loadDirty(){try{JSON.parse(localStorage.getItem("dirty")||"[]").forEach(i=>{S.dirty[i]=1})}catch(e){}}
+function load(){status("Loading…");return call().then(j=>{const keep=Object.keys(S.dirty).map(find).filter(Boolean),km=new Map(keep.map(a=>[a.id,a]));S.a=j.rows.map(fromRow).map(a=>km.get(a.id)||a);keep.forEach(a=>{if(!S.a.includes(a))S.a.push(a)});mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw();if(Object.keys(S.dirty).length)flush()}).catch(e=>{status(Object.keys(S.dirty).length?"Offline. Changes saved on this device.":"Offline: showing saved copy");draw()})}
 let ft=null;
 function fixLists(a){if(a.tabs.includes("Buying")&&a.tabs.includes("Moving"))a.tabs=a.tabs.filter(x=>x!=="Moving")}
 function setList(a,k){if(k==="Buying"){a.tabs=a.tabs.filter(x=>x!=="Moving");if(!a.tabs.includes("Buying"))a.tabs.push("Buying")}else if(k==="Moving"){if(!a.tabs.includes("Buying")&&!a.tabs.includes("Moving"))a.tabs.push("Moving")}}
-function touch(a){fixLists(a);S.dirty[a.id]=1;cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
+function touch(a){fixLists(a);S.dirty[a.id]=1;saveDirty();cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
 function flush(){
  const ids=Object.keys(S.dirty);if(!ids.length)return;
- ids.forEach(i=>delete S.dirty[i]);
- call({action:"save",rows:ids.map(i=>toRow(find(i))).filter(Boolean)}).then(()=>status("Saved ✓")).catch(()=>{ids.forEach(i=>S.dirty[i]=1);status("Not saved. Retrying…");clearTimeout(ft);ft=setTimeout(flush,15000)})}
+ ids.forEach(i=>delete S.dirty[i]);saveDirty();
+ call({action:"save",rows:ids.map(find).filter(Boolean).map(toRow)}).then(()=>status("Saved ✓")).catch(()=>{ids.forEach(i=>S.dirty[i]=1);saveDirty();status("Offline. Changes saved on this device, will sync later.");clearTimeout(ft);ft=setTimeout(flush,15000)})}
 const isDue=a=>a.st!=="Not Active"&&a.nx&&a.nx<=today();
 const noDate=a=>a.st!=="Not Active"&&!a.nx;
 function rank(a){const b=a.tabs.includes("Definitely")?-2:a.tabs.includes("Buying")?-1:0;const i={hot:0,warm:1,"light warm":2}[a.il];return b*10+(i===undefined?3:i)}
@@ -377,7 +388,7 @@ function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
  v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),f("gkey","Gemini API key (optional, for voice commands)","","password"),f("model","Gemini model (optional)","gemini-flash-latest"),
   el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),
-  el("div",{class:"mu",text:"Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)"}),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),el("div",{class:"mu",text:"Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours."}),guiPicker(),el("div",{class:"mu",text:"Theme (Classic style only)"}),el("div",{class:"row"},["auto","light","dark"].map(t=>el("button",{class:"sm"+((localStorage.getItem("theme")||"auto")===t?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);draw()}}}))),el("div",{class:"mu",text:"Color (Classic style only)"}),el("div",{class:"row"},Object.keys(AC).map(n=>el("button",{class:"sm"+((localStorage.getItem("accent")||"green")===n?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))),el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]))}
+  el("div",{class:"mu",text:"Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)"}),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),el("div",{class:"mu",text:"Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours."}),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})])))),el("div",{class:"mu",text:"Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet."}),el("div",{class:"mu",text:"Settings are stored only in this browser. Enter them once on each device."})]))}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
 const PAGES=["due","wait","all","sheet","set","new"];
@@ -540,10 +551,13 @@ try{gui(localStorage.getItem("gui")||"classic")}catch(e){}
 try{theme(localStorage.getItem("theme")||"auto")}catch(e){}
 try{accent(localStorage.getItem("accent")||"green")}catch(e){}
 try{const c=JSON.parse(localStorage.getItem("rows")||"[]");S.a=c.map(fromRow);mergeIg(false)}catch(e){}
+loadDirty();
 if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
 window.addEventListener("online",flush);
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",applyOv)}catch(e){}
+if("serviceWorker" in navigator)window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.afterDm){const c=$("cap");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}});
 })();
 </script></body></html>
