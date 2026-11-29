@@ -154,7 +154,7 @@ const ic=n=>{const s=el("span",{class:"ic","aria-hidden":"true"});s.innerHTML='<
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
- D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}),el("div",{class:"sub",text:!S.a.length?"Add your script link in Settings to load artists.":due?due+" follow-up"+(due>1?"s":"")+" due now":"All caught up. Nothing due."}),el("button",{class:"p",text:due?"Start follow-ups":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big"},[el("b",{text:String(due)}),el("span",{text:"due now"})])]));
+ D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}),el("div",{class:"sub",text:!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due."}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big"},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
  D.appendChild(el("div",{class:"stats"},[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"]].map(x=>el("button",{class:"tile",on:{click:go(x[3],x[4])}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]))))}
 function status(t){$("st").textContent=t}
 function call(body){
@@ -384,8 +384,8 @@ const pageOf=()=>{const h=location.hash.slice(1);return PAGES.includes(h)?h:""};
 function openPage(p){S.sy=window.scrollY;S.nav=true;location.hash=p}
 function backRow(title){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
 function listPage(v,V){
- document.title={due:"Follow up",wait:"Set date",all:"All artists"}[V]+" · Artist Tracker";
- v.className="lst";v.appendChild(backRow({due:"Follow up",wait:"Set date",all:"All artists"}[V]));
+ document.title={due:"DM now",wait:"Set date",all:"All artists"}[V]+" · Artist Tracker";
+ v.className="lst";v.appendChild(backRow({due:"DM now",wait:"Set date",all:"All artists"}[V]));
  v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",class:"grow"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat([["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
  const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
@@ -394,7 +394,7 @@ function draw(){
  $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
  const T=$("tabs");T.textContent="";const DH=$("dash");DH.textContent="";
  const rid0=route(),V0=pageOf();T.appendChild(el("button",{class:"hm"+(!rid0&&!V0?" cur":""),on:{click:()=>{S.sy=0;location.hash=""}}},[ic("home"),el("span",{class:"t",text:"Home"})]));
- [["due","Follow up",n.due,"clock"],["wait","Set date",n.wait,"cal"],["all","All",S.a.length,"list"],["sheet","Sheet",null,"grid"],["set","Settings",null,"gear"]].forEach(x=>T.appendChild(el("button",{class:V0===x[0]?"cur":"",on:{click:()=>openPage(x[0])}},[ic(x[3]),el("span",{class:"t",text:x[1]}),x[2]==null?null:el("span",{class:"n",text:String(x[2])})])));
+ [["due","DM now",n.due,"clock"],["wait","Set date",n.wait,"cal"],["all","All",S.a.length,"list"],["sheet","Sheet",null,"grid"],["set","Settings",null,"gear"]].forEach(x=>T.appendChild(el("button",{class:V0===x[0]?"cur":"",on:{click:()=>openPage(x[0])}},[ic(x[3]),el("span",{class:"t",text:x[1]}),x[2]==null?null:el("span",{class:"n",text:String(x[2])})])));
  const rid=route(),V=pageOf();$("vb").style.display=(rid||V)?"none":"";T.style.display=(rid||V)?"none":"";document.querySelector("main").style.maxWidth=V==="sheet"?"1400px":"";
  const v=$("view");v.textContent="";v.className="";$("msg").textContent="";
  if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
