@@ -1,6 +1,6 @@
 {
-  "name": "Beat Leads Tracker",
-  "short_name": "Beat Tracker",
+  "name": "Artist Tracker",
+  "short_name": "Artist Tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
