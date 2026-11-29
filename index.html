@@ -246,7 +246,7 @@ function page(a,v){
  const waOk=!!a.wa;
  let wd="";try{wd=localStorage.getItem("wamsg")||""}catch(e){}
  const wmsg=el("input",{value:wd,placeholder:"Draft message for Send DM (optional, saved on this device)","aria-label":"WhatsApp draft message",style:"flex:1"});wmsg.addEventListener("input",()=>{try{localStorage.setItem("wamsg",wmsg.value)}catch(e){}});
- const wi=el("input",{value:a.wa?"+"+a.wa:"",type:"tel",placeholder:"Phone with country code, e.g. +44 7700 900123","aria-label":"WhatsApp number",style:"flex:1"});
+ const wi=el("input",{value:a.wa?"+"+a.wa:"",type:"tel",placeholder:"Phone with country code, e.g. +44 7700 900123","aria-label":"WhatsApp number",style:"flex:1;width:100%"});
  const wm=el("div",{class:"mu"});
  const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";return}setWa(a,n)};
  wi.addEventListener("keydown",e=>{if(e.key==="Enter")waFix()});
@@ -256,9 +256,10 @@ function page(a,v){
   waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");S.afterDm=a.id;draw()}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
   waOk?el("div",{class:"row"},[wmsg]):null,
   waEdit?el("div",{class:"mu",text:"Paste their number with the country code. Saving it marks it as verified automatically."}):null,
-  waEdit?el("div",{class:"row"},[wi,el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null]):null,
+  waEdit?el("div",{class:"row"},[wi]):null,
   waEdit?wm:null,
-  !waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}),el("span",{class:"mu",text:"Hides this section. You can add a number any time."})]):null,
+  waEdit?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null,!waOk?el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}):null]):null,
+  !waOk?el("div",{class:"mu",text:"“No WhatsApp” hides this section. You can add a number any time."}):null,
   waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
