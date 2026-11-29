@@ -434,8 +434,8 @@ $("qs").addEventListener("click",()=>{
 /* voice + AI */
 /* AI providers (free tiers): Mistral, Groq, Gemini, OpenRouter */
 const AIP={
- mistral:{n:"Mistral",k:"mkey",m:"mmodel",dm:"mistral-small-latest",ok:"mok",img:8,h:"Free Experiment plan, good at reading screenshots. Training is on by default: turn it off in Mistral’s admin Privacy menu, then confirm below. Get a key at console.mistral.ai"},
- groq:{n:"Groq",k:"qkey",m:"qmodel",dm:"qwen/qwen3.6-27b",ok:"qok",img:3,aud:1,h:"Very fast. Reads up to 3 images at a time and can also transcribe voice. Read Groq’s data policy before confirming. Get a key at console.groq.com/keys"},
+ mistral:{n:"Mistral",k:"mkey",m:"mmodel",dm:"mistral-small-latest",ok:"mok",img:8,h:"Good at reading screenshots. First activate the free plan: in console.mistral.ai open Subscription and tap “Experiment for free” (needs a verified phone number). Mistral says free-plan requests may be used for training, so find the training opt-out in the admin console and only confirm below once it is off."},
+ groq:{n:"Groq",k:"qkey",m:"qmodel",dm:"qwen/qwen3.8-27b",ok:"qok",img:3,aud:1,h:"Very fast. Reads up to 3 images at a time and can also transcribe voice. Read Groq’s data policy before confirming. Get a key at console.groq.com/keys"},
  gemini:{n:"Gemini",k:"gkey",m:"model",dm:"gemini-flash-latest",ok:"gok",img:99,aud:1,h:"Handles recordings and voice well. The free tier may train on your data outside the UK, EU and Switzerland, so only confirm if your key is on a paid billing plan. Get a key at aistudio.google.com/apikey"},
  openrouter:{n:"OpenRouter",k:"okey",m:"omodel",dm:"openrouter/free",img:4,np:1,h:"Backup only. Free models there may log prompts, so it is skipped in privacy mode. Get a key at openrouter.ai/keys"}};
 const AIO=["mistral","groq","gemini","openrouter"];
