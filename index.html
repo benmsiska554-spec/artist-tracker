@@ -219,11 +219,17 @@ html:not([data-gui]) #tabs .n::before,html:not([data-gui]) #tabs .n::after{conte
 html:not([data-gui]) main{padding-bottom:130px}
 html:not([data-gui]).navoff main{padding-bottom:50px}
 }
+button:disabled{opacity:.45;cursor:default}
+.vh{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+button.rec{color:var(--hot);animation:recp 1s ease-in-out infinite}@keyframes recp{50%{opacity:.5}}
+button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2,22px);padding:12px 16px}
+.fm .ft{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fg{font-size:12px;margin:0;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
 <div class="box" id="vb">
- <div class="row"><input id="vq" class="grow" placeholder="Say or type: “spoke to nayblanco, she loved the beats, check back next week”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button><button id="nab" class="sm">+ New artist</button></div>
+ <div class="row"><input id="vq" class="grow" placeholder="Hold 🎤 and speak, or type: “spoke to nayblanco, she loved the beats, check back next week”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button><button id="nab" class="sm">+ New artist</button></div>
  <div id="vout" style="margin-top:10px"></div>
  <div id="ql" style="display:none;margin-top:10px" class="det">
   <input id="qn" list="dl" placeholder="Artist handle (new names are added)"><datalist id="dl"></datalist>
@@ -341,7 +347,7 @@ function page(a,v){
  pg.appendChild(el("div",{class:"box",style:"display:flex;gap:14px;align-items:center"},[avatar(a,68),el("div",{style:"min-width:0"},[el("div",{class:"name",text:a.h}),el("div",{style:"margin-top:6px"},[a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il,style:"margin-left:0"}):null,a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying",style:a.il?"":"margin-left:0"}):null,ok?el("span",{class:"b ok",text:"✓ verified",style:(a.il||a.tabs.includes("Definitely"))?"":"margin-left:0"}):null])])]));
  /* capture from chat */
  const hotDm=S.afterDm===a.id;
- const cin=el("textarea",{rows:5,placeholder:"Paste the chat, or type or say what happened (what they liked, their sound, when to follow up…)","aria-label":"Chat or notes",style:"min-height:130px"});
+ const cin=el("textarea",{rows:5,placeholder:"Paste the chat, or type what happened (what they liked, their sound, when to follow up…). Hold 🎤 to speak.","aria-label":"Chat or notes",style:"min-height:130px"});
  const cout=el("div",{class:"ans"});
  const imgs=[],cst=el("div",{class:"mu"}),fi=el("input",{type:"file",accept:"image/*,video/*",multiple:"multiple",style:"display:none","aria-label":"Add screenshots or a screen recording"});
  fi.addEventListener("change",()=>{const fl=[...fi.files];cst.textContent="Reading…";Promise.all(fl.map(f=>(/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name))?frames(f):shrink(f).then(x=>[x]))).then(r=>{r.forEach(g=>g.forEach(x=>{if(imgs.length<16)imgs.push(x)}));cst.textContent=imgs.length?imgs.length+" image"+(imgs.length>1?"s":"")+" ready (screenshots and recording frames)":"";fi.value=""}).catch(()=>{cst.textContent="Couldn’t read that file. If it’s a recording, try a screenshot instead.";fi.value=""})});
@@ -351,7 +357,7 @@ function page(a,v){
   tip(hotDm?"Add screenshots or a screen recording of the chat, paste it, or say what happened. I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.":"Add screenshots or a screen recording of a chat, paste it, or say what happened, and I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.","tl"),cin,
   el("div",{class:"row"},[cmic,el("button",{class:"sm",text:"Add screenshots or recording",on:{click:()=>fi.click()}}),fi,el("button",{class:"p sm",text:"Find what to save",on:{click:crun}}),hotDm?el("button",{class:"sm",text:"Just log DM’d today",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.afterDm=null;S.fmsg="✓ Saved. Last contact today.";touch(a);draw()}}}):null,hotDm?el("button",{class:"sm",text:"Skip",on:{click:()=>{S.afterDm=null;draw()}}}):null]),cst,cout]).id="cap";
  /* voice or text */
- const vin=el("input",{placeholder:"Say or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",class:"grow"});
+ const vin=el("input",{placeholder:"Hold 🎤 and speak, or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",class:"grow"});
  const vo=el("div",{class:"ans"});undoBar(vo);S.pnote="";S.undo=null;
  const mic=el("button",{class:"sm","aria-label":"Voice input",title:"Voice input"});mic.innerHTML=WAVE;
  const run=()=>runAsk(vin.value.trim(),vo,a);
@@ -576,10 +582,10 @@ function alertBox(){
   el("div",{class:"row"},[el("button",{class:"sm",text:"Send test alert",on:{click:()=>{ask().then(()=>dueNote(true))}}})])])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
-const PAGES=["due","wait","all","find","sheet","set","new"];
+const PAGES=["due","wait","all","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new"];
 const pageOf=()=>{const h=location.hash.slice(1);return PAGES.includes(h)?h:""};
 function openPage(p){S.sy=window.scrollY;S.nav=true;location.hash=p}
-function backRow(title){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
+function backRow(title,fn){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:fn||back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
 function listPage(v,V){
  document.title={due:"DM now",wait:"Set follow up date",all:"All artists"}[V]+" · Artist Tracker";
  v.className="lst";v.appendChild(backRow({due:"DM now",wait:"Set follow up date",all:"All artists"}[V]));
@@ -592,14 +598,14 @@ function draw0(){
  $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
  const T=$("tabs");T.textContent="";const DH=$("dash");DH.textContent="";
  const rid0=route(),V0=pageOf();T.appendChild(el("button",{class:"hm"+(!rid0&&!V0?" cur":""),on:{click:()=>{S.sy=0;location.hash=""}}},[ic("home"),el("span",{class:"t",text:"Home"})]));
- [["due","DM now",n.due,"clock"],["wait","Set date",n.wait,"cal"],["all","All",S.a.length,"list"],["find","Find",null,"search"],["sheet","Sheet",null,"grid"],["set","Settings",null,"gear"]].filter(x=>!(x[0]==="wait"&&(inGui()||matchMedia("(max-width:899px)").matches))).forEach(x=>T.appendChild(el("button",{class:V0===x[0]?"cur":"",on:{click:()=>openPage(x[0])}},[ic(x[3]),el("span",{class:"t",text:x[1]}),x[2]==null?null:el("span",{class:"n",text:String(x[2])})])));
+ [["due","DM now",n.due,"clock"],["wait","Set date",n.wait,"cal"],["all","All",S.a.length,"list"],["find","Find",null,"search"],["sheet","Sheet",null,"grid"],["set","Settings",null,"gear"]].filter(x=>!(x[0]==="wait"&&(inGui()||matchMedia("(max-width:899px)").matches))).forEach(x=>T.appendChild(el("button",{class:(V0===x[0]||(x[0]==="find"&&V0.indexOf("find-")===0))?"cur":"",on:{click:()=>openPage(x[0])}},[ic(x[3]),el("span",{class:"t",text:x[1]}),x[2]==null?null:el("span",{class:"n",text:String(x[2])})])));
  const rid=route(),V=pageOf();$("vb").style.display=(rid||V)?"none":"";T.style.display=(rid||V)?"none":"";document.querySelector("main").style.maxWidth=V==="sheet"?"1400px":"";
  document.documentElement.classList.toggle("sheetp",!rid&&V==="sheet");
  const v=$("view");v.textContent="";v.className="";$("msg").textContent="";
  if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
  if(V==="sheet"){sheetPage(v);return}
  if(V==="new"){newPage(v);return}
- if(V==="find"){findPage(v);return}
+ if(V==="find"||V.indexOf("find-")===0){findPage(v,V);return}
  if(!V){document.title="Artist Tracker";dash(DH);return}
  S.tab=V;
  if(V==="set"){document.title="Settings · Artist Tracker";v.appendChild(backRow("Settings"));settings(v);return}
@@ -802,16 +808,37 @@ function captureRun(t,a,o,hot,imgs){
 $("go").addEventListener("click",ask);$("vq").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,mr=null;
 function voice(btn,inp,o,run,idle,on){
- btn.addEventListener("click",()=>{
-  if(rec){rec.stop();return}if(mr){mr.stop();return}
-  if(SR){rec=new SR();rec.interimResults=true;rec.lang=navigator.language||"en-US";const base=inp.value;
+ /* tap to start and stop, or press and hold to record while you speak */
+ const HOLD=380;let timer=0,held=false,swallow=false,want=false;
+ const setOn=x=>{btn.innerHTML=x?on:idle;btn.classList.toggle("rec",!!x)};
+ const say=t=>{if(o)o.textContent=t};
+ const unsay=()=>{if(o&&/^Listening/.test(o.textContent))o.textContent=""};
+ const stop=()=>{want=false;if(rec){try{rec.stop()}catch(e){}return}if(mr){try{if(mr.state!=="inactive")mr.stop()}catch(e){}}};
+ const start=hold=>{
+  want=true;
+  if(SR){rec=new SR();rec.interimResults=true;if(hold)rec.continuous=true;rec.lang=navigator.language||"en-US";const base=inp.value;
    rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=(base?base+" ":"")+t};
-   rec.onend=()=>{rec=null;btn.innerHTML=idle;if(inp.value.trim())run()};rec.onerror=()=>{};rec.start();btn.innerHTML=on;return}
-  if(!hasAI("aud")||!navigator.mediaDevices||!window.MediaRecorder){o.textContent=noAI("aud");return}
-  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);
-   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;btn.innerHTML=idle;const b=new Blob(ch,{type:m}),fr=new FileReader();
-    fr.onload=()=>{o.textContent="Transcribing…";gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=t.trim();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
-   mr.start();btn.innerHTML=on}).catch(()=>{o.textContent="Microphone permission was denied. You can still type."})})}
+   rec.onend=()=>{rec=null;want=false;setOn(false);unsay();if(inp.value.trim())run()};rec.onerror=()=>{};
+   try{rec.start()}catch(e){rec=null;want=false;return}
+   setOn(true);say(hold?"Listening… let go to send.":"Listening… tap again to stop.");return}
+  if(!hasAI("aud")||!navigator.mediaDevices||!window.MediaRecorder){want=false;say(noAI("aud"));return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
+   if(!want){s.getTracks().forEach(t=>t.stop());return}
+   const ch=[];mr=new MediaRecorder(s);mr.ondataavailable=e=>ch.push(e.data);
+   mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;want=false;setOn(false);const b=new Blob(ch,{type:m});
+    if(b.size<1200){say("That was too short. Press and hold, then speak.");return}
+    const fr=new FileReader();
+    fr.onload=()=>{say("Transcribing…");gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=t.trim();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
+   mr.start();setOn(true);say(hold?"Listening… let go to send.":"Listening… tap again to stop.")}).catch(()=>{want=false;say("Microphone permission was denied. You can still type.")})};
+ btn.classList.add("vh");btn.title="Tap to record, or press and hold while you speak";
+ btn.setAttribute("aria-label","Voice input. Tap to start and stop, or press and hold to record.");
+ btn.addEventListener("contextmenu",e=>e.preventDefault());
+ btn.addEventListener("pointerdown",e=>{if(e.button>0||rec||mr||want)return;clearTimeout(timer);held=false;const id=e.pointerId;
+  timer=setTimeout(()=>{held=true;swallow=true;try{btn.setPointerCapture(id)}catch(x){}start(true)},HOLD)});
+ btn.addEventListener("pointerleave",()=>{if(!held)clearTimeout(timer)});
+ const up=()=>{clearTimeout(timer);if(held){held=false;stop();setTimeout(()=>{swallow=false},120)}};
+ btn.addEventListener("pointerup",up);btn.addEventListener("pointercancel",up);
+ btn.addEventListener("click",e=>{if(swallow){e.preventDefault();return}if(rec||mr||want){stop();return}start(false)})}
 $("mic").innerHTML=WAVE;$("mic").setAttribute("aria-label","Voice input");voice($("mic"),$("vq"),$("vout"),ask,WAVE,STOPI);
 /* Find artists: genres from your list -> Spotify (optional) and MusicBrainz (free) -> Instagram links */
 const GEN=[
@@ -889,7 +916,7 @@ function spToken(p){
 function spBoot(){
  const q=new URLSearchParams(location.search),pk=lsGet("sppk",null);
  if(!pk||q.get("state")!==pk.st)return;
- const code=q.get("code");history.replaceState(null,"",location.pathname+"#find");
+ const code=q.get("code");history.replaceState(null,"",location.pathname+"#find-db");
  try{localStorage.removeItem("sppk")}catch(e){}
  if(!code){FD.msg="Spotify sign-in was cancelled.";return}
  spToken({grant_type:"authorization_code",code:code,redirect_uri:spRedirect(),code_verifier:pk.v}).then(()=>{FD.msg="Spotify connected ✓";draw()}).catch(e=>{FD.msg="Spotify: "+e.message;draw()})}
@@ -927,32 +954,36 @@ async function findRun(){
 const openUrl=u=>window.open(u,"_blank","noopener");
 const gSearch=q=>"https://www.google.com/search?q="+encodeURIComponent(q);
 function findCard(r){
- const have=known(r),nm=encodeURIComponent(r.name),cn=r.cc&&(CTRY.find(c=>c[0]===r.cc)||[])[1];
- const pic=el("div",{class:"av",style:"width:46px;height:46px;background:linear-gradient(145deg,var(--g2),var(--g1))",text:(r.name.match(/[\p{L}\p{N}]/u)||["?"])[0].toUpperCase()});
- if(r.img&&!cfg.noav)pic.appendChild(el("img",{src:r.img,alt:"",referrerpolicy:"no-referrer"}));
- const igBtn=r.ig?el("button",{class:"p sm",text:"Instagram @"+r.ig,on:{click:()=>openUrl("https://instagram.com/"+r.ig)}})
-  :el("button",{class:"sm",text:r.done||!FD.busy?"Search for their Instagram":"Checking Instagram…",on:{click:()=>openUrl(gSearch('site:instagram.com "'+r.name+'" '+r.tag+" artist"))}});
- return el("div",{class:"card",style:"cursor:default"},[
-  el("div",{style:"display:flex;gap:12px;align-items:center"},[pic,el("div",{style:"min-width:0"},[el("div",{class:"h",text:r.name}),el("div",{class:"mu",text:[r.tag,cn||r.cc||r.place,r.src].filter(Boolean).join(" · ")})])]),
-  el("div",{class:"row",style:"margin-top:10px;align-items:flex-start"},[hb(r.ig?"Opens their page":"Looks them up on Google",igBtn),
-   hb("Hear their music",el("button",{class:"sm",text:r.sid?"Spotify":"Search Spotify",on:{click:()=>openUrl(r.sid?"https://open.spotify.com/artist/"+r.sid:"https://open.spotify.com/search/"+nm+"/artists")}})),
-   have?el("span",{class:"b ok",text:"in your list"}):hb("Saves as new artist",el("button",{class:"sm",text:"+ Add to tracker",on:{click:()=>findAdd(r)}})),
-   have?null:hb("Never show again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide[rkey(r)]=1;lsSet("fhide",FD.hide);FD.res=FD.res.filter(x=>x!==r);lsSet("fres",FD.res);paint()}}}))])])}
+  const have=known(r),cn=r.cc&&(CTRY.find(c=>c[0]===r.cc)||[])[1];
+  const pic=el("div",{class:"av",style:"width:46px;height:46px;background:linear-gradient(145deg,var(--g2),var(--g1))",text:(r.name.match(/[\p{L}\p{N}]/u)||["?"])[0].toUpperCase()});
+  if(r.img&&!cfg.noav)pic.appendChild(el("img",{src:r.img,alt:"",referrerpolicy:"no-referrer"}));
+  const igBtn=r.ig?el("button",{class:"p sm",text:"Instagram @"+r.ig,on:{click:()=>openUrl("https://instagram.com/"+r.ig)}})
+   :el("button",{class:"sm",text:r.done||!FD.busy?"Search for their Instagram":"Checking Instagram…",on:{click:()=>openUrl(gSearch(igQuery(r.name,"",r.tag)))}});
+  const match=r.ig?(r.sid?el("span",{class:"b ok",text:"✓ same artist on Spotify"}):el("span",{class:"b warm",text:"no Spotify link found"})):null;
+  return el("div",{class:"card",style:"cursor:default"},[
+   el("div",{style:"display:flex;gap:12px;align-items:center"},[pic,el("div",{style:"min-width:0"},[el("div",{},[el("span",{class:"h",text:r.name}),match]),el("div",{class:"mu",text:[r.tag,cn||r.cc||r.place,r.src].filter(Boolean).join(" · ")})])]),
+   el("div",{class:"row",style:"margin-top:10px;align-items:flex-start"},[hb(r.ig?"Opens their page":"Looks them up on Google",igBtn),
+    r.ig?null:hb(r.sid?"Matched to their Spotify page":"Uses their name",el("button",{class:"sm",text:"Instagram tools",on:{click:()=>pickArtist(r)}})),
+    hb("Hear their music",el("button",{class:"sm",text:r.sid?"Spotify":"Search Spotify",on:{click:()=>openUrl(spUrl(r))}})),
+    have?el("span",{class:"b ok",text:"in your list"}):hb("Saves as new artist",el("button",{class:"sm",text:"+ Add to tracker",on:{click:()=>findAdd(r)}})),
+    have?null:hb("Never show again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide[rkey(r)]=1;lsSet("fhide",FD.hide);FD.res=FD.res.filter(x=>x!==r);lsSet("fres",FD.res);paint()}}}))])])}
 function findAdd(r){
  let id=key(r.name);if(!id||find(id))return;
- const a={id:id,h:r.name,st:"Active",il:"",last:"",nx:"",nt:"",tabs:["Main"],fee:"",paid:"",rem:"",fu:"",rk:"",step:"",pt:"",sg:"",rel:"",snd:r.tag,rr:"",n:"",w:"0",ig:r.ig,wa:"",log:[{d:today(),t:"Added from Find artists ("+r.src+")"+(r.ig?", Instagram @"+r.ig:"")+(r.f!=null?", "+folFmt(r.f)+" followers":"")}]};
+ const a={id:id,h:r.name,st:"Active",il:"",last:"",nx:"",nt:"",tabs:["Main"],fee:"",paid:"",rem:"",fu:"",rk:"",step:"",pt:"",sg:"",rel:"",snd:r.tag,rr:"",n:"",w:"0",ig:r.ig,wa:"",log:[{d:today(),t:"Added from Find artists ("+r.src+")"+(r.ig?", Instagram @"+r.ig:"")+(r.sid?", Spotify https://open.spotify.com/artist/"+r.sid:"")+(r.f!=null?", "+folFmt(r.f)+" followers":"")}]};
  if(r.ig){igm[id]=r.ig;saveIgm()}
  S.a.push(a);touch(a);paint()}
 function paint(){
- const b=FD.box;if(!b||!b.isConnected)return;b.textContent="";
- b.appendChild(el("div",{class:"mu",role:"status",style:"margin:0 0 12px",text:FD.msg}));
- const go=b.parentNode.querySelector("#fgo");if(go)go.textContent=FD.busy?"Stop":"Find artists";
- FD.res.forEach(r=>b.appendChild(findCard(r)))}
+  const b=FD.box;if(!b||!b.isConnected)return;b.textContent="";
+  b.appendChild(el("div",{class:"row",style:"justify-content:space-between;align-items:flex-start;margin:0 0 8px"},[el("div",{class:"h",text:"Results"+(FD.res.length?" ("+FD.res.length+")":"")}),
+   clearBtn(FD.res.length||FD.busy?1:0,()=>{FD.run++;FD.busy=false;FD.res=[];FD.msg="List cleared.";lsSet("fres",FD.res);paint()})]));
+  b.appendChild(el("div",{class:"mu",role:"status",style:"margin:0 0 12px",text:FD.msg}));
+  const go=b.parentNode.querySelector("#fgo");if(go)go.textContent=FD.busy?"Stop":"Find artists";
+  FD.res.forEach(r=>b.appendChild(findCard(r)))}
 /* Check a reel: Gemini listens to a screen recording and suggests genre and handle */
 const REELMAX=50*1024*1024;
 function reelAsk(file){
  const R=FD.reel={busy:true,msg:"Listening to the reel… this can take a minute.",r:null};draw();
- const done=m=>{if(FD.reel!==R)return;R.busy=false;R.msg=m;if(pageOf()==="find")draw()};
+ const done=m=>{if(FD.reel!==R)return;R.busy=false;R.msg=m;if(isFind())draw()};
  const ext=(/\.(\w+)$/.exec(file.name)||[])[1]||"",mt={mov:"video/mov",qt:"video/mov",mp4:"video/mp4",m4v:"video/mp4",webm:"video/webm"}[ext.toLowerCase()]||(file.type==="video/quicktime"?"video/mov":file.type);
  if(!/^video\//.test(mt||""))return done("That isn’t a video. Choose a screen recording of the reel.");
  if(file.size>REELMAX)return done("That recording is too big (over 50 MB). Record about 20 to 30 seconds and try again.");
@@ -973,7 +1004,7 @@ function reelBox(){
  fi.addEventListener("change",()=>{const f=fi.files[0];fi.value="";if(f)reelAsk(f)});
  const k=[el("div",{class:"h",text:"Check a reel"}),
   tip("Screen-record a reel with sound on and the artist’s handle showing (20 to 30 seconds is enough). Gemini listens and suggests the genre. The whole recording is sent to Google, so crop out or avoid private notifications.","tl"),
-  hrow([hb("Gemini listens to a reel",el("button",{class:"p sm",text:R.busy?"Checking…":"Choose recording",on:{click:()=>{if(R.busy)return;if(!ok){FD.reel={msg:cfg.gkey?"Privacy mode is on and your Gemini key isn’t confirmed as no-training. Change this in Settings, AI.":"Add a Gemini key in Settings, AI first. Only Gemini can listen to reels."};draw();return}fi.click()}}})),fi,R.r?hb("Removes this result",el("button",{class:"sm",text:"Clear",on:{click:()=>{FD.reel=null;draw()}}})):null]),
+  hrow([hb("Gemini listens to a reel",el("button",{class:"p sm",text:R.busy?"Checking…":"Choose recording",on:{click:()=>{if(R.busy)return;if(!ok){FD.reel={msg:cfg.gkey?"Privacy mode is on and your Gemini key isn’t confirmed as no-training. Change this in Settings, AI.":"Add a Gemini key in Settings, AI first. Only Gemini can listen to reels."};draw();return}fi.click()}}})),fi,clearBtn(R.r||R.msg?1:0,()=>{FD.reel=null;draw()})]),
   R.msg?el("div",{class:"mu",role:"status",text:R.msg}):null];
  const r=R.r;
  if(r){
@@ -987,6 +1018,7 @@ function reelBox(){
    r.original===false?el("div",{class:"h warm",text:"This may not be their own song. Check their page."}):null,
    el("div",{class:"row"},[nm,ig]),
    hrow([hb("Check their page",el("button",{class:"sm",text:"Open Instagram",on:{click:()=>{const h=igOf({ig:ig.value});if(h)openUrl("https://instagram.com/"+h);else m.textContent="Type their handle first."}}})),
+     hb("Checks they are on Spotify",el("button",{class:"sm",text:"Spotify",on:{click:()=>{const n=nm.value.trim()||igOf({ig:ig.value});if(n)openUrl(spUrl({name:n}));else m.textContent="Type a name or handle first."}}})),
     hb("Saves as new artist",el("button",{class:"p sm",text:"+ Add to tracker",on:{click:()=>{
      const h=igOf({ig:ig.value}),n=nm.value.trim()||h;if(!n){m.textContent="Enter a name or handle.";return}
      if(h&&!/^[a-z0-9._]{1,30}$/.test(h)){m.textContent="That handle doesn’t look right.";return}
@@ -1025,7 +1057,7 @@ function folBox(){
 /* Screenshot to leads: read handles from screenshots of comments, tags or follower lists */
 function leadsRun(files){
  const L=FD.leads=FD.leads||{list:[]};L.busy=true;L.msg="Reading screenshots…";draw();
- const show=()=>{if(pageOf()==="find")draw()};
+ const show=()=>{if(isFind())draw()};
  const p='A beat producer is scouting music artists. The attached screenshots show Instagram comments, tags, search results, follower or following lists, or Threads posts. List the Instagram usernames visible in them. Reply with ONLY JSON: {"leads":[{"handle":string (username without @, copied character by character),"name":string or null (display name if shown),"why":string (a few words on where it appeared or what shows they make music),"artist":true|false (true only if something visible suggests they make music),"followers":string or null (that account’s FOLLOWER count exactly as shown, such as \"12.4K\"; only if clearly shown for this account; never the following or post count)}]}. Skip any username that is cut off or unreadable. Never guess. Skip the account of the person who took the screenshot.';
  const batches=[];for(let i=0;i<files.length;i+=3)batches.push(files.slice(i,i+3));
  let added=0,bad=0,err="";const skipped=new Set();
@@ -1048,10 +1080,11 @@ function leadsBox(){
  return el("div",{class:"box det"},[el("div",{class:"h",text:"Screenshot to leads"}),
   tip("Screenshot comments, tags or a followers list (up to 9 at a time). I’ll pull out the handles you don’t have yet. Many may be fans, so check each page.","tl"),
   hrow([hb("Pulls handles from pictures",el("button",{class:"p sm",id:"leadbtn",text:L.busy?"Reading…":"Choose screenshots",on:{click:()=>{if(L.busy)return;if(!hasAI("vis")){FD.leads={list:L.list,msg:noAI("vis")};draw();return}fi.click()}}})),fi,
-   L.list.length&&!L.busy?hb("Empties these results",el("button",{class:"sm",text:"Clear",on:{click:()=>{FD.leads=null;draw()}}})):null]),
+   clearBtn((L.list.length||L.msg)&&!L.busy?1:0,()=>{FD.leads=null;draw()})]),
   L.msg?el("div",{class:"mu",role:"status",text:L.msg}):null,out?el("div",{class:"mu",text:out+" hidden by your follower range. Change the range to see them."}):null].concat(shown.map(r=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:8px"},[
    el("div",{},[el("span",{class:"h",style:"word-break:break-all",text:"@"+r.ig}),r.artist?el("span",{class:"b ok",text:"likely artist"}):null,el("div",{class:"mu",text:[r.name,r.f!=null?folFmt(r.f)+" followers":folSet()?"followers unknown":"",r.why].filter(Boolean).join(" · ")})]),
    hrow([hb("Check their page",el("button",{class:"sm",text:"Open Instagram",on:{click:()=>openUrl("https://instagram.com/"+r.ig)}})),
+     hb("Checks they are on Spotify",el("button",{class:"sm",text:"Spotify",on:{click:()=>openUrl(spUrl({name:r.name.trim()||r.ig}))}})),
     hb("Saves as new artist",el("button",{class:"p sm",text:"+ Add",on:{click:()=>{let n=r.name.trim()||r.ig;if(find(key(n)))n=r.ig;
      if(find(key(n))){L.msg=n+" is already in your list.";drop(r);return}
      findAdd({name:n,ig:r.ig,tag:"",src:"screenshot",f:r.f});L.msg="✓ Added "+n+".";drop(r)}}})),
@@ -1059,7 +1092,7 @@ function leadsBox(){
 /* My routine: the producer's own steps, in order */
 function namesRun(files){
  const N=FD.names=FD.names||{list:[]};N.busy=true;N.msg="Reading screenshots…";draw();
- const show=()=>{if(pageOf()==="find")draw()};
+ const show=()=>{if(isFind())draw()};
  const p='A beat producer made a Spotify playlist and is looking at the suggested songs. List the ARTIST names shown in these screenshots (not song titles, not playlist names, not the account owner). Split features and collaborations into separate artists. Reply with ONLY JSON: {"artists":[string]}. Copy each name exactly. Skip names that are cut off.';
  const batches=[];for(let i=0;i<files.length;i+=3)batches.push(files.slice(i,i+3));
  let added=0,bad=0,err="";const skipped=new Set();
@@ -1069,60 +1102,146 @@ function namesRun(files){
     if(N.list.some(y=>norm(y)===k))return;N.list.push(n);added++})})
   .catch(e=>{bad++;err=e&&e.all?e.all.join(" · "):"Try a clearer screenshot."})),Promise.resolve())
  .then(()=>{N.busy=false;N.msg=added+" new artist"+(added===1?"":"s")+" found"+(skipped.size?", "+skipped.size+" skipped (already in your list or hidden)":"")+"."+(bad?" Some screenshots couldn’t be read. "+err:"");show()})}
-function routineBox(){
- const N=FD.names||{list:[]},g=GEN.find(x=>FD.sel.has(x[0]))||GEN[0],word=g[4],on=cfg.fmin==="300"&&cfg.fmax==="20K";
- const step=(n,title,text,kids)=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:8px"},[el("div",{class:"h",text:n+". "+title}),tip(text,"tl")].concat(kids));
- const b=(label,hint,fn,main)=>hb(hint,el("button",{class:(main?"p ":"")+"sm",text:label,on:{click:fn}}));
- const shots=()=>{const x=$("leadbtn");if(x){x.scrollIntoView({block:"center"});x.click()}};
- const fi=el("input",{type:"file",accept:"image/*",multiple:"multiple",style:"display:none","aria-label":"Screenshots of Spotify suggestions"});
- fi.addEventListener("change",()=>{const f=[...fi.files].slice(0,9);fi.value="";if(f.length)namesRun(f)});
- const drop=n=>{N.list=N.list.filter(x=>x!==n);draw()};
- const found=N.list.filter(n=>!known({name:n})).map(n=>el("div",{style:"display:grid;gap:6px"},[el("div",{class:"h",text:n}),hrow([
-  b("Find Instagram","Google search",()=>openUrl(gSearch('site:instagram.com "'+n+'" '+word+" artist"))),
-  b("+ Add","Saves as new artist",()=>{findAdd({name:n,ig:"",tag:g[1],src:"Spotify suggestions"});N.msg=find(key(n))?"✓ Added "+n+".":"Couldn’t add "+n+".";drop(n)}),
-  b("Hide","Never suggest again",()=>{FD.hide["n"+norm(n)]=1;lsSet("fhide",FD.hide);drop(n)})])]));
- const q=t=>encodeURIComponent(t);
- return el("div",{class:"box det"},[el("div",{class:"h",text:"My routine"}),
-  tip("Your steps in order. Searches use the first genre picked below ("+g[1]+").","tl"),
-  hrow([hb("Your DM sweet spot",el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:on?"✓ 300–20K followers":"Use 300–20K followers",on:{click:()=>{cfg.fmin="300";cfg.fmax="20K";aiSave();draw()}}}))]),
-  step(1,"Find an artist on Spotify","Pick an artist, check their Instagram, and DM them if they’re in your range (mostly 300 to 9K, up to 20K).",[hrow([b("Search Spotify","Find a starting artist",()=>openUrl("https://open.spotify.com/search/"+q(word)+"/artists"),1)])]),
-  step(2,"Playlist refresh","Make a playlist in their name, add their songs, then refresh the suggestions. Screenshot them and I’ll list the artists you don’t have yet.",[hrow([b(N.busy?"Reading…":"Read suggestions","Names from screenshots",()=>{if(N.busy)return;if(!hasAI("vis")){FD.names={list:N.list,msg:noAI("vis")};draw();return}fi.click()},1),N.list.length&&!N.busy?b("Clear","Empties this list",()=>{FD.names=null;draw()}):null]),fi,N.msg?el("div",{class:"mu",role:"status",text:N.msg}):null].concat(found)),
-  step(3,"Instagram circles","Open their following and followers, and tap the artist label in their bio. Screenshot the lists to collect handles.",[hrow([b("Screenshot lists","Goes to Screenshot to leads",shots,1)])]),
-  step(4,"Looking for beats or working on a project","Search, screenshot the posts that fit, then collect the handles. Check a Threads handle matches their Instagram.",[
+/* Find artists: a hub with grouped methods; every method opens on its own page with its own list */
+function isFind(){return pageOf().indexOf("find")===0}
+function findBack(){if(S.nav){S.nav=false;history.back()}else location.hash="find"}
+const spUrl=r=>r.sid?"https://open.spotify.com/artist/"+r.sid:"https://open.spotify.com/search/"+encodeURIComponent(r.name)+"/artists";
+const igQuery=(name,place,word)=>'site:instagram.com "'+name+'" (singer OR rapper OR artist OR producer OR musician)'+(word?" "+word:"")+(place?' "'+place+'"':"");
+const fbtn=(label,hint,fn,main)=>hb(hint,el("button",{class:(main?"p ":"")+"sm",text:label,on:{click:fn}}));
+function clearBtn(n,fn,label,hint){const t=label||"Clear list",b=el("button",n?{class:"sm",text:t}:{class:"sm",text:t,disabled:"disabled"});b.addEventListener("click",fn);return hb(n?(hint||"Empties this list"):"Nothing to clear yet",b)}
+function pickArtist(o){FD.pick={name:o.name,sid:o.sid||"",tag:o.tag||"",img:o.img||"",ig:o.ig||""};FD.pmsg="";openPage("find-web")}
+function findInit(){const mine=myGenres();if(!FD.sel){const saved=lsGet("fsel",null),top=mine.filter(x=>x.n).slice(0,2).map(x=>x.g[0]);FD.sel=new Set(saved&&saved.length?saved:top.length?top:["rnb","afrobeats"])}return mine}
+const firstGen=()=>GEN.find(g=>FD.sel.has(g[0]))||GEN[0];
+const placeOf=()=>FD.cc?(CTRY.find(c=>c[0]===FD.cc)||["",""])[1]:"";
+function genreBox(o){
+  const mine=findInit();
+  const k=[tip("Genres in your list come first, with how many artists have each. Tap a genre to include it."+(o.first?" The tools on this page use the first genre ticked.":""),"tl"),
+   el("div",{class:"row"},mine.map(x=>{const on=FD.sel.has(x.g[0]);return el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:(on?"✓ ":"")+x.g[1]+(x.n?" "+x.n:""),on:{click:()=>{on?FD.sel.delete(x.g[0]):FD.sel.add(x.g[0]);lsSet("fsel",[...FD.sel]);draw()}}})}))];
+  if(o.cc){
+   const cc=el("select",{"aria-label":"Country"},CTRY.map(c=>el("option",{value:c[0],text:c[1]})));cc.value=FD.cc;
+   cc.addEventListener("change",()=>{FD.cc=cc.value;lsSet("fcc",FD.cc);if(o.first)draw()});
+   const kids=[hb("Limits where artists are from",cc)];
+   if(o.run)kids.push(hb("Searches music databases (tap again to stop)",el("button",{class:"p",id:"fgo",text:FD.busy?"Stop":"Find artists",on:{click:()=>{if(FD.busy){FD.run++;FD.busy=false;FD.res.forEach(r=>r.done=true);FD.msg="Stopped.";lsSet("fres",FD.res);paint()}else findRun()}}})));
+   k.push(hrow(kids))}
+  return el("div",{class:"box det"},k)}
+function spConnect(){
+  const id=el("input",{value:cfg.spid||"",placeholder:"Spotify Client ID","aria-label":"Spotify Client ID",class:"grow"});id.addEventListener("input",()=>{cfg.spid=id.value.trim();aiSave()});
+  const on=!!spTok();
+  return el("details",{class:"box"},[el("summary",{class:"h",style:"cursor:pointer",text:on?"Spotify: connected ✓":"Add Spotify results (optional, needs Premium)"}),el("div",{class:"det"},on?[hrow([hb("Stops Spotify results",el("button",{class:"sm",text:"Disconnect Spotify",on:{click:()=>{try{localStorage.removeItem("sptok")}catch(e){}draw()}}}))])]:[
+   tip("1. Go to developer.spotify.com/dashboard and create an app (Web API).\n2. Add the Redirect URI below, exactly.\n3. Copy the app’s Client ID, paste it here and tap Connect.\nSpotify only allows this if the app owner has Premium.","tl pw"),
+   el("div",{class:"row"},[el("span",{class:"mu",style:"word-break:break-all",text:spRedirect()}),hb("Copies the address",el("button",{class:"sm",text:"Copy",on:{click:e=>copyText(spRedirect(),e.currentTarget)}}))]),
+   hrow([id,hb("Signs in to Spotify",el("button",{class:"p sm",text:"Connect Spotify",on:{click:()=>{if(!cfg.spid){id.focus();return}spLogin().catch(()=>{FD.msg="Spotify sign-in needs the app to be on an https address.";paint()})}}}))])])])}
+
+/* Method pages */
+function dbPage(v){
+  document.title="Search databases · Artist Tracker";
+  v.appendChild(backRow("Search music databases",findBack));
+  v.appendChild(genreBox({cc:true,run:true}));
+  v.appendChild(spConnect());
+  FD.box=el("div");v.appendChild(FD.box);paint()}
+function spPage(v){
+  document.title="Spotify suggestions · Artist Tracker";
+  v.appendChild(backRow("Spotify suggestions",findBack));
+  v.appendChild(genreBox({first:true}));
+  const N=FD.names||{list:[]},g=firstGen(),word=g[4];
+  const fi=el("input",{type:"file",accept:"image/*",multiple:"multiple",style:"display:none","aria-label":"Screenshots of Spotify suggestions"});
+  fi.addEventListener("change",()=>{const f=[...fi.files].slice(0,9);fi.value="";if(f.length)namesRun(f)});
+  const drop=n=>{N.list=N.list.filter(x=>x!==n);draw()};
+  const found=N.list.filter(n=>!known({name:n})).map(n=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:6px"},[el("div",{class:"h",text:n}),hrow([
+   fbtn("Find Instagram","Google, matched to this Spotify artist",()=>openUrl(gSearch(igQuery(n,"",g[1])+" spotify"))),
+   fbtn("Instagram tools","Opens tools for this artist",()=>pickArtist({name:n,tag:g[1]})),
+   fbtn("Spotify","Check it is the same artist",()=>openUrl(spUrl({name:n}))),
+   fbtn("+ Add","Saves as new artist",()=>{findAdd({name:n,ig:"",tag:g[1],src:"Spotify suggestions"});N.msg=find(key(n))?"✓ Added "+n+".":"Couldn’t add "+n+".";drop(n)}),
+   fbtn("Hide","Never suggest again",()=>{FD.hide["n"+norm(n)]=1;lsSet("fhide",FD.hide);drop(n)})])]));
+  v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"1. Find an artist on Spotify"}),
+   tip("Pick an artist, check their Instagram, and DM them if they’re in your range (mostly 300 to 9K, up to 20K).","tl"),
+   hrow([fbtn("Search Spotify","Find a starting artist (first genre ticked)",()=>openUrl("https://open.spotify.com/search/"+encodeURIComponent(word)+"/artists"),1)])]));
+  v.appendChild(el("div",{class:"box det"},[el("div",{class:"row",style:"justify-content:space-between;align-items:flex-start"},[el("div",{class:"h",text:"2. Playlist refresh"+(found.length?" ("+found.length+")":"")}),clearBtn((N.list.length||N.msg)&&!N.busy?1:0,()=>{FD.names=null;draw()})]),
+   tip("Make a playlist in their name, add their songs, then refresh the suggestions. Screenshot them and I’ll list the artists you don’t have yet. Each name gets Instagram searches matched to that Spotify artist.","tl"),
+   hrow([fbtn(N.busy?"Reading…":"Read suggestions","Names from screenshots",()=>{if(N.busy)return;if(!hasAI("vis")){FD.names={list:N.list,msg:noAI("vis")};draw();return}fi.click()},1)]),fi,
+   N.msg?el("div",{class:"mu",role:"status",text:N.msg}):null].concat(found)))}
+function shotsPage(v){
+  document.title="Screenshot to leads · Artist Tracker";
+  v.appendChild(backRow("Screenshot to leads",findBack));
+  v.appendChild(tip("Instagram circles: open their following and followers, and tap the artist label in their bio. For posts, search for “looking for beats” or “working on my EP” on Instagram or Threads (Instagram & Threads page), screenshot the ones that fit, then read the handles here. Check a Threads handle matches their Instagram.","tl"));
+  v.appendChild(folBox());
+  v.appendChild(leadsBox())}
+function reelPage(v){
+  document.title="Check a reel · Artist Tracker";
+  v.appendChild(backRow("Check a reel",findBack));
+  v.appendChild(folBox());
+  v.appendChild(reelBox())}
+function pickBox(p,g,place){
+  const h=el("input",{value:p.ig||"",placeholder:"Instagram handle you found","aria-label":"Instagram handle",class:"grow"}),m=el("div",{class:"mu",role:"status",text:FD.pmsg||""});
+  const tg=p.tag||g[1],hd=()=>igOf({ig:h.value}),q=encodeURIComponent(p.name);
+  const pic=el("div",{class:"av",style:"width:46px;height:46px;background:linear-gradient(145deg,var(--g2),var(--g1))",text:(p.name.match(/[\p{L}\p{N}]/u)||["?"])[0].toUpperCase()});
+  if(p.img&&!cfg.noav)pic.appendChild(el("img",{src:p.img,alt:"",referrerpolicy:"no-referrer"}));
+  return el("div",{class:"box det"},[
+   el("div",{style:"display:flex;gap:12px;align-items:center"},[pic,el("div",{style:"min-width:0"},[el("div",{class:"h",text:p.name}),el("div",{class:"mu",text:[tg,p.sid?"Found on Spotify":"Name only"].join(" · ")})])]),
+   tip("These use this artist’s exact name. Open their Spotify page next to the Instagram profile and check the name, photo and music match before you save the handle.","tl"),
+   hrow([fbtn("Spotify","Their page, to compare",()=>openUrl(spUrl(p))),
+    fbtn("Google: name and genre","Finds their Instagram",()=>openUrl(gSearch(igQuery(p.name,place,tg)))),
+    fbtn("Google: with Spotify","Bios that mention Spotify",()=>openUrl(gSearch('site:instagram.com "'+p.name+'" spotify'))),
+    fbtn("Instagram search","Searches Instagram for the name",()=>openUrl("https://www.instagram.com/explore/search/keyword/?q="+q))]),
+   el("div",{class:"row"},[h]),
+   hrow([fbtn("Open Instagram","Check their page",()=>{const g2=hd();if(g2)openUrl("https://instagram.com/"+g2);else m.textContent="Type their handle first."}),
+    fbtn("+ Add to tracker","Saves with this Spotify match",()=>{const g2=hd();
+     if(g2&&!/^[a-z0-9._]{1,30}$/.test(g2)){m.textContent="That handle doesn’t look right.";return}
+     if(find(key(p.name))||(g2&&S.a.some(a=>igOf(a)===g2))){m.textContent="They’re already in your list.";return}
+     FD.pmsg="✓ Added "+p.name+" to your list.";findAdd({name:p.name,ig:g2,tag:tg,src:"Spotify match",sid:p.sid});m.textContent=FD.pmsg},1)]),
+   m])}
+function webPage(v){
+  document.title="Instagram & Threads · Artist Tracker";
+  v.appendChild(backRow("Instagram & Threads",findBack));
+  findInit();
+  const P=FD.pick,cands=[],seen={};
+  const add=r=>{const k=norm(r.name);if(k&&!seen[k]){seen[k]=1;cands.push(r)}};
+  if(P)add(P);FD.res.forEach(add);((FD.names||{}).list||[]).forEach(n=>add({name:n,sid:"",tag:"",img:"",ig:""}));
+  const sel=el("select",{"aria-label":"Artist found on Spotify"},[el("option",{value:"",text:"No artist picked"})].concat(cands.map((r,i)=>el("option",{value:String(i),text:r.name+(r.sid?" · Spotify":"")}))));
+  if(P)sel.value="0";
+  sel.addEventListener("change",()=>{const r=sel.value===""?null:cands[+sel.value];FD.pick=r?{name:r.name,sid:r.sid||"",tag:r.tag||"",img:r.img||"",ig:r.ig||""}:null;FD.pmsg="";draw()});
+  v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Artist to match"}),
+   tip(cands.length?"Pick an artist you found on Spotify. The Instagram tools below then search for that exact name, and you can check it against their Spotify page before saving.":"Find artists first (Search music databases or Spotify suggestions) and they show up here, so the Instagram tools can match them.","tl"),
+   hrow([hb("Artists from your results",sel),P?hb("Back to genre searches",el("button",{class:"sm",text:"Clear artist",on:{click:()=>{FD.pick=null;FD.pmsg="";draw()}}})):null])]));
+  const g=firstGen(),place=placeOf();
+  if(P)v.appendChild(pickBox(P,g,place));
+  v.appendChild(genreBox({cc:true,first:true}));
+  const word=g[4],tag=word.replace(/&/g,"n").replace(/[^a-z0-9]/gi,""),qq=t=>encodeURIComponent(t);
+  v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Smaller, newer artists: "+g[1]+(place?", "+place:"")}),
+   tip("These open a live search so you can browse. Uses the first genre ticked.","tl"),
+   hrow([
+    fbtn("Instagram #"+tag+"artist","Posts tagged by artists",()=>openUrl("https://www.instagram.com/explore/tags/"+tag+"artist/")),
+    fbtn("Instagram profiles via Google","Finds profiles mentioning new singles",()=>openUrl(gSearch('site:instagram.com "'+word+'" (singer OR artist) "new single"'+(place?' "'+place+'"':"")))),
+    fbtn("Spotify playlists","Browse small new-music lists",()=>openUrl("https://open.spotify.com/search/"+qq(("new "+word+" "+place).trim())+"/playlists"))])]));
+  v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Looking for beats or working on a project"}),
+   tip("Search, screenshot the posts that fit, then collect the handles on the Screenshot to leads page. Check a Threads handle matches their Instagram.","tl"),
    hrow(["looking for beats","working on my EP"].reduce((a,t)=>a.concat([
-    b("Threads: "+t,"Searches Threads",()=>openUrl("https://www.threads.com/search?q="+q(t))),
-    b("Instagram: "+t,"Searches Instagram",()=>openUrl("https://www.instagram.com/explore/search/keyword/?q="+q(t)))]),[])),
-   hrow([b("Screenshot posts","Pulls handles from them",shots,1)])])])}
-function findPage(v){
- document.title="Find artists · Artist Tracker";
- v.appendChild(backRow("Find artists"));
- const mine=myGenres();
- if(!FD.sel){const saved=lsGet("fsel",null),top=mine.filter(x=>x.n).slice(0,2).map(x=>x.g[0]);FD.sel=new Set(saved&&saved.length?saved:top.length?top:["rnb","afrobeats"])}
- v.appendChild(routineBox());
- const cc=el("select",{"aria-label":"Country"},CTRY.map(c=>el("option",{value:c[0],text:c[1]})));cc.value=FD.cc;cc.addEventListener("change",()=>{FD.cc=cc.value;lsSet("fcc",FD.cc)});
- v.appendChild(el("div",{class:"box det"},[
-  tip("Genres in your list come first, with how many artists have each. Tap a genre to include it in the search.","tl"),
-  el("div",{class:"row"},mine.map(x=>{const on=FD.sel.has(x.g[0]);return el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:(on?"✓ ":"")+x.g[1]+(x.n?" "+x.n:""),on:{click:()=>{on?FD.sel.delete(x.g[0]):FD.sel.add(x.g[0]);lsSet("fsel",[...FD.sel]);draw()}}})})),
-  hrow([hb("Limits where artists are from",cc),hb("Searches music databases (tap again to stop)",el("button",{class:"p",id:"fgo",text:FD.busy?"Stop":"Find artists",on:{click:()=>{if(FD.busy){FD.run++;FD.busy=false;FD.res.forEach(r=>r.done=true);FD.msg="Stopped.";lsSet("fres",FD.res);paint()}else findRun()}}}))])]));
- v.appendChild(folBox());
- v.appendChild(reelBox());
- v.appendChild(leadsBox());
- /* direct searches, best for small artists */
- const first=GEN.find(g=>FD.sel.has(g[0]))||GEN[0],place=FD.cc?(CTRY.find(c=>c[0]===FD.cc)||["",""])[1]:"",word=first[4],tag=word.replace(/&/g,"n").replace(/[^a-z0-9]/gi,"");
- v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Smaller, newer artists: "+first[1]+(place?", "+place:"")}),
-  tip("These open a live search so you can browse. Uses the first genre you picked.","tl"),
-  hrow([
-   hb("Posts tagged by artists",el("button",{class:"sm",text:"Instagram #"+tag+"artist",on:{click:()=>openUrl("https://www.instagram.com/explore/tags/"+tag+"artist/")}})),
-   hb("Finds profiles mentioning new singles",el("button",{class:"sm",text:"Instagram profiles via Google",on:{click:()=>openUrl(gSearch('site:instagram.com "'+word+'" (singer OR artist) "new single"'+(place?' "'+place+'"':"")))}})),
-   hb("Browse small new-music lists",el("button",{class:"sm",text:"Spotify playlists",on:{click:()=>openUrl("https://open.spotify.com/search/"+encodeURIComponent(("new "+word+" "+place).trim())+"/playlists")}}))])]));
- /* Spotify connection */
- const id=el("input",{value:cfg.spid||"",placeholder:"Spotify Client ID","aria-label":"Spotify Client ID",class:"grow"});id.addEventListener("input",()=>{cfg.spid=id.value.trim();aiSave()});
- const on=!!spTok(),d=el("details",{class:"box"},[el("summary",{class:"h",style:"cursor:pointer",text:on?"Spotify: connected ✓":"Add Spotify results (optional, needs Premium)"}),el("div",{class:"det"},on?[hrow([hb("Stops Spotify results",el("button",{class:"sm",text:"Disconnect Spotify",on:{click:()=>{try{localStorage.removeItem("sptok")}catch(e){}draw()}}}))])]:[
-  tip("1. Go to developer.spotify.com/dashboard and create an app (Web API).\n2. Add the Redirect URI below, exactly.\n3. Copy the app’s Client ID, paste it here and tap Connect.\nSpotify only allows this if the app owner has Premium.","tl pw"),
-  el("div",{class:"row"},[el("span",{class:"mu",style:"word-break:break-all",text:spRedirect()}),hb("Copies the address",el("button",{class:"sm",text:"Copy",on:{click:e=>copyText(spRedirect(),e.currentTarget)}}))]),
-  hrow([id,hb("Signs in to Spotify",el("button",{class:"p sm",text:"Connect Spotify",on:{click:()=>{if(!cfg.spid){id.focus();return}spLogin().catch(()=>{FD.msg="Spotify sign-in needs the app to be on an https address.";paint()})}}}))])])]);
- v.appendChild(d);
- FD.box=el("div");v.appendChild(FD.box);paint()}
+    fbtn("Threads: "+t,"Searches Threads",()=>openUrl("https://www.threads.com/search?q="+qq(t))),
+    fbtn("Instagram: "+t,"Searches Instagram",()=>openUrl("https://www.instagram.com/explore/search/keyword/?q="+qq(t)))]),[]))]))}
+function findHub(v){
+  document.title="Find artists · Artist Tracker";
+  v.appendChild(backRow("Find artists"));
+  v.appendChild(tip("Pick a method. Each one opens on its own page, with its own results and a Clear list button.","tl"));
+  const n={db:FD.res.length,sp:((FD.names||{}).list||[]).length,shots:((FD.leads||{}).list||[]).length,reel:FD.reel&&FD.reel.r?1:0};
+  const row=(page,title,text,c)=>el("button",{class:"fm",on:{click:()=>openPage(page)}},[el("span",{class:"ft"},[el("span",{class:"h",text:title}),c?el("span",{class:"b",text:String(c)}):null]),el("span",{class:"mu",text:text})]);
+  const grp=(t,rows)=>v.appendChild(el("div",{class:"box det"},[el("h2",{class:"fg",text:t})].concat(rows)));
+  grp("Search by genre",[row("find-db","Search music databases","Genres from your list, MusicBrainz and Spotify, with Instagram links",n.db)]);
+  grp("Start from Spotify",[row("find-sp","Spotify suggestions","Start artist, playlist refresh and names from screenshots",n.sp)]);
+  grp("Instagram and Threads",[
+   row("find-web","Instagram & Threads","Instagram tools matched to a Spotify artist, hashtags and searches",0),
+   row("find-shots","Screenshot to leads","Read handles from screenshots of comments, tags and follower lists",n.shots),
+   row("find-reel","Check a reel","Gemini listens to a screen recording and suggests genre and handle",n.reel)]);
+  const any=n.db||n.sp||n.shots||n.reel||FD.reel;
+  v.appendChild(hrow([clearBtn(any?1:0,()=>{if(!confirm("Clear every Find list?"))return;FD.run++;FD.busy=false;FD.res=[];lsSet("fres",[]);FD.msg="";FD.names=null;FD.leads=null;FD.reel=null;FD.pick=null;FD.pmsg="";draw()},"Clear all lists","Empties every list on these pages")]))}
+function findPage(v,V){
+  findInit();
+  if(V==="find-db")return dbPage(v);
+  if(V==="find-sp")return spPage(v);
+  if(V==="find-shots")return shotsPage(v);
+  if(V==="find-reel")return reelPage(v);
+  if(V==="find-web")return webPage(v);
+  return findHub(v)}
+
 /* app shell for the Claude and ChatGPT layouts */
 IC.menu='<path d="M4 9h16M4 15h10"/>';IC.compose='<path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5"/><path d="M18.4 3.6a1.8 1.8 0 0 1 2.5 2.5L12 15l-3.5 1 1-3.5z"/>';IC.chat='<path d="M5 18l-1 3 3.5-1.7A8 8 0 1 0 5 18z"/>';IC.up='<path d="M12 19V5M6 11l6-6 6 6"/>';
 const VQ0=$("vq").placeholder,shellOpen=o=>document.body.classList.toggle("dopen",!!o);
@@ -1147,14 +1266,14 @@ function shellRec(){
 function shellDraw(){
  if(!$("drawer"))return;
  const g=document.documentElement.getAttribute("data-gui"),on=g==="claude"||g==="chatgpt";
- $("vq").placeholder=on?"Say what happened…":VQ0;
+ $("vq").placeholder=on?"Hold 🎤 and say what happened…":VQ0;
  if(!on)return;
- const rid=route(),V=pageOf(),T={due:"DM now",wait:"Set follow up date",all:"All artists",sheet:"Sheet",set:"Settings","new":"New artist",find:"Find artists"},a=rid&&find(rid);
+ const rid=route(),V=pageOf(),T={due:"DM now",wait:"Set follow up date",all:"All artists",sheet:"Sheet",set:"Settings","new":"New artist",find:"Find artists","find-db":"Search databases","find-sp":"Spotify suggestions","find-shots":"Screenshot to leads","find-reel":"Check a reel","find-web":"Instagram & Threads"},a=rid&&find(rid);
  $("tbt").textContent=a?a.h:(V&&T[V])||"Artist Tracker";
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length},dn=$("dn");dn.textContent="";
  const it=[["","Home","home",null],["due","DM now","clock",n.due],["wait","Set date","cal",n.wait],["all","All","list",S.a.length],["find","Find artists","search",null],["sheet","Sheet","grid",null],["set","Settings","gear",null]];
  if(g==="chatgpt")dn.appendChild(el("button",{on:{click:()=>{shellOpen(false);$("nab").click()}}},[ic("compose"),el("span",{text:"New artist"})]));
- it.filter(x=>x[0]!=="wait").forEach(x=>dn.appendChild(el("button",{class:(!rid&&(V||"")===x[0])?"cur":"",on:{click:()=>{shellOpen(false);if(!x[0]){S.sy=0;location.hash=""}else openPage(x[0])}}},[ic(x[2]),el("span",{text:x[1]}),x[3]==null?null:el("span",{class:"n",text:String(x[3])})])));
+ it.filter(x=>x[0]!=="wait").forEach(x=>dn.appendChild(el("button",{class:(!rid&&((V||"").indexOf("find-")===0?"find":(V||""))===x[0])?"cur":"",on:{click:()=>{shellOpen(false);if(!x[0]){S.sy=0;location.hash=""}else openPage(x[0])}}},[ic(x[2]),el("span",{text:x[1]}),x[3]==null?null:el("span",{class:"n",text:String(x[3])})])));
  $("drl").textContent=g==="chatgpt"?"Chats":"Recents";shellRec()}
 /* boot */
 shell();
