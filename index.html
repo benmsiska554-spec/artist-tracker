@@ -88,6 +88,7 @@ html[data-gui="home"] .hero{padding:22px}html[data-gui="home"] .hero .hi{font-si
  #vb .row>button{flex:1 1 auto}
 }
 @media(max-width:480px){.g2{grid-template-columns:1fr}}
+.hero .big{cursor:pointer;transition:transform .15s ease;-webkit-tap-highlight-color:transparent}.hero .big:active{transform:scale(.95)}.hero .big:focus-visible{outline:2px solid currentColor;outline-offset:4px}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
@@ -154,7 +155,7 @@ const ic=n=>{const s=el("span",{class:"ic","aria-hidden":"true"});s.innerHTML='<
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
- D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}),el("div",{class:"sub",text:!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due."}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big"},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
+ D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}),el("div",{class:"sub",text:!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due."}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
  D.appendChild(el("div",{class:"stats"},[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"]].map(x=>el("button",{class:"tile",on:{click:go(x[3],x[4])}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]))))}
 function status(t){$("st").textContent=t}
 function call(body){
