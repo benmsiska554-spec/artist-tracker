@@ -358,7 +358,7 @@ function newPage(v){
    const r=JSON.parse(x.replace(/```json|```/g,"").trim()),g0=r.instagram?igOf({ig:r.instagram}):"",g=/^[a-z0-9._]{1,30}$/.test(g0)?g0:"",w=r.whatsapp?waOf(r.whatsapp):"";
    if(!g&&!w){pm.textContent="Couldn’t find a handle or number in that. You can type them in below.";return}
    if(g){ig.value=g;if(!nm.value.trim())nm.value=g}if(w)wa.value="+"+w;
-   pm.textContent="Found: "+[g&&"@"+g,w&&"+"+w].filter(Boolean).join(" · ")+". Check they look right, then tap Add artist and they save as verified."}).catch(e=>{pm.textContent="Couldn’t read that. Try a clearer screenshot."})});
+   pm.textContent="Found: "+[g&&"@"+g,w&&"+"+w].filter(Boolean).join(" · ")+". Check they look right, then tap Add artist and they save as verified."}).catch(e=>{pm.textContent=e&&e.all?"Couldn’t read that. "+e.all.join(" · "):"Couldn’t read that. Try a clearer screenshot."})});
  const prow=el("div",{class:"row"},[el("button",{class:"sm",text:"Read a profile screenshot",on:{click:()=>pf.click()}}),pf]);
  sec("Who",[prow,pm,lab("Name or Instagram handle",nm),lab("Instagram (leave blank to use the name)",ig),lab("WhatsApp (with country code)",wa)]);
  sec("Status",[el("div",{class:"g2"},[lab("Status",st),lab("Interest",il)]),lab("List",ls)]);
@@ -478,9 +478,16 @@ function gem(parts,json,o){o=o||{};
   t=au?"aud":im?"vis":"txt",ids=aiChain(t);
  if(!ids.length)return Promise.reject(Object.assign(new Error("no AI available"),{status:0}));
  if(o.red)parts=parts.map(p=>p.text?{text:aiRed(p.text)}:p);
- let last;
- const go=i=>i>=ids.length?Promise.reject(last):aiCall(ids[i],parts,json,t).then(x=>{if(!json)return x;const s=aiParse(x);JSON.parse(s);return s}).catch(e=>{e=e instanceof Error?e:new Error("error");e.prov=AIP[ids[i]].n;last=e;return go(i+1)});
+ let last;const errs=[];
+ const go=i=>i>=ids.length?Promise.reject(last):aiCall(ids[i],parts,json,t).then(x=>{if(!json)return x;const s=aiParse(x);JSON.parse(s);return s}).catch(e=>{e=e instanceof Error?e:new Error("error");e.prov=AIP[ids[i]].n;errs.push(e.prov+": "+String(e.message).slice(0,70));e.all=errs;last=e;return go(i+1)});
  return go(0)}
+function aiTest(o){
+ const ids=AIO.filter(id=>cfg[AIP[id].k]);if(!ids.length){o.textContent=noAI("txt");return}
+ o.textContent="Testing…";
+ const c=document.createElement("canvas");c.width=240;c.height=100;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,240,100);x.fillStyle="#000";x.font="bold 64px sans-serif";x.fillText("PINK",20,72);
+ const parts=[{text:"What word is written in this image? Reply with just the word."},{inline_data:{mime_type:"image/jpeg",data:c.toDataURL("image/jpeg",.9).split(",")[1]}}],lines=[];
+ ids.reduce((pr,id)=>pr.then(()=>aiCall(id,parts,false,"vis").then(r=>{lines.push(AIP[id].n+": reads images ✓ ("+String(r).replace(/<think>[\s\S]*?<\/think>/g,"").trim().slice(0,20)+")")},e=>{lines.push(AIP[id].n+": failed. "+String(e.message).slice(0,90))}).then(()=>{o.textContent=lines.join("\n")})),Promise.resolve())
+  .then(()=>{o.textContent=lines.join("\n")+(aiPriv()?"\nPrivacy mode skips any provider you have not confirmed.":"")})}
 function aiBox(f){
  const w=el("div",{style:"display:grid;gap:8px"}),M=(t,b)=>w.appendChild(el("div",{class:"mu",style:b?"font-weight:600":"",text:t})),
   tg=(on,txt,fn)=>el("button",{class:"sm"+(on?" on":""),text:txt,on:{click:()=>{fn();aiSave();draw()}}});
@@ -489,6 +496,8 @@ function aiBox(f){
  w.appendChild(el("div",{class:"row"},[tg(aiPriv(),aiPriv()?"Privacy mode: On":"Privacy mode: Off",()=>{cfg.priv=aiPriv()?"0":"1"})]));
  M("On: only providers you have confirmed as no-training are used, and phone numbers, emails and @handles are removed from message-idea requests. Screenshots are shrunk and their metadata stripped before sending.");
  const on=AIO.filter(id=>aiOk(id,"txt")).map(id=>AIP[id].n);M("Currently used: "+(on.length?on.join(", "):"none yet")+".");
+ const to=el("div",{class:"mu",style:"white-space:pre-wrap"});
+ w.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Test my providers",on:{click:()=>aiTest(to)}})]));w.appendChild(to);
  M("Try first");const fi=AIO.includes(cfg.first)?cfg.first:AIO[0];
  w.appendChild(el("div",{class:"row"},AIO.map(id=>tg(fi===id,AIP[id].n,()=>{cfg.first=id}))));
  AIO.forEach(id=>{const p=AIP[id],y=cfg[p.ok]==="1",st=!cfg[p.k]?"no key":p.np?(aiPriv()?"skipped in privacy mode":"backup"):(y||!aiPriv())?"ready ✓":"needs confirm",
@@ -496,7 +505,7 @@ function aiBox(f){
   if(S.aiOpen===id)d.open=true;d.addEventListener("toggle",()=>{if(d.open)S.aiOpen=id;else if(S.aiOpen===id)S.aiOpen=""});w.appendChild(d)});
  return w}
 function limit(e,o){const main=o.id==="vout";
- o.textContent=(!hasAI("txt")?noAI("txt")+" ":e.status===429?"Free limit reached"+(e.prov?" on "+e.prov:"")+" and no other provider could take over. Try again in a bit. ":"AI request failed"+(e.prov?" ("+e.prov+": "+String(e.message).slice(0,70)+")":"")+". ")+(main?"Use Quick log below.":"Type it and tap Save as note instead.");
+ o.textContent=(!hasAI("txt")?noAI("txt")+" ":"AI request failed"+(e.status===429?" (free limit reached)":"")+". "+(e.all?e.all.join(" · ")+". ":""))+(main?"Use Quick log below.":"Type it and tap Save as note instead.");
  if(main)$("ql").style.display="grid"}
 const WAVE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>';
 const STOPI='<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="3"/></svg>';
@@ -523,7 +532,7 @@ function ideaBlock(a,say,ctx){
    +(pv.cur?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify([pv.cur].concat(pv.old)):"")
    +"\n\nWrite one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
   gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
-   .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):e.status===429?"Free limit reached for now. Try again in a bit.":"Couldn’t get an idea ("+String(e.message).slice(0,80)+")."})
+   .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t get an idea. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
    .then(()=>{nb.disabled=false})});
  show();w.appendChild(txt);w.appendChild(el("div",{class:"row"},[cp,nb]));w.appendChild(msg);return w}
 function applyUps(ups){
