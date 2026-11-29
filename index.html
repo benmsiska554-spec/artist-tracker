@@ -125,12 +125,12 @@ let igm={};try{igm=JSON.parse(localStorage.getItem("igmap")||"{}")}catch(e){}
 let wam={};try{wam=JSON.parse(localStorage.getItem("wamap")||"{}")}catch(e){}
 function saveWam(){try{localStorage.setItem("wamap",JSON.stringify(wam))}catch(e){}}
 function saveIgm(){try{localStorage.setItem("igmap",JSON.stringify(igm))}catch(e){}}
-function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wa){wam[a.id]=a.wa}else if(wam[a.id]){a.wa=wam[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();saveWam();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
+function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wa){wam[a.id]=a.wa}else if(wam[a.id]&&!a.nowa){a.wa=wam[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();saveWam();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
 const waOf=v=>{let d=String(v||"").replace(/\D/g,"").replace(/^00/,"");return /^[1-9]\d{6,14}$/.test(d)?d:""};
 const igOf=a=>String(a.ig||a.h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?].*$/,"").replace(/\s+/g,"").toLowerCase();
 const key=h=>String(h).toLowerCase().replace(/\s+/g,"");
-function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c[1]])});a.tabs=a.tabs?a.tabs.split("+").filter(Boolean):[];try{a.log=a.log?JSON.parse(a.log):[]}catch(e){a.log=[]}return a}
-function toRow(a){const r={};C.forEach(c=>{let v=a[c[0]];if(c[0]==="tabs")v=(v||[]).join("+");if(c[0]==="log")v=JSON.stringify((v||[]).slice(-20));r[c[1]]=v==null?"":v});return r}
+function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c[1]])});a.tabs=a.tabs?a.tabs.split("+").filter(Boolean):[];try{a.log=a.log?JSON.parse(a.log):[]}catch(e){a.log=[]}if(String(a.wa).toLowerCase()==="none"){a.wa="";a.nowa=true}return a}
+function toRow(a){const r={};C.forEach(c=>{let v=a[c[0]];if(c[0]==="tabs")v=(v||[]).join("+");if(c[0]==="log")v=JSON.stringify((v||[]).slice(-20));r[c[1]]=v==null?"":v});if(!a.wa&&a.nowa)r["WhatsApp"]="none";return r}
 const AC={green:[150,1],blue:[215,1],purple:[265,.9],rose:[335,1],sunset:[18,1],teal:[183,1],graphite:[230,.1],white:[0,0,99,100]};
 function accent(n){if(!AC[n])n="green";try{localStorage.setItem("accent",n)}catch(e){}const r=document.documentElement.style;r.setProperty("--h",AC[n][0]);r.setProperty("--k",AC[n][1]);r.setProperty("--lb",(AC[n][2]||95)+"%");r.setProperty("--bL",(AC[n][3]||50)+"%")}
 function applyOv(){const r=document.documentElement,g=r.getAttribute("data-gui");let ov=null,t=null;try{ov=localStorage.getItem("ov");t=localStorage.getItem("theme")}catch(e){}
@@ -178,7 +178,7 @@ function load(){status("Loading…");return call().then(j=>{const keep=Object.ke
 let ft=null;
 function fixLists(a){if(a.tabs.includes("Buying")&&a.tabs.includes("Moving"))a.tabs=a.tabs.filter(x=>x!=="Moving")}
 function setList(a,k){if(k==="Buying"){a.tabs=a.tabs.filter(x=>x!=="Moving");if(!a.tabs.includes("Buying"))a.tabs.push("Buying")}else if(k==="Moving"){if(!a.tabs.includes("Buying")&&!a.tabs.includes("Moving"))a.tabs.push("Moving")}}
-function touch(a){fixLists(a);S.dirty[a.id]=1;saveDirty();cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
+function touch(a){if(String(a.wa||"").toLowerCase()==="none"){a.wa="";a.nowa=true}fixLists(a);S.dirty[a.id]=1;saveDirty();cache();status("Unsaved…");clearTimeout(ft);ft=setTimeout(flush,1200)}
 function flush(){
  const ids=Object.keys(S.dirty);if(!ids.length)return;
  ids.forEach(i=>delete S.dirty[i]);saveDirty();
@@ -200,7 +200,7 @@ function go(id){S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.sy=window.sc
 function back(){if(S.nav){S.nav=false;history.back()}else location.hash=""}
 const isSheet=()=>location.hash==="#sheet";const isNew=()=>location.hash==="#new";
 function lab(t,i){return el("label",{class:"mu",text:t},[i])}
-function setWa(a,n){if(!n)return;if(S.edit)S.edit.wa=false;if(n===a.wa){draw();return}a.wa=n;wam[a.id]=n;saveWam();a.log.push({d:today(),t:"WhatsApp verified: +"+n});touch(a);draw()}
+function setWa(a,n){if(!n)return;if(S.edit)S.edit.wa=false;if(n===a.wa){draw();return}a.wa=n;a.nowa=false;wam[a.id]=n;saveWam();a.log.push({d:today(),t:"WhatsApp verified: +"+n});touch(a);draw()}
 function setIg(a,n,t){if(!n)return;if(S.edit)S.edit.ig=false;if(n===a.ig){draw();return}a.ig=n;igm[a.id]=n;saveIgm();a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
@@ -251,13 +251,14 @@ function page(a,v){
  const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";return}setWa(a,n)};
  wi.addEventListener("keydown",e=>{if(e.key==="Enter")waFix()});
  const waEdit=!waOk||E.wa;
- sec("WhatsApp",[
+ if(a.nowa&&!waOk){sec("WhatsApp",[el("div",{class:"row"},[el("span",{class:"mu",text:"Marked as no WhatsApp."}),el("button",{class:"sm",text:"Add WhatsApp",on:{click:()=>{a.nowa=false;a.log.push({d:today(),t:"WhatsApp section reopened"});touch(a);draw()}}})])])}else sec("WhatsApp",[
   el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
   waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");S.afterDm=a.id;draw()}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
   waOk?el("div",{class:"row"},[wmsg]):null,
   waEdit?el("div",{class:"mu",text:"Paste their number with the country code. Saving it marks it as verified automatically."}):null,
   waEdit?el("div",{class:"row"},[wi,el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null]):null,
   waEdit?wm:null,
+  !waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}),el("span",{class:"mu",text:"Hides this section. You can add a number any time."})]):null,
   waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
