@@ -1,11 +1,11 @@
 {
-  "name": "Artist Tracker",
-  "short_name": "Artist Tracker",
+  "name": "Beat Leads Tracker",
+  "short_name": "Beat Tracker",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0c1612",
-  "theme_color": "#1a8f60",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "icon-192.png",
