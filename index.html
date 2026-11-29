@@ -1015,7 +1015,7 @@ const folIn=n=>{const r=folRange();return n==null||((r[0]==null||n>=r[0])&&(r[1]
 function folBox(){
  const set=(a,b)=>{cfg.fmin=a;cfg.fmax=b;aiSave();draw()};
  const inp=(k,ph)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,"aria-label":ph,class:"grow",style:"flex-basis:110px"});i.addEventListener("change",()=>{cfg[k]=i.value.trim();aiSave();draw()});return i};
- const P=[["Any","","","No limit"],["Under 1K","","999","Just starting"],["1K–5K","1K","5K","Small"],["5K–20K","5K","20K","Growing"],["20K–100K","20K","100K","Established"],["100K+","100K","","Big"]];
+ const P=[["Any","","","No limit"],["Under 1K","","999","Just starting"],["1K–5K","1K","5K","Small"],["5K–20K","5K","20K","Growing"],["300–20K","300","20K","My routine"],["20K–100K","20K","100K","Established"],["100K+","100K","","Big"]];
  return el("div",{class:"box det"},[el("div",{class:"h",text:"Follower range"}),
   tip("Applies to Screenshot to leads and Check a reel, when a follower count is visible (profile screenshots show it). Database and Google searches can’t be filtered this way.","tl"),
   hrow(P.map(p=>{const on=(cfg.fmin||"")===p[1]&&(cfg.fmax||"")===p[2];return hb(p[3],el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:p[0],on:{click:()=>set(p[1],p[2])}}))})),
@@ -1026,7 +1026,7 @@ function folBox(){
 function leadsRun(files){
  const L=FD.leads=FD.leads||{list:[]};L.busy=true;L.msg="Reading screenshots…";draw();
  const show=()=>{if(pageOf()==="find")draw()};
- const p='A beat producer is scouting music artists. The attached screenshots show Instagram comments, tags, search results or follower lists. List the Instagram usernames visible in them. Reply with ONLY JSON: {"leads":[{"handle":string (username without @, copied character by character),"name":string or null (display name if shown),"why":string (a few words on where it appeared or what shows they make music),"artist":true|false (true only if something visible suggests they make music),"followers":string or null (that account’s FOLLOWER count exactly as shown, such as \"12.4K\"; only if clearly shown for this account; never the following or post count)}]}. Skip any username that is cut off or unreadable. Never guess. Skip the account of the person who took the screenshot.';
+ const p='A beat producer is scouting music artists. The attached screenshots show Instagram comments, tags, search results, follower or following lists, or Threads posts. List the Instagram usernames visible in them. Reply with ONLY JSON: {"leads":[{"handle":string (username without @, copied character by character),"name":string or null (display name if shown),"why":string (a few words on where it appeared or what shows they make music),"artist":true|false (true only if something visible suggests they make music),"followers":string or null (that account’s FOLLOWER count exactly as shown, such as \"12.4K\"; only if clearly shown for this account; never the following or post count)}]}. Skip any username that is cut off or unreadable. Never guess. Skip the account of the person who took the screenshot.';
  const batches=[];for(let i=0;i<files.length;i+=3)batches.push(files.slice(i,i+3));
  let added=0,bad=0,err="";const skipped=new Set();
  batches.reduce((pr,b,i)=>pr.then(()=>{L.msg="Reading screenshots, part "+(i+1)+" of "+batches.length+"…";show();
@@ -1047,7 +1047,7 @@ function leadsBox(){
  const shown=L.list.filter(r=>folIn(r.f)&&!(folSet()&&cfg.fknown&&r.f==null)),out=L.list.length-shown.length;
  return el("div",{class:"box det"},[el("div",{class:"h",text:"Screenshot to leads"}),
   tip("Screenshot comments, tags or a followers list (up to 9 at a time). I’ll pull out the handles you don’t have yet. Many may be fans, so check each page.","tl"),
-  hrow([hb("Pulls handles from pictures",el("button",{class:"p sm",text:L.busy?"Reading…":"Choose screenshots",on:{click:()=>{if(L.busy)return;if(!hasAI("vis")){FD.leads={list:L.list,msg:noAI("vis")};draw();return}fi.click()}}})),fi,
+  hrow([hb("Pulls handles from pictures",el("button",{class:"p sm",id:"leadbtn",text:L.busy?"Reading…":"Choose screenshots",on:{click:()=>{if(L.busy)return;if(!hasAI("vis")){FD.leads={list:L.list,msg:noAI("vis")};draw();return}fi.click()}}})),fi,
    L.list.length&&!L.busy?hb("Empties these results",el("button",{class:"sm",text:"Clear",on:{click:()=>{FD.leads=null;draw()}}})):null]),
   L.msg?el("div",{class:"mu",role:"status",text:L.msg}):null,out?el("div",{class:"mu",text:out+" hidden by your follower range. Change the range to see them."}):null].concat(shown.map(r=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:8px"},[
    el("div",{},[el("span",{class:"h",style:"word-break:break-all",text:"@"+r.ig}),r.artist?el("span",{class:"b ok",text:"likely artist"}):null,el("div",{class:"mu",text:[r.name,r.f!=null?folFmt(r.f)+" followers":folSet()?"followers unknown":"",r.why].filter(Boolean).join(" · ")})]),
@@ -1056,11 +1056,49 @@ function leadsBox(){
      if(find(key(n))){L.msg=n+" is already in your list.";drop(r);return}
      findAdd({name:n,ig:r.ig,tag:"",src:"screenshot",f:r.f});L.msg="✓ Added "+n+".";drop(r)}}})),
     hb("Never suggest again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide["i"+r.ig]=1;lsSet("fhide",FD.hide);drop(r)}}}))])]))))}
+/* My routine: the producer's own steps, in order */
+function namesRun(files){
+ const N=FD.names=FD.names||{list:[]};N.busy=true;N.msg="Reading screenshots…";draw();
+ const show=()=>{if(pageOf()==="find")draw()};
+ const p='A beat producer made a Spotify playlist and is looking at the suggested songs. List the ARTIST names shown in these screenshots (not song titles, not playlist names, not the account owner). Split features and collaborations into separate artists. Reply with ONLY JSON: {"artists":[string]}. Copy each name exactly. Skip names that are cut off.';
+ const batches=[];for(let i=0;i<files.length;i+=3)batches.push(files.slice(i,i+3));
+ let added=0,bad=0,err="";const skipped=new Set();
+ batches.reduce((pr,b)=>pr.then(()=>Promise.all(b.map(shrink)).then(im=>gem([{text:p}].concat(im.map(d=>({inline_data:{mime_type:"image/jpeg",data:d}}))),true)).then(x=>{
+   (JSON.parse(aiParse(x)).artists||[]).forEach(v=>{const n=String(v||"").trim(),k=norm(n);if(!k||/(…|\.\.\.)$/.test(n))return;
+    if(known({name:n})||FD.hide["n"+k]){skipped.add(k);return}
+    if(N.list.some(y=>norm(y)===k))return;N.list.push(n);added++})})
+  .catch(e=>{bad++;err=e&&e.all?e.all.join(" · "):"Try a clearer screenshot."})),Promise.resolve())
+ .then(()=>{N.busy=false;N.msg=added+" new artist"+(added===1?"":"s")+" found"+(skipped.size?", "+skipped.size+" skipped (already in your list or hidden)":"")+"."+(bad?" Some screenshots couldn’t be read. "+err:"");show()})}
+function routineBox(){
+ const N=FD.names||{list:[]},g=GEN.find(x=>FD.sel.has(x[0]))||GEN[0],word=g[4],on=cfg.fmin==="300"&&cfg.fmax==="20K";
+ const step=(n,title,text,kids)=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:8px"},[el("div",{class:"h",text:n+". "+title}),tip(text,"tl")].concat(kids));
+ const b=(label,hint,fn,main)=>hb(hint,el("button",{class:(main?"p ":"")+"sm",text:label,on:{click:fn}}));
+ const shots=()=>{const x=$("leadbtn");if(x){x.scrollIntoView({block:"center"});x.click()}};
+ const fi=el("input",{type:"file",accept:"image/*",multiple:"multiple",style:"display:none","aria-label":"Screenshots of Spotify suggestions"});
+ fi.addEventListener("change",()=>{const f=[...fi.files].slice(0,9);fi.value="";if(f.length)namesRun(f)});
+ const drop=n=>{N.list=N.list.filter(x=>x!==n);draw()};
+ const found=N.list.filter(n=>!known({name:n})).map(n=>el("div",{style:"display:grid;gap:6px"},[el("div",{class:"h",text:n}),hrow([
+  b("Find Instagram","Google search",()=>openUrl(gSearch('site:instagram.com "'+n+'" '+word+" artist"))),
+  b("+ Add","Saves as new artist",()=>{findAdd({name:n,ig:"",tag:g[1],src:"Spotify suggestions"});N.msg=find(key(n))?"✓ Added "+n+".":"Couldn’t add "+n+".";drop(n)}),
+  b("Hide","Never suggest again",()=>{FD.hide["n"+norm(n)]=1;lsSet("fhide",FD.hide);drop(n)})])]));
+ const q=t=>encodeURIComponent(t);
+ return el("div",{class:"box det"},[el("div",{class:"h",text:"My routine"}),
+  tip("Your steps in order. Searches use the first genre picked below ("+g[1]+").","tl"),
+  hrow([hb("Your DM sweet spot",el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:on?"✓ 300–20K followers":"Use 300–20K followers",on:{click:()=>{cfg.fmin="300";cfg.fmax="20K";aiSave();draw()}}}))]),
+  step(1,"Find an artist on Spotify","Pick an artist, check their Instagram, and DM them if they’re in your range (mostly 300 to 9K, up to 20K).",[hrow([b("Search Spotify","Find a starting artist",()=>openUrl("https://open.spotify.com/search/"+q(word)+"/artists"),1)])]),
+  step(2,"Playlist refresh","Make a playlist in their name, add their songs, then refresh the suggestions. Screenshot them and I’ll list the artists you don’t have yet.",[hrow([b(N.busy?"Reading…":"Read suggestions","Names from screenshots",()=>{if(N.busy)return;if(!hasAI("vis")){FD.names={list:N.list,msg:noAI("vis")};draw();return}fi.click()},1),N.list.length&&!N.busy?b("Clear","Empties this list",()=>{FD.names=null;draw()}):null]),fi,N.msg?el("div",{class:"mu",role:"status",text:N.msg}):null].concat(found)),
+  step(3,"Instagram circles","Open their following and followers, and tap the artist label in their bio. Screenshot the lists to collect handles.",[hrow([b("Screenshot lists","Goes to Screenshot to leads",shots,1)])]),
+  step(4,"Looking for beats or working on a project","Search, screenshot the posts that fit, then collect the handles. Check a Threads handle matches their Instagram.",[
+   hrow(["looking for beats","working on my EP"].reduce((a,t)=>a.concat([
+    b("Threads: "+t,"Searches Threads",()=>openUrl("https://www.threads.com/search?q="+q(t))),
+    b("Instagram: "+t,"Searches Instagram",()=>openUrl("https://www.instagram.com/explore/search/keyword/?q="+q(t)))]),[])),
+   hrow([b("Screenshot posts","Pulls handles from them",shots,1)])])])}
 function findPage(v){
  document.title="Find artists · Artist Tracker";
  v.appendChild(backRow("Find artists"));
  const mine=myGenres();
  if(!FD.sel){const saved=lsGet("fsel",null),top=mine.filter(x=>x.n).slice(0,2).map(x=>x.g[0]);FD.sel=new Set(saved&&saved.length?saved:top.length?top:["rnb","afrobeats"])}
+ v.appendChild(routineBox());
  const cc=el("select",{"aria-label":"Country"},CTRY.map(c=>el("option",{value:c[0],text:c[1]})));cc.value=FD.cc;cc.addEventListener("change",()=>{FD.cc=cc.value;lsSet("fcc",FD.cc)});
  v.appendChild(el("div",{class:"box det"},[
   tip("Genres in your list come first, with how many artists have each. Tap a genre to include it in the search.","tl"),
