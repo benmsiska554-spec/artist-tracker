@@ -462,11 +462,10 @@ $("qs").addEventListener("click",()=>{
 /* voice + AI */
 /* AI providers (free tiers): Mistral, Groq, Gemini, OpenRouter */
 const AIP={
- mistral:{n:"Mistral",k:"mkey",m:"mmodel",dm:"mistral-small-latest",ok:"mok",img:8,h:"Good at reading screenshots. First activate the free plan: in console.mistral.ai open Subscription and tap “Experiment for free” (needs a verified phone number). Mistral says free-plan requests may be used for training, so find the training opt-out in the admin console and only confirm below once it is off."},
  groq:{n:"Groq",k:"qkey",m:"qmodel",dm:"qwen/qwen3.8-27b",ok:"qok",img:3,aud:1,h:"Very fast. Reads up to 3 images at a time and can also transcribe voice. Read Groq’s data policy before confirming. Get a key at console.groq.com/keys"},
  gemini:{n:"Gemini",k:"gkey",m:"model",dm:"gemini-flash-latest",ok:"gok",img:99,aud:1,h:"Handles recordings and voice well. The free tier may train on your data outside the UK, EU and Switzerland, so only confirm if your key is on a paid billing plan. Get a key at aistudio.google.com/apikey"},
  openrouter:{n:"OpenRouter",k:"okey",m:"omodel",dm:"openrouter/free",img:4,np:1,h:"Backup only. Free models there may log prompts, so it is skipped in privacy mode. Get a key at openrouter.ai/keys"}};
-const AIO=["mistral","groq","gemini","openrouter"];
+const AIO=["groq","gemini","openrouter"];
 const aiSave=()=>{try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}};
 const aiPriv=()=>cfg.priv!=="0";
 function aiOk(id,t){const p=AIP[id];if(!cfg[p.k])return false;if(t==="aud"&&!p.aud)return false;if(aiPriv()&&(p.np||cfg[p.ok]!=="1"))return false;return true}
@@ -475,7 +474,7 @@ const hasAI=t=>aiChain(t||"txt").length>0;
 function noAI(t){const any=AIO.some(id=>cfg[AIP[id].k]);
  if(t==="aud")return "Voice in this browser needs a Gemini or Groq key"+(aiPriv()?" that is confirmed as no-training":"")+" in Settings. You can still type.";
  if(any&&aiPriv())return "Privacy mode is on and none of your AI keys are confirmed as no-training. Open Settings to confirm one, or turn privacy mode off.";
- return "Add a free AI key (Mistral, Groq or Gemini) in Settings."}
+ return "Add a free AI key (Groq or Gemini) in Settings."}
 function aiParse(x){x=String(x).replace(/<think>[\s\S]*?<\/think>/g,"").replace(/```json|```/g,"").trim();const a=x.indexOf("{"),b=x.lastIndexOf("}");return a>=0&&b>a?x.slice(a,b+1):x}
 function aiRed(t){return String(t).replace(/(?:https?:\/\/)?(?:www\.)?instagram\.com\/[^\s"]+/gi,"[link]").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g,"[email]").replace(/\+?\d[\d\s().-]{7,}\d/g,m=>m.replace(/\D/g,"").length>=9?"[number]":m).replace(/@[\w.]{2,30}/g,"[handle]")}
 function aiPick(a,n){if(a.length<=n)return a;const r=[];for(let i=0;i<n;i++)r.push(a[Math.round(i*(a.length-1)/(n-1||1))]);return r}
@@ -499,8 +498,8 @@ function aiCall(id,parts,json,t){
  const p=AIP[id],key=cfg[p.k],mod=cfg[p.m]||p.dm;
  if(id==="gemini")return aiGemini(parts,json,mod,key);
  if(id==="groq"&&t==="aud")return aiWhisper(parts);
- const url={mistral:"https://api.mistral.ai/v1/chat/completions",groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"}[id];
- return aiOai(url,key,mod,parts,json,id==="mistral",p.img)}
+ const url={groq:"https://api.groq.com/openai/v1/chat/completions",openrouter:"https://openrouter.ai/api/v1/chat/completions"}[id];
+ return aiOai(url,key,mod,parts,json,false,p.img)}
 function gem(parts,json,o){o=o||{};
  const im=parts.some(p=>p.inline_data&&/^image/.test(p.inline_data.mime_type)),au=parts.some(p=>p.inline_data&&/^audio/.test(p.inline_data.mime_type)),
   t=au?"aud":im?"vis":"txt",ids=aiChain(t);
