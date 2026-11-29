@@ -364,7 +364,7 @@ function page(a,v){
  const run=()=>runAsk(vin.value.trim(),vo,a);
  voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
  sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
- sec("Message idea",[tip("A short message based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
+ sec("Message idea",[tip("A short message in Jeremy Miner’s NEPQ style (curious questions, no pitching), based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
  /* Instagram */
  const E=S.edit||(S.edit={ig:false,wa:false});
  const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
@@ -720,7 +720,7 @@ function ideaBlock(a,say,ctx){
    +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
    +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
    +(pv.cur?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify([pv.cur].concat(pv.old)):"")
-   +"\n\nWrite one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
+   +"\n\n"+NEPQ+"\n\nPick the stage from the history. If there has been no contact yet (no last contact and no recent history), write the stage 1 Connecting first message. If the artist replied, ask the next NEPQ question for the stage you are in, using their own words. If they went quiet, write the no-pressure follow-up. Write one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
   gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
    .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t get an idea. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
    .then(()=>{nb.disabled=false})});
@@ -782,7 +782,7 @@ function captureRun(t,a,o,hot,imgs){
  if(!t&&!imgs.length){o.textContent="Type, say, paste or add screenshots of what happened first."+(hot?" Or tap “Just log DM’d today”.":"");return}
  if(!hasAI(imgs.length?"vis":"txt")){o.textContent=noAI("txt")+(hot?" Or tap “Just log DM’d today”.":"");return}
  o.textContent="Reading…";
- const p="You help a beat producer log what happened with ONE artist. Today is "+today()+". Current record: "+JSON.stringify(toRow(a))+"\n\nBelow is a pasted chat, screenshots or frames from a screen recording of the chat (attached as images in order; recording frames overlap as the chat scrolls, so read them together as one conversation), and/or the producer’s own summary. Chat lines can come from either person. In screenshots, bubbles on the right are usually the producer’s and bubbles on the left the artist’s. Read any dates shown. "+PROF+"\n\"\"\""+t.slice(0,12000)+"\"\"\"\nReply with ONLY JSON: {\"summary\":string (one short plain line of what happened),\"update\":{\"last\":\"YYYY-MM-DD\" or null (date of the latest contact; today if it just happened),\"next\":\"YYYY-MM-DD\" or null (only if a follow-up time was mentioned or agreed),\"note\":string or null (short plain summary of what the artist said or asked),\"sound\":string or null (genres or artists they like or want),\"project\":string or null,\"stage\":string or null,\"release\":string or null,\"fee\":string or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null,\"status\":\"Active\"|\"Not Active\" or null,\"wantsToBuy\":true or null,\"sentPreviews\":true or null,\"instagram\":string or null (the artist’s Instagram username, only if clearly shown),\"whatsapp\":string or null (the artist’s phone number as digits with country code, only if clearly shown)},\"suggest\":{\"date\":\"YYYY-MM-DD\" (best date for the producer to follow up next, based on how interested the artist sounds, anything agreed, and normal pacing: hot about 2-3 days, warm about a week, cold 2-3 weeks; never in the past),\"why\":string (one short reason),\"say\":string (a short, natural message the producer could send then)} or null (null only if the artist clearly said no or not interested)}. Only include facts clearly stated in update. Use null for everything else. Convert relative dates to real dates.";
+ const p="You help a beat producer log what happened with ONE artist. Today is "+today()+". Current record: "+JSON.stringify(toRow(a))+"\n\nBelow is a pasted chat, screenshots or frames from a screen recording of the chat (attached as images in order; recording frames overlap as the chat scrolls, so read them together as one conversation), and/or the producer’s own summary. Chat lines can come from either person. In screenshots, bubbles on the right are usually the producer’s and bubbles on the left the artist’s. Read any dates shown. "+PROF+"\n\"\"\""+t.slice(0,12000)+"\"\"\"\nReply with ONLY JSON: {\"summary\":string (one short plain line of what happened),\"update\":{\"last\":\"YYYY-MM-DD\" or null (date of the latest contact; today if it just happened),\"next\":\"YYYY-MM-DD\" or null (only if a follow-up time was mentioned or agreed),\"note\":string or null (short plain summary of what the artist said or asked),\"sound\":string or null (genres or artists they like or want),\"project\":string or null,\"stage\":string or null,\"release\":string or null,\"fee\":string or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null,\"status\":\"Active\"|\"Not Active\" or null,\"wantsToBuy\":true or null,\"sentPreviews\":true or null,\"instagram\":string or null (the artist’s Instagram username, only if clearly shown),\"whatsapp\":string or null (the artist’s phone number as digits with country code, only if clearly shown)},\"suggest\":{\"date\":\"YYYY-MM-DD\" (best date for the producer to follow up next, based on how interested the artist sounds, anything agreed, and normal pacing: hot about 2-3 days, warm about a week, cold 2-3 weeks; never in the past),\"why\":string (one short reason),\"say\":string (the next message the producer could send then, in Jeremy Miner’s NEPQ style: no pitching, one curious question that fits the stage the conversation is at, 1 to 3 sentences, using the artist’s own words)} or null (null only if the artist clearly said no or not interested)}. Only include facts clearly stated in update. Use null for everything else. Convert relative dates to real dates.";
  gem([{text:p}].concat(imgs.map(d=>({inline_data:{mime_type:"image/jpeg",data:d}}))),true).then(x=>{
   const r=JSON.parse(x.replace(/```json|```/g,"").trim()),u=Object.assign({},r.update||{});
   u.last=okD(u.last)||(hot?today():"");u.next=okD(u.next);const sg=r.suggest||null,sd=sg&&okD(sg.date);let sugNext=false;if(!u.next&&sd){u.next=sd;sugNext=true}
@@ -859,10 +859,10 @@ const GEN=[
  ["gospel","Gospel",/\bgospel\b/i,["gospel"],"gospel"],
  ["house","House",/\bhouse\b/i,["house"],"house"],
  ["alt","Alternative",/\balt(ernative)?\b(?![\s-]*r)/i,["alternative"],"alternative"]];
-const CTRY=[["","Any country"],["MW","Malawi"],["ZA","South Africa"],["NG","Nigeria"],["GH","Ghana"],["KE","Kenya"],["TZ","Tanzania"],["UG","Uganda"],["ZM","Zambia"],["ZW","Zimbabwe"],["BW","Botswana"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],["FR","France"],["DE","Germany"],["NL","Netherlands"],["AU","Australia"]];
+const CTRY=[["","Any country"],["MW","Malawi"],["ZA","South Africa"],["NG","Nigeria"],["GH","Ghana"],["KE","Kenya"],["TZ","Tanzania"],["UG","Uganda"],["ZM","Zambia"],["ZW","Zimbabwe"],["BW","Botswana"],["GB","United Kingdom"],["US","United States"],["CA","Canada"],["FR","France"],["DE","Germany"],["NL","Netherlands"],["AU","Australia"],["NZ","New Zealand"]];
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-const FD={sel:null,cc:lsGet("fcc",""),res:lsGet("fres",[]),hide:lsGet("fhide",{}),busy:false,msg:"",run:0,box:null,count:{}};
+const FD={sel:null,cc:lsGet("fcc",""),prio:lsGet("fprio",[]).filter(c=>typeof c==="string"),msgs:{},res:lsGet("fres",[]),hide:lsGet("fhide",{}),busy:false,msg:"",run:0,box:null,count:{}};
 function myGenres(){
  const n={};S.a.forEach(a=>{const t=String(a.snd||"")||String(a.n||"");GEN.forEach(g=>{if(g[2].test(t))n[g[0]]=(n[g[0]]||0)+1})});
  return GEN.map(g=>({g:g,n:n[g[0]]||0})).sort((x,y)=>y.n-x.n)}
@@ -937,12 +937,12 @@ async function spSearch(g,cc){
 async function findRun(){
  const sel=GEN.filter(g=>FD.sel.has(g[0]));
  if(!sel.length){FD.msg="Pick at least one genre.";paint();return}
- const run=++FD.run,errs=[];FD.busy=true;FD.res=[];FD.msg="Searching…";paint();
- const seen={},addAll=list=>{list.sort(()=>Math.random()-.5);let n=0;for(const r of list){const k=norm(r.name);if(!k||seen[k]||known(r)||FD.hide[rkey(r)]||n>=8)continue;seen[k]=1;FD.res.push(r);n++}};
- for(const g of sel){
-  if(spTok()){try{const l=await spSearch(g,FD.cc);if(run!==FD.run)return;addAll(l)}catch(e){if(!errs.includes(e.message))errs.push(e.message)}}
-  try{const l=await mbSearch(g,FD.cc,run);if(run!==FD.run)return;addAll(l)}catch(e){if(run!==FD.run)return;if(!errs.includes(e.message))errs.push(e.message)}
-  paint()}
+ const run=++FD.run,errs=[];FD.busy=true;FD.res=[];const ccs=FD.cc?[FD.cc]:FD.prio.length?FD.prio.slice(0,3):[""],cap=ccs.length>1?4:8;FD.msg=ccs.length>1?"Searching your top beat-buying countries first…":"Searching…";paint();
+  const seen={},addAll=list=>{list.sort(()=>Math.random()-.5);let n=0;for(const r of list){const k=norm(r.name);if(!k||seen[k]||known(r)||FD.hide[rkey(r)]||n>=cap)continue;seen[k]=1;FD.res.push(r);n++}};
+ for(const g of sel){for(const cc of ccs){
+  if(spTok()){try{const l=await spSearch(g,cc);if(run!==FD.run)return;addAll(l)}catch(e){if(!errs.includes(e.message))errs.push(e.message)}}
+  try{const l=await mbSearch(g,cc,run);if(run!==FD.run)return;addAll(l)}catch(e){if(run!==FD.run)return;if(!errs.includes(e.message))errs.push(e.message)}
+  paint()}}
  for(let i=0;i<FD.res.length;i++){
   FD.msg="Looking up Instagram links "+(i+1)+" of "+FD.res.length+"…";paint();
   try{await enrich(FD.res[i],run)}catch(e){if(run!==FD.run)return;FD.res[i].done=true}
@@ -967,12 +967,13 @@ function findCard(r){
     r.ig?null:hb(r.sid?"Matched to their Spotify page":"Uses their name",el("button",{class:"sm",text:"Instagram tools",on:{click:()=>pickArtist(r)}})),
     hb("Hear their music",el("button",{class:"sm",text:r.sid?"Spotify":"Search Spotify",on:{click:()=>openUrl(spUrl(r))}})),
     have?el("span",{class:"b ok",text:"in your list"}):hb("Saves as new artist",el("button",{class:"sm",text:"+ Add to tracker",on:{click:()=>findAdd(r)}})),
-    have?null:hb("Never show again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide[rkey(r)]=1;lsSet("fhide",FD.hide);FD.res=FD.res.filter(x=>x!==r);lsSet("fres",FD.res);paint()}}}))])])}
+    have?null:hb("Never show again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide[rkey(r)]=1;lsSet("fhide",FD.hide);FD.res=FD.res.filter(x=>x!==r);lsSet("fres",FD.res);paint()}}}))]),firstMsg(rkey(r),()=>r)])}
 function findAdd(r){
  let id=key(r.name);if(!id||find(id))return;
  const a={id:id,h:r.name,st:"Active",il:"",last:"",nx:"",nt:"",tabs:["Main"],fee:"",paid:"",rem:"",fu:"",rk:"",step:"",pt:"",sg:"",rel:"",snd:r.tag,rr:"",n:"",w:"0",ig:r.ig,wa:"",log:[{d:today(),t:"Added from Find artists ("+r.src+")"+(r.ig?", Instagram @"+r.ig:"")+(r.sid?", Spotify https://open.spotify.com/artist/"+r.sid:"")+(r.f!=null?", "+folFmt(r.f)+" followers":"")}]};
  if(r.ig){igm[id]=r.ig;saveIgm()}
- S.a.push(a);touch(a);paint()}
+ const fm=FD.msgs["a:"+norm(r.name)];if(fm&&fm.cur){(S.idea=S.idea||{})[id]={cur:fm.cur,old:fm.old||[]}}
+  S.a.push(a);touch(a);paint()}
 function paint(){
   const b=FD.box;if(!b||!b.isConnected)return;b.textContent="";
   b.appendChild(el("div",{class:"row",style:"justify-content:space-between;align-items:flex-start;margin:0 0 8px"},[el("div",{class:"h",text:"Results"+(FD.res.length?" ("+FD.res.length+")":"")}),
@@ -1025,7 +1026,7 @@ function reelBox(){
      if(h&&!/^[a-z0-9._]{1,30}$/.test(h)){m.textContent="That handle doesn’t look right.";return}
      if(find(key(n))||(h&&S.a.some(a=>igOf(a)===h))){m.textContent="They’re already in your list.";return}
      findAdd({name:n,ig:h,tag:r.genres.join(" / "),src:"reel check",f:r.f});R.r=null;R.msg="✓ Added "+n+" to your list.";draw()}}}))]),
-   tip("Check the handle is right before adding. It saves as verified.","tl"),m)}
+   tip("Check the handle is right before adding. It saves as verified.","tl"),m,firstMsg("reel",()=>({name:nm.value.trim()||r.name||r.instagram||"",ig:igOf({ig:ig.value}),tag:r.genres.join(" / "),vibe:r.vibe,f:r.f,src:"reel"})))}
  return el("div",{class:"box det"},k)}
 /* a button with a few words under it saying what it does */
 const HOFF=lsGet("hintoff",{});
@@ -1089,7 +1090,7 @@ function leadsBox(){
     hb("Saves as new artist",el("button",{class:"p sm",text:"+ Add",on:{click:()=>{let n=r.name.trim()||r.ig;if(find(key(n)))n=r.ig;
      if(find(key(n))){L.msg=n+" is already in your list.";drop(r);return}
      findAdd({name:n,ig:r.ig,tag:"",src:"screenshot",f:r.f});L.msg="✓ Added "+n+".";drop(r)}}})),
-    hb("Never suggest again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide["i"+r.ig]=1;lsSet("fhide",FD.hide);drop(r)}}}))])]))))}
+    hb("Never suggest again",el("button",{class:"sm",text:"Hide",on:{click:()=>{FD.hide["i"+r.ig]=1;lsSet("fhide",FD.hide);drop(r)}}}))]),firstMsg("i"+r.ig,()=>({name:r.name.trim()||r.ig,ig:r.ig,why:r.why,f:r.f,src:"Instagram screenshot"}))]))))}
 /* My routine: the producer's own steps, in order */
 function namesRun(files){
  const N=FD.names=FD.names||{list:[]};N.busy=true;N.msg="Reading screenshots…";draw();
@@ -1119,7 +1120,8 @@ function genreBox(o){
   const k=[tip("Genres in your list come first, with how many artists have each. Tap a genre to include it."+(o.first?" The tools on this page use the first genre ticked.":""),"tl"),
    el("div",{class:"row"},mine.map(x=>{const on=FD.sel.has(x.g[0]);return el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:(on?"✓ ":"")+x.g[1]+(x.n?" "+x.n:""),on:{click:()=>{on?FD.sel.delete(x.g[0]):FD.sel.add(x.g[0]);lsSet("fsel",[...FD.sel]);draw()}}})}))];
   if(o.cc){
-   const cc=el("select",{"aria-label":"Country"},CTRY.map(c=>el("option",{value:c[0],text:c[1]})));cc.value=FD.cc;
+   const pr=FD.prio.map(c=>CTRY.find(x=>x[0]===c)).filter(Boolean),rest=CTRY.filter(c=>c[0]&&!FD.prio.includes(c[0])),op=c=>el("option",{value:c[0],text:c[1]});
+   const cc=el("select",{"aria-label":"Country"},[op(CTRY[0])].concat(pr.length?[el("optgroup",{label:"Top beat-buying countries"},pr.map(op)),el("optgroup",{label:"Other countries"},rest.map(op))]:rest.map(op)));cc.value=FD.cc;
    cc.addEventListener("change",()=>{FD.cc=cc.value;lsSet("fcc",FD.cc);if(o.first)draw()});
    const kids=[hb("Limits where artists are from",cc)];
    if(o.run)kids.push(hb("Searches music databases (tap again to stop)",el("button",{class:"p",id:"fgo",text:FD.busy?"Stop":"Find artists",on:{click:()=>{if(FD.busy){FD.run++;FD.busy=false;FD.res.forEach(r=>r.done=true);FD.msg="Stopped.";lsSet("fres",FD.res);paint()}else findRun()}}})));
@@ -1138,6 +1140,7 @@ function dbPage(v){
   document.title="Search databases · Artist Tracker";
   v.appendChild(backRow("Search music databases",findBack));
   v.appendChild(genreBox({cc:true,run:true}));
+  v.appendChild(prioBox());
   v.appendChild(spConnect());
   FD.box=el("div");v.appendChild(FD.box);paint()}
 function spPage(v){
@@ -1153,7 +1156,7 @@ function spPage(v){
    fbtn("Instagram tools","Opens tools for this artist",()=>pickArtist({name:n,tag:g[1]})),
    fbtn("Spotify","Check it is the same artist",()=>openUrl(spUrl({name:n}))),
    fbtn("+ Add","Saves as new artist",()=>{findAdd({name:n,ig:"",tag:g[1],src:"Spotify suggestions"});N.msg=find(key(n))?"✓ Added "+n+".":"Couldn’t add "+n+".";drop(n)}),
-   fbtn("Hide","Never suggest again",()=>{FD.hide["n"+norm(n)]=1;lsSet("fhide",FD.hide);drop(n)})])]));
+   fbtn("Hide","Never suggest again",()=>{FD.hide["n"+norm(n)]=1;lsSet("fhide",FD.hide);drop(n)})]),firstMsg("n"+norm(n),()=>({name:n,tag:g[1],src:"Spotify suggestions"}))]));
   v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"1. Find an artist on Spotify"}),
    tip("Pick an artist, check their Instagram, and DM them if they’re in your range (mostly 300 to 9K, up to 20K).","tl"),
    hrow([fbtn("Search Spotify","Find a starting artist (first genre ticked)",()=>openUrl("https://open.spotify.com/search/"+encodeURIComponent(word)+"/artists"),1)])]));
@@ -1190,7 +1193,7 @@ function pickBox(p,g,place){
      if(g2&&!/^[a-z0-9._]{1,30}$/.test(g2)){m.textContent="That handle doesn’t look right.";return}
      if(find(key(p.name))||(g2&&S.a.some(a=>igOf(a)===g2))){m.textContent="They’re already in your list.";return}
      FD.pmsg="✓ Added "+p.name+" to your list.";findAdd({name:p.name,ig:g2,tag:tg,src:"Spotify match",sid:p.sid});m.textContent=FD.pmsg},1)]),
-   m])}
+   m,firstMsg("p"+norm(p.name),()=>({name:p.name,ig:hd(),tag:tg,src:"Spotify"}))])}
 function webPage(v){
   document.title="Instagram & Threads · Artist Tracker";
   v.appendChild(backRow("Instagram & Threads",findBack));
@@ -1219,6 +1222,44 @@ function webPage(v){
    hrow(["looking for beats","working on my EP"].reduce((a,t)=>a.concat([
     fbtn("Threads: "+t,"Searches Threads",()=>openUrl("https://www.threads.com/search?q="+qq(t))),
     fbtn("Instagram: "+t,"Searches Instagram",()=>openUrl("https://www.instagram.com/explore/search/keyword/?q="+qq(t)))]),[]))]))}
+/* Jeremy Miner's NEPQ: used for first messages and for every follow-up idea */
+const NEPQ="Write with Jeremy Miner’s NEPQ method (neuro-emotional persuasion questioning). Never pitch or sell in a message, and do not mention beat prices, packages, links or deals unless the artist brought them up. You are a curious problem finder, not a product pusher. Every message is short, sounds like a real person texting, has a calm and curious tone, and ends with ONE easy question, never two. Match the message to the stage. Stage 1, Connecting, no reply yet: a low-pressure opener that mentions something specific about their music only if it is known, with a disarming line like saying you are not sure it is relevant or that it is fine if not, then one easy situation question about what they are working on. Stage 2, Situation: ask about their current setup, such as where their beats come from, who produces for them, or what they are putting out. Stage 3, Problem awareness: ask what has been hard or not working, how long that has been going on, and what they think is behind it. Stage 4, Solution awareness: ask what would change for them if it were sorted, and what their ideal beat or process would look like. Stage 5, Consequence: gently ask what happens to the release or their music if nothing changes. Stage 6, Qualifying and commitment: ask whether they would be open to hearing a couple of ideas, and let them pick the next step themselves. If they have not replied, write a no-pressure follow-up that gives them an easy way out and asks if the timing is wrong, instead of chasing. No heavy flattery, no hype, no urgency, no guilt, and never invent facts you were not given.";
+const firstName=n=>String(n||"").trim().split(/\s+/)[0]||"there";
+function firstTpl(r){
+  const n=firstName(r.name),g=String(r.tag||"").split("/")[0].trim().toLowerCase();
+  const T=[
+   "Hey "+n+", came across your music"+(g?" and the "+g+" sound":"")+" and it stood out. Not sure if this is even relevant right now, but are you working on anything new at the moment?",
+   "Hey "+n+", I produce and your music caught my ear. Totally fine if the timing is off, I’m just curious what you’re putting out next?",
+   "Hey "+n+", no pressure at all. I just heard your "+(g||"latest")+" music and wanted to ask, what are you working on right now?",
+   "Hey "+n+", quick one, and ignore it if it’s not a fit. When you start a new song, how do you usually find the beat for it?",
+   "Hey "+n+", I’m not sure if you’re open to this, but I’d love to hear what you’re working on at the moment. Anything coming up?"];
+  return T[Math.floor(Math.random()*T.length)]}
+function firstPrompt(r,prev){
+  const rec={name:r.name,genre:r.tag,country:(CTRY.find(c=>c[0]===r.cc)||[])[1]||r.cc||"",foundOn:r.src,followers:r.f!=null?folFmt(r.f):"",sound:r.vibe,about:r.why};
+  Object.keys(rec).forEach(k=>{if(!rec[k])delete rec[k]});
+  return "You help a beat producer write the FIRST Instagram DM to an artist they just found and have not messaged yet. "+NEPQ+"\n\nWhat is known about the artist (use only this, and leave out anything missing): "+JSON.stringify(rec)+(prev.length?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify(prev):"")+"\n\nWrite the stage 1 Connecting message now: 1 to 3 short sentences, first name only, no emojis, no pitch, no mention of selling beats. You may say in a few words that you produce. End with one easy question. Reply with ONLY JSON: {\"say\":string}."}
+/* a first message for one artist found on the Find pages; get() returns what is known about them */
+function firstMsg(key,get){
+  const M=FD.msgs,cur=()=>M[key]||(M[key]={cur:"",old:[]});
+  const w=el("div",{style:"display:grid;gap:8px;margin-top:10px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),cp=el("button",{class:"sm",text:"Copy"}),nb=el("button",{class:"sm"}),dm=el("button",{class:"sm",text:"Open DM"});
+  const show=()=>{const c=M[key]&&M[key].cur,h=get().ig;txt.textContent=c?"“"+c+"”":"";txt.style.display=c?"":"none";cp.style.display=c?"":"none";dm.style.display=c&&h?"":"none";nb.textContent=c?"New idea":"Suggest a first message"};
+  const put=(v,note)=>{const m=cur();if(m.cur&&m.cur!==v)m.old=[m.cur].concat(m.old).slice(0,5);m.cur=v;M["a:"+norm(get().name||"")]=m;msg.textContent=note||"";show()};
+  cp.addEventListener("click",()=>{const m=M[key];if(m&&m.cur)copyText(m.cur,cp)});
+  dm.addEventListener("click",()=>{const h=get().ig;if(h)openUrl("https://ig.me/m/"+h)});
+  nb.addEventListener("click",()=>{
+   const r=get(),m=cur(),tpl="Template message. Add an AI key in Settings for one written around what is known about them.";
+   if(!hasAI("txt")){put(firstTpl(r),tpl);return}
+   nb.disabled=true;msg.textContent="Thinking…";
+   gem([{text:firstPrompt(r,[m.cur].concat(m.old).filter(Boolean))}],true,{red:aiPriv()}).then(x=>{const j=JSON.parse(x.replace(/```json|```/g,"").trim());if(!j.say)throw new Error("empty");put(String(j.say))})
+    .catch(e=>{put(firstTpl(r),"The AI didn’t answer, so this is a template. "+(e&&e.all?e.all.join(" · "):""))})
+    .then(()=>{nb.disabled=false})});
+  show();w.appendChild(txt);w.appendChild(el("div",{class:"row"},[nb,cp,dm]));w.appendChild(msg);return w}
+/* countries where artists buy beats most, in the order you tick them */
+function prioBox(){
+  return el("div",{class:"box det"},[el("div",{class:"h",text:"Countries where artists buy beats most"}),
+   tip("Tick the countries from Kobe’s sample source, best first. They move to the top of the country list, and when the country is Any, Find artists starts with your top three.","tl"),
+   el("div",{class:"row"},CTRY.filter(c=>c[0]).map(c=>{const i=FD.prio.indexOf(c[0]),on=i>=0;return el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:(on?(i+1)+". ":"")+c[1],on:{click:()=>{on?FD.prio.splice(i,1):FD.prio.push(c[0]);lsSet("fprio",FD.prio);draw()}}})})),
+   FD.prio.length?hrow([hb("Back to the normal order",el("button",{class:"sm",text:"Clear priority",on:{click:()=>{FD.prio=[];lsSet("fprio",[]);draw()}}}))]):null])}
 function findHub(v){
   document.title="Find artists · Artist Tracker";
   v.appendChild(backRow("Find artists"));
