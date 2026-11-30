@@ -38,6 +38,7 @@ button.on{box-shadow:var(--inset-s);color:var(--ac);font-weight:600}
 .b{font-size:12px;padding:2px 10px;border-radius:99px;box-shadow:var(--inset-s);margin-left:6px;font-weight:600;display:inline-block}
 a.b{color:var(--ac);text-decoration:none;box-shadow:var(--raise-xs)}.hot{color:var(--hot)}.warm{color:var(--warm)}.cool{color:var(--cool)}.ok{color:var(--ok)}
 .det{margin-top:10px;display:grid;gap:10px;animation:pop .25s ease}.g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@keyframes reminderGlow{0%,100%{box-shadow:var(--raise);border-color:var(--ac2)}50%{box-shadow:0 0 0 4px var(--ac2),var(--raise);border-color:var(--ac)}}.home-reminder{animation:reminderGlow 3.2s ease-in-out infinite;will-change:box-shadow}.home-reminder:active{animation:none}
 .tabs{display:flex;gap:10px;margin:14px 0 18px;flex-wrap:wrap}.empty{color:var(--mu);text-align:center;padding:24px 0}
 .tw{overflow:auto;border-radius:var(--r2,22px);background:var(--sf,var(--bg));box-shadow:var(--raise)}
 table{border-collapse:collapse;font-size:13px;width:100%}th,td{border-bottom:1px solid var(--ln);padding:8px 10px;white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis;text-align:left}
@@ -488,7 +489,7 @@ function incompleteNewArtists(){return S.a.map(a=>({artist:a,missing:newArtistMi
 function newArtistReminder(){
  if(cfg.newArtistAlerts!=="1")return null;
  const items=incompleteNewArtists();if(!items.length)return null;
- return el("button",{class:"box det",style:"width:100%;text-align:left;border:1px solid var(--ac);gap:8px;display:grid;cursor:pointer",on:{click:()=>openPage("new-reminders")}},[
+ return el("button",{class:"box det home-reminder",style:"width:100%;text-align:left;border:1px solid var(--ac);gap:8px;display:grid;cursor:pointer",on:{click:()=>openPage("new-reminders")}},[
   el("div",{class:"row",style:"justify-content:space-between;width:100%"},[
    el("div",{class:"row",style:"gap:9px"},[ic("bell"),el("div",{class:"h",text:"New artist reminder"})]),
    el("span",{class:"b warm",text:String(items.length)})
@@ -516,21 +517,53 @@ function newArtistCheck(){
  cfg.newArtistAlertDay=day;try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}
  notify("New artist reminder",items.length+" artist"+(items.length===1?"":"s")+" need details. Tap to review.","new-artists-"+day,"new-reminders");
 }
-function pinchResize(elm,key,origin){
+/* Home layout: gestures are enabled only while the layout is unlocked in Settings. */
+let HOME_LAYOUT={locked:true,items:{}};
+try{const saved=JSON.parse(localStorage.getItem("homeLayout")||"{}");HOME_LAYOUT={locked:saved.locked!==false,items:saved.items||{}}}catch(e){}
+function homeLayoutSave(){try{localStorage.setItem("homeLayout",JSON.stringify(HOME_LAYOUT))}catch(e){}}
+function homeItem(key){return HOME_LAYOUT.items[key]||(HOME_LAYOUT.items[key]={x:0,y:0,s:1})}
+function homeLayoutBox(v){
+ const unlocked=!HOME_LAYOUT.locked;
+ const row=(title,desc,button)=>el("div",{class:"row",style:"justify-content:space-between;gap:12px"},[el("div",{style:"flex:1;min-width:180px"},[el("div",{class:"h",text:title}),el("div",{class:"mu",text:desc})]),button]);
+ const controls=el("div",{class:"box det"},[
+  el("div",{class:"h",text:"Home screen layout"}),
+  tip("Unlock to move the greeting, round DM button, reminder and the whole tile group. Pinch the greeting or round button to resize them; pinch the tile group to resize every home tile together. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
+  row("Layout adjustments",unlocked?"Adjustments are unlocked. Drag items with one finger and pinch to resize.":"Layout is locked. Home items won’t move or resize.",el("button",{class:"sm"+(unlocked?" on":""),text:unlocked?"Lock layout":"Unlock layout",on:{click:()=>{HOME_LAYOUT.locked=unlocked;homeLayoutSave();draw()}}})),
+  row("Reset home layout","Return all home items to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
+  el("div",{class:"mu",text:"The lock is controlled here in Settings and stays invisible on the Home screen."})
+ ]);
+ v.appendChild(controls);
+}
+function attachHomeGesture(elm,key,canScale){
  if(!elm)return;
- let scale=1;try{scale=Math.min(1.55,Math.max(.7,parseFloat(localStorage.getItem(key))||1))}catch(e){}
- const apply=()=>{elm.style.transform="scale("+scale+")";elm.style.transformOrigin=origin;elm.style.willChange="transform"};apply();
- let start=0,base=scale;
- const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- elm.addEventListener("touchstart",e=>{if(e.touches.length===2){start=dist(e.touches);base=scale}},{passive:true});
- elm.addEventListener("touchmove",e=>{if(e.touches.length!==2||!start)return;e.preventDefault();scale=Math.min(1.55,Math.max(.7,base*dist(e.touches)/start));apply()},{passive:false});
- const end=()=>{if(start){start=0;try{localStorage.setItem(key,String(scale))}catch(e){}}};
- elm.addEventListener("touchend",end,{passive:true});elm.addEventListener("touchcancel",end,{passive:true});
+ const item=homeItem(key);let pts=new Map(),origin=null,pinch=null,moved=false;
+ const apply=()=>{elm.style.transform=`translate(${item.x||0}px,${item.y||0}px) scale(${item.s||1})`;elm.style.transformOrigin=key==="greeting"?"left center":"center center";elm.style.willChange="transform"};apply();
+ elm.style.touchAction=HOME_LAYOUT.locked?"pan-y":"none";
+ elm.addEventListener("pointerdown",e=>{
+  if(HOME_LAYOUT.locked||e.button!==0)return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  try{elm.setPointerCapture(e.pointerId)}catch(_){}
+  if(pts.size===1)origin={x:e.clientX,y:e.clientY,ox:item.x||0,oy:item.y||0};
+  if(pts.size===2&&canScale){const a=[...pts.values()];pinch={dist:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y),s:item.s||1};origin=null}
+ },{passive:true});
+ elm.addEventListener("pointermove",e=>{
+  if(!pts.has(e.pointerId)||HOME_LAYOUT.locked)return;
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1&&origin){const dx=e.clientX-origin.x,dy=e.clientY-origin.y;if(Math.abs(dx)+Math.abs(dy)>4)moved=true;item.x=origin.ox+dx;item.y=origin.oy+dy;apply()}
+  else if(pts.size===2&&canScale&&pinch){const a=[...pts.values()],d=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);if(Math.abs(d-pinch.dist)>2)moved=true;item.s=Math.min(1.65,Math.max(.65,pinch.s*d/Math.max(1,pinch.dist)));apply()}
+  if(moved&&e.cancelable)e.preventDefault();
+ },{passive:false});
+ const finish=e=>{pts.delete(e.pointerId);if(!pts.size){if(moved){homeLayoutSave();elm.dataset.layoutMoved="1";setTimeout(()=>{delete elm.dataset.layoutMoved},350)}origin=null;pinch=null;moved=false}else if(pts.size===1){const a=[...pts.values()][0];origin={x:a.x,y:a.y,ox:item.x||0,oy:item.y||0};pinch=null}};
+ elm.addEventListener("pointerup",finish);elm.addEventListener("pointercancel",finish);
+ elm.addEventListener("click",e=>{if(elm.dataset.layoutMoved==="1"){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation()}},true);
 }
 function enableHomePinch(){
- const hero=document.querySelector("#dash .hero");if(!hero)return;
- pinchResize(hero.querySelector(".hl"),"homeGreetingScale","left center");
- pinchResize(hero.querySelector(".big"),"homeRoundButtonScale","center center");
+ const dash=document.querySelector("#dash");if(!dash)return;
+ const hero=dash.querySelector(".hero"),reminder=dash.querySelector(".home-reminder"),stats=dash.querySelector(".stats");
+ attachHomeGesture(hero&&hero.querySelector(".hl"),"greeting",true);
+ attachHomeGesture(hero&&hero.querySelector(".big"),"round",true);
+ attachHomeGesture(reminder,"reminder",false);
+ attachHomeGesture(stats,"tiles",true);
 }
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
@@ -959,8 +992,9 @@ function secretBox(i,l){
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});if(type==="password")return secretBox(i,l);return el("label",{class:"mu",text:l},[i])};
  const T=S.setTab||"sync";
- v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"],["access","Access"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
+ v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"],["home","Home"],["access","Access"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
  if(T==="access"){v.appendChild(accessBox());return}
+ if(T==="home"){homeLayoutBox(v);return}
  if(T==="ai"){
   const g=el("textarea",{rows:4,placeholder:"Default guidance for message ideas… e.g. Keep messages relaxed and personal, avoid hard selling, ask one thoughtful question.","aria-label":"Default AI message guidance"});g.value=cfg.ideaGuide||"";
   g.addEventListener("input",()=>{cfg.ideaGuide=g.value;try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});
