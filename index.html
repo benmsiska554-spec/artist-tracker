@@ -243,8 +243,13 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
 
 .rt th,.rt td{border-right:1px solid var(--ln)}.rt td:first-child{position:relative}.rt a.idl{padding:6px 0 14px}
 .rzr{position:absolute;left:0;right:0;bottom:0;height:14px;cursor:row-resize;touch-action:none;user-select:none;-webkit-user-select:none;z-index:2}
-.rzr::after{content:"";position:absolute;left:25%;right:25%;bottom:3px;height:4px;border-radius:2px;background:var(--mu);opacity:.55;transition:background .15s,opacity .15s}
+.rzr::after{content:"";position:absolute;left:50%;margin-left:-11px;width:22px;bottom:3px;height:4px;border-radius:2px;background:var(--mu);opacity:.55;transition:background .15s,opacity .15s}
 .rzr:hover::after,.rzr.dg::after,.rzr:focus-visible::after{background:var(--ac);opacity:1}
+
+.sbw{position:relative;margin-top:16px;margin-left:calc(-1 * var(--gl));margin-right:calc(-1 * var(--gr))}.sbw .tw.full{margin:0}
+.sbar{position:absolute;left:12px;right:12px;bottom:6px;height:12px;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:5}.sbar.on{opacity:1;pointer-events:auto}
+.sbt{position:absolute;left:0;top:3px;height:6px;border-radius:6px;background:var(--mu);opacity:.65;cursor:grab;touch-action:none;transition:height .15s,top .15s,background .15s}
+.sbar:hover .sbt,.sbar.dg .sbt{top:1px;height:10px;background:var(--ac);opacity:.9}.sbar.dg .sbt{cursor:grabbing}
 </style></head><body><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
@@ -534,7 +539,22 @@ function sheetView(v){
  tw.addEventListener("pointerup",up);tw.addEventListener("pointercancel",up);
  tw.addEventListener("click",e=>{if(moved){e.preventDefault();e.stopPropagation()}},true);
  let wt=0;tw.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=tw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,gx=(tw.scrollLeft+x-PAD)/Z,gy=(tw.scrollTop+y)/Z;setZ(Z*Math.exp(-e.deltaY*.01));tw.scrollLeft=gx*Z+PAD-x;tw.scrollTop=gy*Z-y;clearTimeout(wt);wt=setTimeout(saveZ,300)},{passive:false});
- v.appendChild(tw);requestAnimationFrame(sizeSheet)}
+ v.appendChild(el("div",{class:"sbw"},[tw,sbar(tw,zin)]));requestAnimationFrame(sizeSheet)}
+function sbar(tw,zin){
+ const th=el("div",{class:"sbt"}),bar=el("div",{class:"sbar","aria-hidden":"true"},[th]);
+ let hide=0,sx=0,sl=0,drag=false;
+ const upd=()=>{const cw=tw.clientWidth,sw=tw.scrollWidth,T=bar.clientWidth;if(sw<=cw+1||!T){bar.style.display="none";return}bar.style.display="";const w=Math.max(44,T*cw/sw);th.style.width=w+"px";th.style.transform="translateX("+((T-w)*tw.scrollLeft/(sw-cw))+"px)"};
+ const show=()=>{bar.classList.add("on");clearTimeout(hide);hide=setTimeout(()=>{if(!drag&&!bar.matches(":hover"))bar.classList.remove("on")},1300)};
+ tw.addEventListener("scroll",()=>{upd();show()},{passive:true});
+ ["pointermove","pointerdown","wheel"].forEach(t=>tw.addEventListener(t,show,{passive:true}));
+ bar.addEventListener("pointerenter",show);bar.addEventListener("pointerleave",show);
+ th.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();drag=true;sx=e.clientX;sl=tw.scrollLeft;th.setPointerCapture(e.pointerId);bar.classList.add("on","dg")});
+ th.addEventListener("pointermove",e=>{if(!drag)return;const T=bar.clientWidth,w=th.offsetWidth;tw.scrollLeft=sl+(e.clientX-sx)*(tw.scrollWidth-tw.clientWidth)/Math.max(1,T-w)});
+ const end=()=>{drag=false;bar.classList.remove("dg");show()};th.addEventListener("pointerup",end);th.addEventListener("pointercancel",end);
+ bar.addEventListener("pointerdown",e=>{if(e.target!==bar)return;const r=bar.getBoundingClientRect();tw.scrollLeft=((e.clientX-r.left)/r.width)*(tw.scrollWidth-tw.clientWidth);show()});
+ if(window.ResizeObserver){const ro=new ResizeObserver(upd);ro.observe(tw);ro.observe(zin)}
+ requestAnimationFrame(upd);setTimeout(upd,300);
+ return bar}
 function sizeSheet(){const t=document.querySelector(".tw.full");if(!t)return;let pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;const bar=document.getElementById("tabs"),cs=getComputedStyle(bar);if(window.innerWidth<900&&cs.position==="fixed"&&cs.display!=="none"&&!document.documentElement.classList.contains("navoff"))pad=window.innerHeight-bar.offsetTop+6;t.style.height=Math.max(240,Math.floor(window.innerHeight-t.getBoundingClientRect().top-window.scrollY-pad))+"px"}
 window.addEventListener("resize",sizeSheet);
 function sheetPage(v){
