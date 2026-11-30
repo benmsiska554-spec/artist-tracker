@@ -230,7 +230,17 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
 .cm.me{justify-self:end;background:linear-gradient(145deg,var(--g2),var(--g1));color:#fff;border-bottom-right-radius:6px}
 .cm.ai{justify-self:start;background:rgba(128,128,128,.14);border-bottom-left-radius:6px}
 .atabs{scrollbar-width:none;-ms-overflow-style:none;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;margin-bottom:6px;-webkit-overflow-scrolling:touch}.atabs::-webkit-scrollbar,.tw::-webkit-scrollbar{display:none}.tw{scrollbar-width:none;-ms-overflow-style:none}.atabs button{flex:0 0 auto}
-</style></head><body><main>
+
+:focus-visible{outline:3px solid var(--ac);outline-offset:3px;border-radius:8px}[tabindex="-1"]:focus{outline:none}
+.skip{position:absolute;left:-999px;top:8px;background:var(--bg);color:var(--tx);padding:10px 16px;border-radius:12px;box-shadow:var(--raise-s);z-index:999;text-decoration:none;font-weight:600}.skip:focus{left:8px}
+@media(pointer:coarse){button,select,input:not([type=checkbox]):not([type=radio]){min-height:44px}}
+[data-bb] button,[data-bb] select,[data-bb] input:not([type=checkbox]):not([type=radio]){min-height:48px}[data-bb] .b{padding:6px 12px}
+[data-rm] *,[data-rm] *::before,[data-rm] *::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+[data-rt] body{line-height:1.7;letter-spacing:.02em;word-spacing:.08em}
+[data-hc]{--mu:var(--tx);--ln:var(--tx)}
+[data-hc] button,[data-hc] input,[data-hc] select,[data-hc] textarea,[data-hc] .box,[data-hc] .card,[data-hc] .b{border:2px solid var(--tx)!important;box-shadow:none!important}
+@media(prefers-contrast:more){:root{--mu:var(--tx);--ln:var(--tx)}button,input,select,textarea,.box,.card,.b{border:2px solid var(--tx)!important;box-shadow:none!important}}
+</style></head><body><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
 <div class="box" id="vb">
@@ -238,7 +248,7 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
  <div id="vout" style="margin-top:10px"></div>
  <div id="ql" style="display:none;margin-top:10px" class="det">
   <input id="qn" list="dl" placeholder="Artist handle (new names are added)"><datalist id="dl"></datalist>
-  <div class="row"><label><input type="checkbox" id="qd" checked> DM’d today</label><input type="date" id="qx"><button class="sm" data-d="3">+3d</button><button class="sm" data-d="7">+1w</button><button class="sm" data-d="14">+2w</button><button class="sm" data-d="30">+1m</button></div>
+  <div class="row"><label><input type="checkbox" id="qd" checked> DM’d today</label><input type="date" id="qx" aria-label="Follow-up date"><button class="sm" data-d="3">+3d</button><button class="sm" data-d="7">+1w</button><button class="sm" data-d="14">+2w</button><button class="sm" data-d="30">+1m</button></div>
   <textarea id="qt" rows="2" placeholder="Note (optional)"></textarea>
   <div class="row"><button id="qs" class="p">Save</button><span id="qm" class="mu"></span></div>
  </div>
@@ -306,7 +316,7 @@ function dash(D){
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
  D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}),el("div",{class:"sub",text:!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due."}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
  D.appendChild(el("div",{class:"stats"},[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""]].map(x=>el("button",{class:"tile",on:{click:go(x[3],x[4])}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]))))}
-function status(t){$("st").textContent=t}
+function status(t){$("st").textContent=t;if(/^Saved/.test(t))buzz([12,50,12]);else if(/^Offline/.test(t))buzz([40,60,40])}
 function call(body){
  if(!cfg.url)return Promise.reject(new Error("no url"));
  const p=body?fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(Object.assign({token:cfg.token},body))}):fetch(cfg.url+"?token="+encodeURIComponent(cfg.token||""));
@@ -389,7 +399,7 @@ function page(a,v){
  const wmsg=el("input",{value:wd,placeholder:"Draft message for Send DM (optional, saved on this device)","aria-label":"WhatsApp draft message",style:"flex:1"});wmsg.addEventListener("input",()=>{try{localStorage.setItem("wamsg",wmsg.value)}catch(e){}});
  const wi=el("input",{value:a.wa?"+"+a.wa:"",type:"tel",placeholder:"Phone with country code, e.g. +44 7700 900123","aria-label":"WhatsApp number",style:"flex:1;width:100%"});
  const wm=el("div",{class:"mu"});
- const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";return}setWa(a,n)};
+ const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";buzz([40,60,40]);return}setWa(a,n)};
  wi.addEventListener("keydown",e=>{if(e.key==="Enter")waFix()});
  const waEdit=!waOk||E.wa;
  if(a.nowa&&!waOk){sec("WhatsApp",[el("div",{class:"row"},[el("span",{class:"mu",text:"Marked as no WhatsApp."}),el("button",{class:"sm",text:"Add WhatsApp",on:{click:()=>{a.nowa=false;a.log.push({d:today(),t:"WhatsApp section reopened"});touch(a);draw()}}})])])}else sec("WhatsApp",[
@@ -462,9 +472,9 @@ function card(a){
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
- v.appendChild(el("div",{},[tip("Pinch to zoom. Drag the bar at the right edge of a heading to resize a column (double-tap the bar to reset it). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
+ v.appendChild(el("div",{},[tip("Pinch anywhere to zoom and drag to move around. Drag the bar at the right edge of a heading to resize a column (double-tap the bar to reset it). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
  let W={},wrap=false;try{W=JSON.parse(localStorage.getItem("colw")||"{}")||{};wrap=localStorage.getItem("wrap")==="1"}catch(e){}
- const ZMIN=.2,ZMAX=2;let Z=1;try{Z=Math.min(ZMAX,Math.max(ZMIN,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
+ const ZMIN=.2,ZMAX=2,PAD=16;let Z=1;try{Z=Math.min(ZMAX,Math.max(ZMIN,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
  const DW={id:130,h:150,n:220,nt:220,log:110,snd:160},dw=k=>Math.max(50,Math.round(W[k]||DW[k]||140)),saveW=()=>{try{localStorage.setItem("colw",JSON.stringify(W))}catch(e){}};
  const setZ=z=>{Z=Math.min(ZMAX,Math.max(ZMIN,z));tbl.style.zoom=Z},saveZ=()=>{try{localStorage.setItem("tz",String(Z))}catch(e){}};
  v.appendChild(el("div",{class:"row zrow"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}})]));
@@ -482,17 +492,30 @@ function sheetView(v){
   return el("th",{text:c[1]+(S.sort&&S.sort.k===c[0]?(S.sort.d>0?" ▲":" ▼"):""),on:{click:()=>{S.sort={k:c[0],d:S.sort&&S.sort.k===c[0]?-S.sort.d:1};draw()}}},[h])}));
  const tb=el("tbody");
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
-  const td=c[0]==="id"?el("td",{},[el("a",{class:"idl",href:"#a-"+encodeURIComponent(a.id),title:"Open "+a.h,text:val,on:{click:e=>{e.preventDefault();go(a.id)}}})]):el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(c[0]==="wa"){const n=waOf(t);if(t&&!n){td.textContent=a.wa||"";return}if(n===a.wa)return;a.wa=n;if(n)wam[a.id]=n;else delete wam[a.id];saveWam();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
+  const td=c[0]==="id"?el("td",{},[el("a",{class:"idl",href:"#a-"+encodeURIComponent(a.id),title:"Open "+a.h,text:val,on:{click:e=>{e.preventDefault();go(a.id)}}})]):el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.addEventListener("click",()=>{if(td.isContentEditable)return;td.setAttribute("contenteditable","true");td.focus();const rg=document.createRange();rg.selectNodeContents(td);rg.collapse(false);const sn=getSelection();sn.removeAllRanges();sn.addRange(rg)});td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(c[0]==="wa"){const n=waOf(t);if(t&&!n){td.textContent=a.wa||"";return}if(n===a.wa)return;a.wa=n;if(n)wam[a.id]=n;else delete wam[a.id];saveWam();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)});td.addEventListener("blur",()=>td.removeAttribute("contenteditable"))}tr.appendChild(td)});tb.appendChild(tr)});
  tbl.appendChild(el("colgroup",{},cols));tbl.appendChild(el("thead",{},[th]));tbl.appendChild(tb);fit();
- const zin=el("div",{style:"width:max-content;transform-origin:0 0;will-change:transform"},[tbl]);
- const tw=el("div",{class:"tw full",style:"touch-action:pan-x pan-y"},[zin]);tbl.style.zoom=Z;
- /* pinch: the table follows your fingers with a plain transform (smooth), then settles into the real zoom when you let go */
- let d0=0,z0=1,fx=0,fy=0,mx=0,my=0,sc=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- tw.addEventListener("touchstart",e=>{if(e.touches.length===2){const r=tw.getBoundingClientRect();mx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left;my=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;d0=dist(e.touches);z0=Z;sc=1;fx=(tw.scrollLeft+mx)/Z;fy=(tw.scrollTop+my)/Z;zin.style.transformOrigin=(tw.scrollLeft+mx)+"px "+(tw.scrollTop+my)+"px"}},{passive:true});
- tw.addEventListener("touchmove",e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();sc=Math.min(ZMAX/z0,Math.max(ZMIN/z0,dist(e.touches)/d0));zin.style.transform="scale("+sc+")"},{passive:false});
- const endPinch=()=>{if(!d0)return;d0=0;zin.style.transform="";setZ(z0*sc);tw.scrollLeft=fx*Z-mx;tw.scrollTop=fy*Z-my;saveZ()};
- tw.addEventListener("touchend",e=>{if(e.touches.length<2)endPinch()});tw.addEventListener("touchcancel",endPinch);
- let wt=0;tw.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=tw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,gx=(tw.scrollLeft+x)/Z,gy=(tw.scrollTop+y)/Z;setZ(Z*Math.exp(-e.deltaY*.01));tw.scrollLeft=gx*Z-x;tw.scrollTop=gy*Z-y;clearTimeout(wt);wt=setTimeout(saveZ,300)},{passive:false});
+ const zin=el("div",{style:"width:max-content;padding:0 "+PAD+"px "+PAD+"px;transform-origin:0 0"},[tbl]);
+ const tw=el("div",{class:"tw full",style:"touch-action:none"},[zin]);tbl.style.zoom=Z;
+ /* touch: one finger drags the table, two fingers pinch (and move) it, a plain tap still reaches the cell. Mouse keeps normal scrolling. */
+ const pts=new Map();let pinch=null,moved=false,sx=0,sy=0,sl=0,st=0,vel=[],fl=0;
+ const mid=()=>{const [a,b]=[...pts.values()],r=tw.getBoundingClientRect();return {x:(a.x+b.x)/2-r.left,y:(a.y+b.y)/2-r.top,d:Math.hypot(a.x-b.x,a.y-b.y)||1}};
+ const startPinch=()=>{const m=mid();pinch={d0:m.d,z0:Z,m0x:m.x,m0y:m.y,cx:m.x,cy:m.y,sc:1,fx:(tw.scrollLeft+m.x-PAD)/Z,fy:(tw.scrollTop+m.y)/Z};moved=true;cancelAnimationFrame(fl);zin.style.willChange="transform";zin.style.transformOrigin=(tw.scrollLeft+m.x)+"px "+(tw.scrollTop+m.y)+"px"};
+ const endPinch=()=>{const p=pinch;pinch=null;zin.style.transform="";zin.style.willChange="";setZ(p.z0*p.sc);tw.scrollLeft=p.fx*Z+PAD-p.cx;tw.scrollTop=p.fy*Z-p.cy;saveZ()};
+ tw.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;cancelAnimationFrame(fl);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===1){sx=e.clientX;sy=e.clientY;sl=tw.scrollLeft;st=tw.scrollTop;moved=false;vel=[]}else if(pts.size===2&&!pinch)startPinch()});
+ tw.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
+  if(pinch&&pts.size>=2){const m=mid();pinch.sc=Math.min(ZMAX/pinch.z0,Math.max(ZMIN/pinch.z0,m.d/pinch.d0));pinch.cx=m.x;pinch.cy=m.y;zin.style.transform="translate("+(m.x-pinch.m0x)+"px,"+(m.y-pinch.m0y)+"px) scale("+pinch.sc+")";return}
+  if(pts.size===1){const dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.hypot(dx,dy)>8){moved=true;try{tw.setPointerCapture(e.pointerId)}catch(_){}}
+   if(moved){tw.scrollLeft=sl-dx;tw.scrollTop=st-dy;vel.push([e.timeStamp,e.clientX,e.clientY]);while(vel.length>1&&e.timeStamp-vel[0][0]>100)vel.shift()}}});
+ const up=e=>{if(!pts.has(e.pointerId))return;pts.delete(e.pointerId);
+  if(pinch&&pts.size<2){endPinch();const r=[...pts.values()][0];if(r){sx=r.x;sy=r.y;sl=tw.scrollLeft;st=tw.scrollTop;vel=[]}else setTimeout(()=>{moved=false},60);return}
+  if(pts.size===0){
+   if(moved&&e.type==="pointerup"&&vel.length>1&&e.timeStamp-vel[vel.length-1][0]<80){const a=vel[0],b=vel[vel.length-1],dt=b[0]-a[0]||1;let vx=(b[1]-a[1])/dt,vy=(b[2]-a[2])/dt;
+    if(Math.hypot(vx,vy)>.15){let last=performance.now();const step=t=>{const d=t-last;last=t;tw.scrollLeft-=vx*d;tw.scrollTop-=vy*d;const k=Math.pow(.95,d/16);vx*=k;vy*=k;if(Math.hypot(vx,vy)>.02)fl=requestAnimationFrame(step)};fl=requestAnimationFrame(step)}}
+   setTimeout(()=>{moved=false},60)}};
+ tw.addEventListener("pointerup",up);tw.addEventListener("pointercancel",up);
+ tw.addEventListener("click",e=>{if(moved){e.preventDefault();e.stopPropagation()}},true);
+ let wt=0;tw.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=tw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,gx=(tw.scrollLeft+x-PAD)/Z,gy=(tw.scrollTop+y)/Z;setZ(Z*Math.exp(-e.deltaY*.01));tw.scrollLeft=gx*Z+PAD-x;tw.scrollTop=gy*Z-y;clearTimeout(wt);wt=setTimeout(saveZ,300)},{passive:false});
  v.appendChild(tw);requestAnimationFrame(sizeSheet)}
 function sizeSheet(){const t=document.querySelector(".tw.full");if(!t)return;let pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;const bar=document.getElementById("tabs"),cs=getComputedStyle(bar);if(window.innerWidth<900&&cs.position==="fixed"&&cs.display!=="none"&&!document.documentElement.classList.contains("navoff"))pad=window.innerHeight-bar.offsetTop+6;t.style.height=Math.max(240,Math.floor(window.innerHeight-t.getBoundingClientRect().top-window.scrollY-pad))+"px"}
 window.addEventListener("resize",sizeSheet);
@@ -556,7 +579,8 @@ function tidyBox(){
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
  const T=S.setTab||"sync";
- v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
+ v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"],["access","Access"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
+ if(T==="access"){v.appendChild(accessBox());return}
  if(T==="ai"){v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return}
  if(T==="look"){v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
  v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored only in this browser. Enter them once on each device.","tl")]));v.appendChild(alertBox());v.appendChild(tidyBox())}
@@ -701,7 +725,7 @@ function aiBox(f){
   d=el("details",{style:"border-top:1px solid rgba(128,128,128,.25);padding-top:8px"},[el("summary",{class:"h",style:"cursor:pointer;padding:4px 0",text:p.n+" · "+st}),el("div",{style:"display:grid;gap:8px;margin-top:8px"},[tip(p.h,"tl"),f(p.k,p.n+" API key","","password"),f(p.m,"Model (optional)",p.dm)].concat(p.np?[]:[el("div",{class:"row"},[tg(y,y?"No-training confirmed ✓":"Confirm no-training",()=>{cfg[p.ok]=y?"":"1"})])]))]);
   if(S.aiOpen===id)d.open=true;d.addEventListener("toggle",()=>{if(d.open)S.aiOpen=id;else if(S.aiOpen===id)S.aiOpen=""});w.appendChild(d)});
  return w}
-function limit(e,o){const main=o.id==="vout";
+function limit(e,o){buzz([40,60,40]);const main=o.id==="vout";
  o.textContent=(!hasAI("txt")?noAI("txt")+" ":"AI request failed"+(e.status===429?" (free limit reached)":"")+". "+(e.all?e.all.join(" · ")+". ":""))+(main?"Use Quick log below.":"Type it and tap Save as note instead.");
  if(main)$("ql").style.display="grid"}
 const WAVE='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg>';
@@ -1370,6 +1394,40 @@ function shellDraw(){
  if(g==="chatgpt")dn.appendChild(el("button",{on:{click:()=>{shellOpen(false);$("nab").click()}}},[ic("compose"),el("span",{text:"New artist"})]));
  it.filter(x=>x[0]!=="wait").forEach(x=>dn.appendChild(el("button",{class:(!rid&&((V||"").indexOf("find-")===0?"find":(V||""))===x[0])?"cur":"",on:{click:()=>{shellOpen(false);if(!x[0]){S.sy=0;location.hash=""}else openPage(x[0])}}},[ic(x[2]),el("span",{text:x[1]}),x[3]==null?null:el("span",{class:"n",text:String(x[3])})])));
  $("drl").textContent=g==="chatgpt"?"Chats":"Recents";shellRec()}
+/* ---- comfort and access ---- */
+let AX={};try{AX=JSON.parse(localStorage.getItem("ax")||"{}")}catch(e){}
+function axSave(){try{localStorage.setItem("ax",JSON.stringify(AX))}catch(e){}}
+function axApply(){const r=document.documentElement;r.style.zoom=AX.z&&AX.z!==1?AX.z:"";[["hc","data-hc"],["rm","data-rm"],["rt","data-rt"],["bb","data-bb"]].forEach(x=>{if(AX[x[0]])r.setAttribute(x[1],"1");else r.removeAttribute(x[1])})}
+const canBuzz=typeof navigator.vibrate==="function";
+let lastAct=0;["click","keydown","input","touchstart"].forEach(t=>document.addEventListener(t,()=>{lastAct=Date.now()},true));
+function buzz(p){try{if(AX.hp!==false&&canBuzz&&Date.now()-lastAct<5000)navigator.vibrate(p)}catch(e){}}
+axApply();
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("button,a.b,.card,summary"))buzz(8)},true);
+function accessBox(){
+ const row=(t,d,b)=>el("div",{class:"row",style:"justify-content:space-between;gap:12px"},[el("div",{style:"flex:1;min-width:200px"},[el("div",{class:"h",text:t}),el("div",{class:"mu",text:d})]),b]);
+ const tg=(k,def)=>{const on=def?AX[k]!==false:!!AX[k];return el("button",{class:"sm"+(on?" on":""),text:on?"On":"Off","aria-pressed":on?"true":"false",on:{click:()=>{AX[k]=def?!on:!AX[k];axSave();axApply();draw()}}})};
+ const z=AX.z||1;
+ return el("div",{class:"box det"},[
+  el("div",{class:"h",text:"Comfort and access (this device)"}),
+  row("Text size","Makes everything bigger.",el("div",{class:"row"},[[1,"Normal"],[1.15,"Large"],[1.3,"Extra large"]].map(x=>el("button",{class:"sm"+(z===x[0]?" on":""),text:x[1],"aria-pressed":z===x[0]?"true":"false",on:{click:()=>{AX.z=x[0];axSave();axApply();draw()}}})))),
+  row("High contrast","Stronger text and clear outlines on everything.",tg("hc")),
+  row("Roomier text","More space between lines and words. Easier to read.",tg("rt")),
+  row("Bigger buttons","Larger tap and click areas.",tg("bb")),
+  row("Reduce motion","Turns off animations. Also follows your device setting.",tg("rm")),
+  row("Vibration feedback","A short buzz on taps, a double buzz when saved, a long double buzz on errors."+(canBuzz?"":" This device or browser can’t vibrate (iPhones and most computers can’t), so nothing will buzz here."),tg("hp",true)),
+  canBuzz?el("div",{class:"row"},[el("button",{class:"sm",text:"Test vibration",on:{click:()=>buzz([30,60,30])}})]):null,
+  el("div",{class:"mu",text:"Keyboard: press Tab to move, Enter to press, Esc to go back, and use “Skip to content” at the very top."})].filter(Boolean))}
+function axPass(){
+ document.querySelectorAll("button,a").forEach(b=>{const lab=b.getAttribute("aria-label"),has=b.textContent.trim();if(!lab&&!has&&b.title)b.setAttribute("aria-label",b.title);if(!b.title&&lab&&!has)b.title=lab});
+ document.querySelectorAll("input,textarea,select").forEach(i=>{if(["checkbox","radio","hidden"].includes(i.type)||i.getAttribute("aria-label")||(i.labels&&i.labels.length))return;const t=i.placeholder||i.name;if(t)i.setAttribute("aria-label",t)});
+ document.querySelectorAll("img:not([alt])").forEach(i=>i.setAttribute("alt",""));
+ document.querySelectorAll("button.on").forEach(b=>{b.setAttribute("aria-pressed","true");[...b.parentElement.children].forEach(x=>{if(x!==b&&x.tagName==="BUTTON"&&!x.classList.contains("on")&&!x.hasAttribute("aria-pressed"))x.setAttribute("aria-pressed","false")})})}
+let axT=0;new MutationObserver(()=>{cancelAnimationFrame(axT);axT=requestAnimationFrame(axPass)}).observe(document.body,{childList:true,subtree:true});
+$("st").setAttribute("role","status");$("st").setAttribute("aria-live","polite");$("msg").setAttribute("role","status");$("vout").setAttribute("aria-live","polite");$("tabs").setAttribute("role","navigation");$("tabs").setAttribute("aria-label","Sections");
+{const sk=document.querySelector(".skip");if(sk)sk.addEventListener("click",e=>{e.preventDefault();const v=$("view");v.setAttribute("tabindex","-1");v.focus()})}
+window.addEventListener("hashchange",()=>{setTimeout(()=>{const t=document.querySelector("#view .name,#view h1,#view h2")||$("view");if(!t.hasAttribute("tabindex"))t.setAttribute("tabindex","-1");t.focus({preventScroll:true})},80)});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(route()||pageOf())&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))history.back()});
+axPass();
 /* boot */
 shell();
 $("go").prepend(ic("send"));$("qlb").prepend(ic("pen"));$("nab").prepend(ic("plus"));
