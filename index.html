@@ -314,7 +314,7 @@ html[data-gui]:not([data-gui="home"]) #tabs .n,html[data-gui="home"] #tabs .n{to
   <input id="qn" list="dl" placeholder="Artist handle (new names are added)"><datalist id="dl"></datalist>
   <div class="row"><label><input type="checkbox" id="qd" checked> DM’d today</label><input type="date" id="qx" aria-label="Follow-up date"><button class="sm" data-d="3">+3d</button><button class="sm" data-d="7">+1w</button><button class="sm" data-d="14">+2w</button><button class="sm" data-d="30">+1m</button></div>
   <textarea id="qt" rows="2" placeholder="Note (optional)"></textarea>
-  <div class="row"><button id="qs" class="p">Save</button><span id="qm" class="mu"></span></div>
+  <div class="row"><button id="qtmic" class="sm" type="button" aria-label="Voice input" title="Voice input"></button><button id="qs" class="p">Save</button><span id="qm" class="mu"></span></div>
  </div>
 </div>
 <div class="tabs" id="tabs"></div>
@@ -457,10 +457,11 @@ function composeBlock(a){
  const cpIcon=()=>{cpb.innerHTML=sic("copy")};cpIcon();let cpt=0;
  cpb.addEventListener("click",chk(()=>{const t=ta.value;clearTimeout(cpt);
   clip(t,()=>{logOnce();cpb.innerHTML=sic("check");m.textContent="Copied. Tap Send DM, then paste it into the chat.";buzz([12,50,12]);cpt=setTimeout(()=>{cpIcon();m.textContent=""},2000)},()=>{m.textContent="Couldn’t copy automatically. Select the text and copy it."})}));
- const bt=[el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+igOf(a),"_blank","noopener");logOnce();S.afterDm=a.id;draw()}}}),cpb];
+ const mic=el("button",{class:"sm",type:"button"});mic.innerHTML=WAVE;voice(mic,ta,m,()=>{ta.dispatchEvent(new Event("input"))},WAVE,STOPI);
+ const bt=[mic,el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+igOf(a),"_blank","noopener");logOnce();S.afterDm=a.id;draw()}}}),cpb];
  if(a.wa)bt.push(el("button",{class:"p sm",text:"Open WhatsApp with message",on:{click:chk(()=>sendWa(a,ta.value))}}));
  bt.push(el("button",{class:"sm",text:"Clear",on:{click:()=>{ta.value="";lsSet("draft:"+a.id,"");m.textContent=""}}}));
- return el("div",{style:"display:grid;gap:8px"},[tip("Type or paste your message, then tap the copy icon and Send DM. Instagram can’t be filled in from a link, so paste the copied message into the chat and press send. WhatsApp opens with the message already filled in. Either way the message is saved in History. The app can’t send it for you or see whether you pressed send.","tl"),ta,el("div",{class:"row"},bt),m])}
+ return el("div",{style:"display:grid;gap:8px"},[tip("Type, speak, or paste your message, then tap the copy icon and Send DM. Instagram can’t be filled in from a link, so paste the copied message into the chat and press send. WhatsApp opens with the message already filled in. Either way the message is saved in History. The app can’t send it for you or see whether you pressed send.","tl"),ta,el("div",{class:"row"},bt),m])}
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
  const pg=el("div",{class:"pg"});v.appendChild(pg);
@@ -540,7 +541,10 @@ function page(a,v){
  const tb=el("input",{value:a.tabs.join("+"),placeholder:"e.g. Main+Buying"});tb.addEventListener("input",()=>{a.tabs=tb.value.split("+").map(x=>x.trim()).filter(Boolean);touch(a)});
 const lb=(k,l)=>{const on=a.tabs.includes(k);return el("button",{class:"sm"+(on?" on":""),text:l,on:{click:()=>{if(on){a.tabs=a.tabs.filter(x=>x!==k);a.log.push({d:today(),t:"Removed from "+l})}else{setList(a,k);a.log.push({d:today(),t:"Added to "+l+(k==="Buying"?" (removed from Moving forward)":"")})}touch(a);draw()}}})};
  grp="plan";sec("Lists",[el("div",{class:"row"},[lb("Buying","Buying"),lb("Moving","Moving forward"),el("button",{class:"sm",text:"Sent beat previews",on:{click:()=>{a.n=(a.n?a.n+" | ":"")+pretty(today())+": sent beat previews";a.log.push({d:today(),t:"Sent beat previews"});S.fmsg=a.tabs.includes("Buying")?"✓ Logged. They’re on Buying, so they stay there.":"✓ Logged and added to Moving forward.";setList(a,"Moving");touch(a);draw()}}})]),tip("An artist is never on Buying and Moving forward at once. Buying wins. “Sent beat previews” adds them to Moving forward unless they’re buying.","tl"),lab("Lists (advanced, join with +)",tb)]);
- grp="notes";sec("Notes",[fld(a,"n","Notes",1)]);
+ grp="notes";
+ const nFld=fld(a,"n","Notes",1),nVo=el("div",{class:"mu",role:"status"}),nMic=el("button",{class:"sm",type:"button"});
+ nMic.innerHTML=WAVE;voice(nMic,nFld,nVo,()=>{nFld.dispatchEvent(new Event("input"))},WAVE,STOPI);
+ sec("Notes",[nFld,el("div",{class:"row"},[nMic]),nVo]);
  sec("History",[a.log.length?el("div",{class:"hist"},a.log.slice().reverse().map(l=>el("div",{class:"mu",text:pretty(l.d)+" · "+l.t}))):el("div",{class:"mu",text:"Nothing logged yet."})]);tabsFor(pg,hotDm,FM)}
 const AVC=(()=>{try{return JSON.parse(localStorage.getItem("avc")||"{}")}catch(e){return{}}})();
 let avT=0,avRun=0,avDirect=false;const avPend={},avQ=[];
@@ -672,6 +676,8 @@ function newPage(v){
  const dd=el("input",{type:"checkbox","aria-label":"DM’d today"});dd.checked=true;
  const nx=el("input",{type:"date","aria-label":"Next follow-up"});
  const nt=el("textarea",{rows:3,placeholder:"Notes (what you said, what they liked…)","aria-label":"Notes"});
+ const ntVo=el("div",{class:"mu",role:"status"}),ntMic=el("button",{class:"sm",type:"button"});
+ ntMic.innerHTML=WAVE;voice(ntMic,nt,ntVo,()=>{},WAVE,STOPI);
  const msg=el("div",{class:"mu"});
  const pg=el("div",{class:"pg"});v.appendChild(pg);
  const sec=(t,k)=>pg.appendChild(el("div",{class:"box det"},[el("h2",{text:t})].concat(k)));
@@ -691,7 +697,7 @@ function newPage(v){
  sec("Status",[el("div",{class:"g2"},[lab("Status",st),lab("Interest",il)]),lab("List",ls)]);
  sec("Project",[el("div",{class:"g2"},[lab("Project type",pt),lab("Stage",sg),lab("Sound / refs",snd),lab("Release",rel)]),lab("Fee",fee)]);
  sec("Contact",[el("label",{class:"row"},[dd,el("span",{text:"I DM’d them today"})]),lab("Next follow-up",nx),
-  el("div",{class:"row"},[[3,"+3d"],[7,"+1w"],[14,"+2w"],[30,"+1m"]].map(x=>el("button",{class:"sm",text:x[1],on:{click:()=>{nx.value=add(x[0])}}}))),lab("Notes",nt)]);
+  el("div",{class:"row"},[[3,"+3d"],[7,"+1w"],[14,"+2w"],[30,"+1m"]].map(x=>el("button",{class:"sm",text:x[1],on:{click:()=>{nx.value=add(x[0])}}}))),lab("Notes",nt),el("div",{class:"row"},[ntMic]),ntVo]);
  sec("",[el("div",{class:"row"},[el("button",{class:"p",text:"Add artist",on:{click:()=>{
   const h=nm.value.trim();if(!h){msg.textContent="Enter the artist’s name first.";nm.focus();return}
   const id=key(h);
@@ -1110,8 +1116,9 @@ function voice(btn,inp,o,run,idle,on){
  const stop=()=>{want=false;if(rec){try{rec.stop()}catch(e){}return}if(mr){try{if(mr.state!=="inactive")mr.stop()}catch(e){}}};
  const start=hold=>{
   want=true;
+  const fire=()=>{try{inp.dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}};
   if(SR){rec=new SR();rec.interimResults=true;if(hold)rec.continuous=true;rec.lang=navigator.language||"en-US";const base=inp.value;
-   rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=(base?base+" ":"")+t};
+   rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=(base?base+" ":"")+t;fire()};
    rec.onend=()=>{rec=null;want=false;setOn(false);unsay();if(inp.value.trim())run()};rec.onerror=()=>{};
    try{rec.start()}catch(e){rec=null;want=false;return}
    setOn(true);say(hold?"Listening… let go to send.":"Listening… tap again to stop.");return}
@@ -1122,7 +1129,7 @@ function voice(btn,inp,o,run,idle,on){
    mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;want=false;setOn(false);const b=new Blob(ch,{type:m});
     if(b.size<1200){say("That was too short. Press and hold, then speak.");return}
     const fr=new FileReader();
-    fr.onload=()=>{say("Transcribing…");gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=t.trim();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
+    fr.onload=()=>{say("Transcribing…");gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=t.trim();fire();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
    mr.start();setOn(true);say(hold?"Listening… let go to send.":"Listening… tap again to stop.")}).catch(()=>{want=false;say("Microphone permission was denied. You can still type.")})};
  btn.classList.add("vh");btn.title="Tap to record, or press and hold while you speak";
  btn.setAttribute("aria-label","Voice input. Tap to start and stop, or press and hold to record.");
@@ -1134,6 +1141,7 @@ function voice(btn,inp,o,run,idle,on){
  btn.addEventListener("pointerup",up);btn.addEventListener("pointercancel",up);
  btn.addEventListener("click",e=>{if(swallow){e.preventDefault();return}if(rec||mr||want){stop();return}start(false)})}
 $("mic").innerHTML=WAVE;$("mic").setAttribute("aria-label","Voice input");voice($("mic"),$("vq"),$("vout"),ask,WAVE,STOPI);
+{const qtm=$("qtmic"),qt=$("qt"),qm=$("qm");if(qtm&&qt){qtm.innerHTML=WAVE;voice(qtm,qt,qm,()=>{},WAVE,STOPI)}}
 /* Find artists: genres from your list -> Spotify (optional) and MusicBrainz (free) -> Instagram links */
 const GEN=[
  ["rnb","R&B",/\br\s?(&|n|and)\s?b\b|\brnb\b/i,["r&b","contemporary r&b","alternative r&b"],"r&b"],
