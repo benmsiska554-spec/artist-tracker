@@ -1720,8 +1720,8 @@ function callPage(v){
  note.addEventListener("input",sync);
  dI.addEventListener("change",()=>{C.d=dI.value;prev()});tI.addEventListener("change",()=>{C.t=tI.value||"09:00";prev()});
  const mic=el("button",{class:"sm",type:"button"});mic.innerHTML=WAVE;voice(mic,note,vo,sync,WAVE,STOPI);
- const vsave=el("button",{class:"p",type:"button"});vsave.innerHTML=WAVE+" Say it";const rev=el("div",{class:"rev",role:"region","aria-label":"Choose what to save"});
- voice(vsave,note,vo,()=>{sync();review()},WAVE+" Say it",STOPI+" Stop");
+ const vsave=el("button",{class:"p",type:"button","aria-label":"Voice input",title:"Tap to record, or press and hold while you speak"});vsave.innerHTML=WAVE;const rev=el("div",{class:"rev",role:"region","aria-label":"Choose what to save"});
+ voice(vsave,note,vo,()=>{sync();review()},WAVE,STOPI);
  const err=t=>{pv.textContent=t;pv.className="h warm";buzz([40,60,40])};
  const save=()=>{
   pv.className="mu";
@@ -1769,21 +1769,32 @@ function callPage(v){
   rev.appendChild(msg);
   rev.appendChild(el("div",{class:"row",style:"margin-top:10px"},[el("button",{class:"p",type:"button",text:"Save selected",on:{click:go}}),el("button",{class:"sm",type:"button",text:"Discard",on:{click:()=>{rev.textContent=""}}})]));
   setTimeout(()=>{try{rev.scrollIntoView({block:"center",behavior:"smooth"})}catch(e){}},60)}
- v.appendChild(el("div",{class:"box det"},[el("h2",{text:"When and what"}),sm,el("div",{class:"row",style:"flex-wrap:nowrap"},[note,mic]),vo,el("div",{class:"g2"},[lab("Date",dI),lab("Time",tI)]),pv,el("div",{class:"row"},[vsave,el("button",{class:"sm",text:"Save call",on:{click:save}})]),rev,el("div",{class:"mu",text:"Tip: tap “Say it” and say who, when and why, like “Nayblanco, Wednesday 3pm, about the EP”. When you stop, you choose what to save."})]));
+ v.appendChild(el("div",{class:"box det"},[el("h2",{text:"When and what"}),sm,el("div",{class:"row",style:"flex-wrap:nowrap"},[note,mic]),vo,el("div",{class:"g2"},[lab("Date",dI),lab("Time",tI)]),pv,el("div",{class:"row"},[vsave,el("button",{class:"sm",text:"Save call",on:{click:save}})]),rev,el("div",{class:"mu",text:"Tip: tap the mic and say who, when and why, like “Nayblanco, Wednesday 3pm, about the EP”. When you stop, you choose what to save."})]));
  prev();
  /* 3. upcoming */
  const L=callsGet().sort((x,y)=>x.w<y.w?-1:x.w>y.w?1:0),cb=el("div",{class:"box det"},[el("h2",{text:"Upcoming calls"+(L.length?" ("+L.length+")":"")})]);
  if(!L.length)cb.appendChild(el("div",{class:"mu",text:"No calls set."}));
  L.forEach(c=>{
   const a=find(c.aid),late=new Date(c.w)<=new Date(),rm=()=>{callsSet(callsGet().filter(x=>x.id!==c.id));draw()};
+  const ig=a?igOf(a):"",hasWa=!!(a&&a.wa),hasIg=!!ig;
+  const pick=el("div",{class:"row",style:"margin-top:8px;display:none"});
+  const showPick=()=>{
+   if(pick.style.display!=="none"){pick.style.display="none";return}
+   pick.textContent="";
+   if(hasWa)pick.appendChild(el("button",{class:"p sm",text:"WhatsApp",on:{click:()=>{window.open("https://wa.me/"+a.wa,"_blank","noopener");pick.style.display="none"}}}));
+   if(hasIg)pick.appendChild(el("button",{class:"p sm",text:"Instagram",on:{click:()=>{window.open("https://ig.me/m/"+ig,"_blank","noopener");pick.style.display="none"}}}));
+   if(hasWa)pick.appendChild(el("button",{class:"sm",text:"Phone",on:{click:()=>{window.location.href="tel:+"+a.wa;pick.style.display="none"}}}));
+   if(!hasWa&&!hasIg)pick.appendChild(el("span",{class:"mu",text:"Add WhatsApp or Instagram on their page first."}));
+   pick.style.display="flex"};
   cb.appendChild(el("div",{class:"card",style:"cursor:default"},[
    el("div",{style:"display:flex;gap:12px;align-items:center"},[a?avatar(a,38):null,el("div",{style:"min-width:0;flex:1"},[el("div",{},[el("span",{class:"h",text:c.name}),late?el("span",{class:"b hot",text:"due now"}):null]),el("div",{class:"mu",style:"display:block;overflow:visible",text:fmtWhen(c.w)}),c.note?el("div",{class:"mu",style:"display:block;overflow:visible",text:c.note}):null])]),
    el("div",{class:"row",style:"margin-top:10px"},[
-    a&&a.wa?el("button",{class:"sm",text:"Call",on:{click:()=>{window.location.href="tel:+"+a.wa}}}):null,
+    a&&(hasWa||hasIg)?el("button",{class:"sm",text:"Call",on:{click:showPick}}):null,
     el("button",{class:"p sm",text:"Done",on:{click:()=>{if(a){a.log.push({d:today(),t:"Call done"});touch(a)}rm()}}}),
     late?el("button",{class:"sm",text:"Snooze 1h",on:{click:()=>{const l2=callsGet(),x=l2.find(z=>z.id===c.id);if(x){const t=new Date(Date.now()+36e5);x.w=iso(t)+"T"+pad2(t.getHours())+":"+pad2(t.getMinutes());x.nt=0;callsSet(l2)}draw()}}}):null,
     a?el("button",{class:"sm",text:"Artist",on:{click:()=>go(a.id)}}):null,
-    el("button",{class:"sm",text:"Remove",on:{click:rm}})])]))});
+    el("button",{class:"sm",text:"Remove",on:{click:rm}})]),
+   pick]))});
  v.appendChild(cb);
  /* 4. alerts */
  const perm=("Notification" in window)?Notification.permission:"unsupported";
