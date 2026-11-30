@@ -308,6 +308,22 @@ html[data-gui]:not([data-gui="home"]) #tabs .n,html[data-gui="home"] #tabs .n{to
 #txbar.on{display:flex}
 #txbar button{width:32px;height:32px;min-height:32px;min-width:32px;padding:0;margin:0;border-radius:50%;display:grid;place-content:center;box-shadow:none}
 #txbar button svg{width:15px;height:15px;display:block}
+/* Tasks page */
+.task-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 18px}
+.task-head .name{font-size:24px}
+.task-add{width:38px;height:38px;min-width:38px;padding:0;display:grid;place-items:center;font-size:23px;line-height:1;border-radius:50%}
+.task-form{display:grid;gap:10px;margin-bottom:16px;padding:14px}
+.task-form .row{flex-wrap:nowrap}
+.task-input{width:100%;min-height:46px}
+.task-voice{width:44px;min-width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:18px}
+.task-item{display:flex;align-items:center;gap:10px;padding:13px 14px;margin-bottom:10px;border-radius:var(--r,22px);background:var(--sf,var(--bg));border:var(--bw,0px) solid var(--bd,transparent);box-shadow:var(--raise-s)}
+.task-item.done .task-text{text-decoration:line-through;opacity:.55}
+.task-check{width:22px;height:22px;min-width:22px;accent-color:var(--ac);box-shadow:none}
+.task-text{flex:1;min-width:0;overflow-wrap:anywhere}
+.task-actions{display:flex;gap:6px;flex:none}
+.task-actions button{width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center;font-size:15px}
+.task-hint{font-size:12px;color:var(--mu);margin-top:-4px}
+
 </style></head><body><div id="splash" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div><script>(function(){var s=document.getElementById("splash");if(!s)return;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1700)})()</script><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="hello" class="hello"></div><div id="dash"></div>
@@ -393,11 +409,72 @@ function guiPicker(){const cur=(()=>{try{return localStorage.getItem("gui")||"cl
    el("div",{class:"nm",text:(cur===k?"✓ ":"")+g.n}),el("div",{class:"ds",text:g.d})])}))}
 const IC={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',grid:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 4v16"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',flame:'<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',bag:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',dollar:'<path d="M12 3v18M16 7.5c-1-1.2-2.5-1.8-4-1.8-2.2 0-4 1.2-4 3s1.5 2.5 4 3 4 1.2 4 3-1.8 3-4 3c-1.6 0-3.2-.7-4.2-2"/>',send:'<path d="M4 12l16-8-6 16-3-7-7-1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18l-4 1z"/>',home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8z"/>'};
 const ic=n=>{const s=el("span",{class:"ic","aria-hidden":"true"});s.innerHTML='<svg viewBox="0 0 24 24">'+(IC[n]||"")+'</svg>';return s};
+
+/* ---- personal task list: stored locally on this device ---- */
+let TASKS=[];
+try{TASKS=JSON.parse(localStorage.getItem("artistTasks")||"[]");if(!Array.isArray(TASKS))TASKS=[]}catch(e){TASKS=[]}
+function taskList(){return TASKS}
+function saveTasks(){try{localStorage.setItem("artistTasks",JSON.stringify(TASKS))}catch(e){status("Could not save tasks on this device.")}}
+function tasksPage(v){
+ document.title="Tasks · Artist Tracker";
+ v.className="tasksp";
+ let editing="";
+ const head=el("div",{class:"task-head"},[
+  el("div",{class:"name",text:"Tasks"}),
+  el("button",{class:"p task-add",text:"+","aria-label":"Add task",title:"Add task",on:{click:()=>{const f=$("taskform");if(f){f.style.display=f.style.display==="none"?"grid":"none";if(f.style.display!=="none")$("tasktext").focus()}}}})
+ ]);
+ v.appendChild(head);
+ const form=el("div",{id:"taskform",class:"box task-form",style:"display:none"},[]);
+ const input=el("input",{id:"tasktext",class:"task-input",placeholder:"What do you need to do?","aria-label":"Task"});
+ const voice=el("button",{class:"task-voice",type:"button",text:"🎙","aria-label":"Add task by voice",title:"Add task by voice"});
+ const save=el("button",{class:"p sm",text:"Add task",type:"button"});
+ const msg=el("div",{id:"taskvoicehint",class:"task-hint",text:"Type a task or use the microphone to speak."});
+ form.appendChild(el("div",{class:"row"},[input,voice]));
+ form.appendChild(msg);
+ form.appendChild(el("div",{class:"row"},[save,el("button",{class:"sm",text:"Cancel",type:"button",on:{click:()=>{editing="";input.value="";save.textContent="Add task";form.style.display="none"}}})]));
+ const list=el("div",{id:"tasklist"});
+ const empty=el("div",{class:"empty",text:"No tasks yet. Tap + to add your first task."});
+ function persist(){
+  saveTasks();list.textContent="";
+  const active=TASKS.filter(t=>!t.done),done=TASKS.filter(t=>t.done);
+  if(!TASKS.length){list.appendChild(empty);return}
+  function render(t){
+   const check=el("input",{type:"checkbox",class:"task-check","aria-label":"Mark task complete"});
+   check.checked=!!t.done;
+   check.addEventListener("change",()=>{t.done=check.checked;persist()});
+   const txt=el("div",{class:"task-text",text:t.text});
+   const edit=el("button",{type:"button",text:"✎","aria-label":"Edit task",title:"Edit task",on:{click:()=>{editing=t.id;input.value=t.text;save.textContent="Save changes";form.style.display="grid";input.focus();}}});
+   const del=el("button",{type:"button",text:"×","aria-label":"Delete task",title:"Delete task",on:{click:()=>{if(confirm("Delete this task?")){TASKS=TASKS.filter(x=>x.id!==t.id);persist()}}}});
+   list.appendChild(el("div",{class:"task-item"+(t.done?" done":"")},[check,txt,el("div",{class:"task-actions"},[edit,del])]));
+  }
+  active.forEach(render);
+  if(done.length){list.appendChild(el("div",{class:"mu",style:"margin:18px 2px 8px;font-weight:600",text:"Completed"}));done.forEach(render)}
+ }
+ function submit(){
+  const text=input.value.trim();if(!text){input.focus();return}
+  if(editing){const t=TASKS.find(x=>x.id===editing);if(t)t.text=text;editing=""}
+  else TASKS.unshift({id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),text,done:false,created:Date.now()});
+  input.value="";save.textContent="Add task";form.style.display="none";persist();
+ }
+ save.addEventListener("click",submit);
+ input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submit()}});
+ voice.addEventListener("click",()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){msg.textContent="Voice input is not supported in this browser. You can type your task instead.";return}
+  const rec=new SR();rec.lang=navigator.language||"en-US";rec.interimResults=false;rec.maxAlternatives=1;
+  voice.disabled=true;msg.textContent="Listening…";
+  rec.onresult=e=>{const spoken=e.results&&e.results[0]&&e.results[0][0]?e.results[0][0].transcript:"";if(spoken){input.value=(input.value.trim()?input.value.trim()+" ":"")+spoken;input.focus();msg.textContent="Voice added. Tap Add task to save it."}else msg.textContent="I didn’t catch that. Try again."};
+  rec.onerror=e=>{msg.textContent=e.error==="not-allowed"?"Microphone permission was denied. Allow microphone access and try again.":"Voice input stopped. You can try again or type your task."};
+  rec.onend=()=>{voice.disabled=false};
+  try{rec.start()}catch(e){voice.disabled=false;msg.textContent="Could not start the microphone. Try again."}
+ });
+ v.appendChild(form);v.appendChild(list);persist();
+}
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
  D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:cfg.nohello==="1"?(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):greet().t+" "+greet().e}),el("div",{class:"sub",text:(cfg.nohello==="1"?"":greet().sub+" ")+(!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due.")}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
- D.appendChild(el("div",{class:"stats"},[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""],["Calls",callsGet().length,"phone","call",""]].map(x=>el("button",{class:"tile",on:{click:go(x[3],x[4])}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]))))}
+ D.appendChild(el("div",{class:"stats"},[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""],["Calls",callsGet().length,"phone","call",""],["Tasks",taskList().length,"list","tasks",""]].map(x=>el("button",{class:"tile",on:{click:go(x[3],x[4])}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]))))}
 function status(t){$("st").textContent=t;if(/^Saved/.test(t))buzz([12,50,12]);else if(/^Offline/.test(t))buzz([40,60,40])}
 function call(body){
  if(!cfg.url)return Promise.reject(new Error("no url"));
@@ -849,7 +926,7 @@ function alertBox(){
   el("div",{class:"row"},[el("button",{class:"sm",text:"Send test alert",on:{click:()=>{ask().then(()=>dueNote(true))}}})])])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
-const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new"];
+const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks"];
 const pageOf=()=>{const h=location.hash.slice(1);return PAGES.includes(h)?h:""};
 function openPage(p){S.sy=window.scrollY;S.nav=true;location.hash=p}
 function backRow(title,fn){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:fn||back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
@@ -874,6 +951,7 @@ function draw0(){
  if(V==="sheet"){sheetPage(v);return}
  if(V==="new"){newPage(v);return}
  if(V==="call"){callPage(v);return}
+ if(V==="tasks"){tasksPage(v);return}
  if(V==="find"||V.indexOf("find-")===0){findPage(v,V);return}
  if(!V){document.title="Artist Tracker";dash(DH);return}
  S.tab=V;
@@ -1840,6 +1918,7 @@ function callPage(v){
   el("div",{class:"mu",text:perm==="granted"?"Notifications are on. You’ll get an alert when a call is due (while the app is open or in the background).":perm==="denied"?"Notifications are blocked in your browser or phone settings, so you’ll only see a banner inside the app when you open it.":perm==="default"?"Allow notifications so your phone can alert you when a call is due.":"This browser can’t show notifications, so you’ll see a banner inside the app."}),
   next?el("div",{class:"mu",text:"Next scheduled: "+next.name+" · "+fmtWhen(next.w)}):el("div",{class:"mu",text:"No upcoming call reminders."}),
   el("div",{class:"row"},[perm==="default"?el("button",{class:"p sm",text:"Allow notifications",on:{click:()=>{Notification.requestPermission().then(()=>draw())}}}):null,perm==="denied"?el("button",{class:"sm",text:"How to enable",on:{click:()=>alert("Open your phone’s Settings → Apps (or Safari/Chrome) → Artist Tracker (or the browser) → Notifications, and turn them on. Then return here and tap Send test alert.")}}):null,el("button",{class:"sm",text:"Send test alert",on:{click:()=>notify("Test call alert","Call alerts are working.","call-test","call")}})])]))}
+
 /* app shell for the Claude and ChatGPT layouts */
 IC.menu='<path d="M4 9h16M4 15h10"/>';IC.phone='<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>';IC.compose='<path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5"/><path d="M18.4 3.6a1.8 1.8 0 0 1 2.5 2.5L12 15l-3.5 1 1-3.5z"/>';IC.chat='<path d="M5 18l-1 3 3.5-1.7A8 8 0 1 0 5 18z"/>';IC.up='<path d="M12 19V5M6 11l6-6 6 6"/>';
 const VQ0=$("vq").placeholder,shellOpen=o=>document.body.classList.toggle("dopen",!!o);
@@ -1866,10 +1945,10 @@ function shellDraw(){
  const g=document.documentElement.getAttribute("data-gui"),on=g==="claude"||g==="chatgpt";
  $("vq").placeholder=on?"Hold 🎤 and say what happened…":VQ0;
  if(!on)return;
- const rid=route(),V=pageOf(),T={due:"DM now",wait:"Set follow up date",all:"All artists",sheet:"Sheet",set:"Settings","new":"New artist",call:"Calls",find:"Find artists","find-db":"Search databases","find-sp":"Spotify suggestions","find-shots":"Screenshot to leads","find-reel":"Check a reel","find-web":"Instagram & Threads"},a=rid&&find(rid);
+ const rid=route(),V=pageOf(),T={due:"DM now",wait:"Set follow up date",all:"All artists",sheet:"Sheet",set:"Settings","new":"New artist",call:"Calls",tasks:"Tasks",find:"Find artists","find-db":"Search databases","find-sp":"Spotify suggestions","find-shots":"Screenshot to leads","find-reel":"Check a reel","find-web":"Instagram & Threads"},a=rid&&find(rid);
  $("tbt").textContent=a?a.h:(V&&T[V])||"Artist Tracker";
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length},dn=$("dn");dn.textContent="";
- const it=[["","Home","home",null],["due","DM now","clock",n.due],["wait","Set date","cal",n.wait],["all","All","list",S.a.length],["find","Find artists","search",null],["call","Calls","phone",callsGet().length||null],["sheet","Sheet","grid",null],["set","Settings","gear",null]];
+ const it=[["","Home","home",null],["due","DM now","clock",n.due],["wait","Set date","cal",n.wait],["all","All","list",S.a.length],["find","Find artists","search",null],["call","Calls","phone",callsGet().length||null],["tasks","Tasks","list",taskList().length||null],["sheet","Sheet","grid",null],["set","Settings","gear",null]];
  if(g==="chatgpt")dn.appendChild(el("button",{on:{click:()=>{shellOpen(false);$("nab").click()}}},[ic("compose"),el("span",{text:"New artist"})]));
  it.filter(x=>x[0]!=="wait").forEach(x=>dn.appendChild(el("button",{class:(!rid&&((V||"").indexOf("find-")===0?"find":(V||""))===x[0])?"cur":"",on:{click:()=>{shellOpen(false);if(!x[0]){S.sy=0;location.hash=""}else openPage(x[0])}}},[ic(x[2]),el("span",{text:x[1]}),x[3]==null?null:el("span",{class:"n",text:String(x[3])})])));
  $("drl").textContent=g==="chatgpt"?"Chats":"Recents";shellRec()}
