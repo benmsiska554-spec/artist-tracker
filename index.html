@@ -669,7 +669,7 @@ function gem(parts,json,o){o=o||{};
  if(!ids.length)return Promise.reject(Object.assign(new Error("no AI available"),{status:0}));
  if(o.red)parts=parts.map(p=>p.text?{text:aiRed(p.text)}:p);
  let last;const errs=[];
- const go=i=>i>=ids.length?Promise.reject(last):aiCall(ids[i],parts,json,t).then(x=>{if(!json)return x;const s=aiParse(x);JSON.parse(s);return s}).catch(e=>{e=e instanceof Error?e:new Error("error");e.prov=AIP[ids[i]].n;errs.push(e.prov+": "+String(e.message).slice(0,70));e.all=errs;last=e;return go(i+1)});
+ const go=i=>i>=ids.length?Promise.reject(last):aiCall(ids[i],parts,json,t).then(x=>{gem.by=AIP[ids[i]].n;if(!json)return x;const s=aiParse(x);JSON.parse(s);return s}).catch(e=>{e=e instanceof Error?e:new Error("error");e.prov=AIP[ids[i]].n;errs.push(e.prov+": "+String(e.message).slice(0,70));e.all=errs;last=e;return go(i+1)});
  return go(0)}
 function aiTest(o){
  const ids=AIO.filter(id=>cfg[AIP[id].k]);if(!ids.length){o.textContent=noAI("txt");return}
@@ -707,24 +707,48 @@ function ideaRec(a){
  const r={artist:a.h,status:a.st,interest:a.il,lastContact:a.last,nextDate:a.nx,lists:(a.tabs||[]).join(", "),project:a.pt,stage:a.sg,release:a.rel,sound:a.snd,notes:String(a.n||"").slice(-1500),recent:(a.log||[]).slice(-5).map(x=>(x.d||"")+" "+String(x.t||"").slice(0,200)).join(" | ")};
  Object.keys(r).forEach(k=>{if(r[k]===""||r[k]==null)delete r[k]});return r}
 function ideaBlock(a,say,ctx){
- const I=(S.idea=S.idea||{});
- const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old}};
+ const I=(S.idea=S.idea||{}),CH=(S.ichat=S.ichat||{}),hist=()=>CH[a.id]||(CH[a.id]=[]);
+ const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old,by:gem.by||""}};
  if(say&&!(I[a.id]&&I[a.id].cur===say))keep(say);
- const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),nb=el("button",{class:"sm"});
- const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea"};
+ const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),log=el("div",{style:"display:grid;gap:6px"}),cp=el("button",{class:"sm",text:"Copy"}),nb=el("button",{class:"sm"}),clr=el("button",{class:"sm",text:"Clear chat"});
+ const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
+ const drawLog=()=>{log.textContent="";hist().slice(-6).forEach(m=>log.appendChild(el("div",{class:"mu",style:m.r==="you"?"font-weight:600":""},[document.createTextNode((m.r==="you"?"You: ":"AI: ")+m.t)])));clr.style.display=hist().length?"":"none"};
+ /* what the AI is told about this artist: shared by New idea and the chat */
+ const base=()=>{const c=(ctx&&ctx())||{};
+  return "Today is "+today()+". Current summary: "+JSON.stringify(ideaRec(a))
+   +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
+   +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
+   +"\n\n"+NEPQ};
+ const ins=()=>hist().filter(m=>m.r==="you").map(m=>m.t).slice(-6);
  cp.addEventListener("click",()=>{if(I[a.id]&&I[a.id].cur)copyText(I[a.id].cur,cp)});
  nb.addEventListener("click",()=>{
   if(!hasAI("txt")){msg.textContent=noAI("txt");return}
-  const pv=I[a.id]||{old:[]},c=(ctx&&ctx())||{};nb.disabled=true;msg.textContent="Thinking…";
-  const p="You help a beat producer write the next message to ONE artist. Today is "+today()+". Current summary: "+JSON.stringify(ideaRec(a))
-   +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
-   +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
+  const pv=I[a.id]||{old:[]};nb.disabled=true;msg.textContent="Thinking…";
+  const p="You help a beat producer write the next message to ONE artist. "+base()
    +(pv.cur?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify([pv.cur].concat(pv.old)):"")
-   +"\n\n"+NEPQ+"\n\nPick the stage from the history. If there has been no contact yet (no last contact and no recent history), write the stage 1 Connecting first message. If the artist replied, ask the next NEPQ question for the stage you are in, using their own words. If they went quiet, write the no-pressure follow-up. Write one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
+   +(ins().length?"\n\nThe producer’s instructions for this artist so far, follow them: "+JSON.stringify(ins()):"")
+   +"\n\nPick the stage from the history. If there has been no contact yet (no last contact and no recent history), write the stage 1 Connecting first message. If the artist replied, ask the next NEPQ question for the stage you are in, using their own words. If they went quiet, write the no-pressure follow-up. Write one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
   gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
    .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t get an idea. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
    .then(()=>{nb.disabled=false})});
- show();w.appendChild(txt);w.appendChild(el("div",{class:"row"},[cp,nb]));w.appendChild(msg);return w}
+ /* chat: talk to the AI about the idea and give it extra instructions */
+ const input=el("input",{class:"grow",placeholder:"Chat or give instructions, e.g. shorter, mention his new single","aria-label":"Chat about this message idea",enterkeyhint:"send"}),sendB=el("button",{class:"p sm",text:"Send"}),mic=el("button",{class:"sm",type:"button"});mic.innerHTML=WAVE;
+ const send=()=>{
+  const q=input.value.trim();if(!q)return;
+  if(!hasAI("txt")){msg.textContent=noAI("txt");return}
+  const h=hist(),cur=I[a.id]&&I[a.id].cur;h.push({r:"you",t:q});input.value="";sendB.disabled=true;nb.disabled=true;msg.textContent="Thinking…";drawLog();
+  const p="You are helping a beat producer refine the next message to ONE artist, by chat. "+base()
+   +"\n\nCurrent message idea: "+JSON.stringify(cur||"none yet")
+   +(h.length>1?"\n\nChat so far: "+JSON.stringify(h.slice(-9,-1).map(m=>({from:m.r==="you"?"producer":"you",text:m.t}))):"")
+   +"\n\nProducer’s latest message: "+JSON.stringify(q)
+   +"\n\nIf the producer gives an instruction or asks for a change, follow it and write the updated message as say. Their instructions override the default style (length, tone, emojis, wording), but you still never invent facts, and you keep the NEPQ approach unless they clearly say otherwise. If they are only asking a question or brainstorming, answer it and set say to null. When you write a message it sounds like a real person texting. Reply with ONLY JSON: {\"reply\":string (one or two short sentences saying what you changed or answering them),\"say\":string or null}.";
+  gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());h.push({r:"ai",t:String(r.reply||"Done.")});if(r.say)keep(String(r.say));msg.textContent="";show();drawLog()})
+   .catch(e=>{h.pop();input.value=q;drawLog();msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t reach the AI. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
+   .then(()=>{sendB.disabled=false;nb.disabled=false})};
+ sendB.addEventListener("click",send);input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send()}});
+ clr.addEventListener("click",()=>{CH[a.id]=[];drawLog()});
+ voice(mic,input,msg,send,WAVE,STOPI);
+ show();drawLog();w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,nb]));w.appendChild(log);w.appendChild(el("div",{class:"row"},[input,mic,sendB]));w.appendChild(el("div",{class:"row"},[clr]));w.appendChild(msg);return w}
 function applyUps(ups){
  S.undo=ups.map(u=>structuredClone(find(u.id)));
  ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.sound&&!(a.snd||"").toLowerCase().includes(String(u.sound).toLowerCase()))a.snd=(a.snd?a.snd+" / ":"")+u.sound;if(u.project)a.pt=u.project;if(u.stage)a.sg=u.stage;if(u.release)a.rel=u.release;if(u.fee)a.fee=String(u.fee);if(u.wantsToBuy){setList(a,"Buying");a.log.push({d:today(),t:"Now buying (removed from Moving forward)"})}if(u.sentPreviews){setList(a,"Moving");a.log.push({d:today(),t:"Sent beat previews"})}if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
