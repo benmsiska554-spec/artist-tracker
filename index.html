@@ -250,9 +250,11 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
 .sbar{position:absolute;left:12px;right:12px;bottom:6px;height:12px;opacity:0;pointer-events:none;transition:opacity .35s ease;z-index:5}.sbar.on{opacity:1;pointer-events:auto}
 .sbt{position:absolute;left:0;top:3px;height:6px;border-radius:6px;background:var(--mu);opacity:.65;cursor:grab;touch-action:none;transition:height .15s,top .15s,background .15s}
 .sbar:hover .sbt,.sbar.dg .sbt{top:1px;height:10px;background:var(--ac);opacity:.9}.sbar.dg .sbt{cursor:grabbing}
+
+.hello{margin:4px 2px 14px;animation:pop .45s ease}.hello .g{font-size:20px;font-weight:700;letter-spacing:-.3px;line-height:1.3}.hello .sub{color:var(--mu);font-size:14px;margin-top:3px}
 </style></head><body><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
-<div id="dash"></div>
+<div id="hello" class="hello"></div><div id="dash"></div>
 <div class="box" id="vb">
  <div class="row"><input id="vq" class="grow" placeholder="Hold 🎤 and speak, or type: “spoke to nayblanco, she loved the beats, check back next week”"><button id="mic" class="sm">🎤</button><button id="go" class="p">Go</button><button id="qlb" class="sm">Quick log</button><button id="nab" class="sm">+ New artist</button></div>
  <div id="vout" style="margin-top:10px"></div>
@@ -270,6 +272,20 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
 (function(){
 const C=[["id","ID"],["h","Artist"],["st","Status"],["il","Interest"],["last","Last contact"],["nx","Next follow-up"],["nt","Follow-up note"],["tabs","Lists"],["fee","Fee"],["paid","Paid"],["rem","Remaining"],["fu","Pay follow-up"],["rk","Rank"],["step","Next step"],["pt","Project"],["sg","Stage"],["rel","Release"],["snd","Sound"],["rr","Response"],["n","Notes"],["w","Wait flag"],["log","History"],["ig","Instagram"],["wa","WhatsApp"]];
 const $=i=>document.getElementById(i);
+/* ---- setup link: bring settings over from another device ---- */
+const SHARE=["url","token","qkey","qmodel","qok","gkey","model","gok","okey","omodel","first","priv","spid","uname","pname"];
+const b64e=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const decCfg=t=>{const m=/(AT1\.[A-Za-z0-9_-]+)/.exec(String(t||""));if(!m)return null;try{let b=m[1].slice(4).replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";const o=JSON.parse(decodeURIComponent(escape(atob(b)))),r={};SHARE.forEach(k=>{if(typeof o[k]==="string"&&o[k])r[k]=o[k]});return Object.keys(r).length?r:null}catch(e){return null}};
+let IMPORTED=0;
+/* ---- encrypted setup file (AT2): AES-256-GCM, key from passphrase via PBKDF2 ---- */
+const B2S=u=>{let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(s)};
+const S2B=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+const PBK=250000;
+async function aesKey(pass,salt,it){const km=await crypto.subtle.importKey("raw",new TextEncoder().encode(pass),"PBKDF2",false,["deriveKey"]);return crypto.subtle.deriveKey({name:"PBKDF2",salt:salt,iterations:it,hash:"SHA-256"},km,{name:"AES-GCM",length:256},false,["encrypt","decrypt"])}
+async function encFile(obj,pass){const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await aesKey(pass,salt,PBK);const ct=new Uint8Array(await crypto.subtle.encrypt({name:"AES-GCM",iv:iv},k,new TextEncoder().encode(JSON.stringify(obj))));return JSON.stringify({app:"artist-tracker",v:2,kdf:"PBKDF2-SHA256",it:PBK,salt:B2S(salt),iv:B2S(iv),data:B2S(ct)})}
+async function decFile(text,pass){let f;try{f=JSON.parse(text)}catch(e){return{err:"bad"}}if(!f||f.app!=="artist-tracker"||f.v!==2||!f.salt||!f.iv||!f.data)return{err:"bad"};try{const it=Math.min(Math.max(+f.it||PBK,1e5),2e6),k=await aesKey(pass,S2B(f.salt),it),pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:S2B(f.iv)},k,S2B(f.data)),o=JSON.parse(new TextDecoder().decode(pt)),r={};SHARE.forEach(x=>{if(typeof o[x]==="string"&&o[x])r[x]=o[x]});return Object.keys(r).length?{r:r}:{err:"bad"}}catch(e){return{err:"pass"}}}
+const genPass=()=>{const A="abcdefghjkmnpqrstuvwxyz23456789",u=crypto.getRandomValues(new Uint8Array(20));let s="";for(let i=0;i<20;i++){if(i&&i%4===0)s+="-";s+=A[u[i]%A.length]}return s};
+{const m=/^#setup=(AT1\.[A-Za-z0-9_-]+)$/.exec(location.hash);if(m){const r=decCfg(m[1]);if(r){let c0={};try{c0=JSON.parse(localStorage.getItem("cfg")||"{}")}catch(e){}Object.assign(c0,r);try{localStorage.setItem("cfg",JSON.stringify(c0))}catch(e){}IMPORTED=Object.keys(r).length}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}}}
 let cfg={};try{cfg=JSON.parse(localStorage.getItem("cfg")||"{}")}catch(e){}
 const S={a:[],tab:"due",q:"",open:null,dirty:{},sort:null,chip:""};
 function el(t,p,k){const e=document.createElement(t);for(const x in(p||{})){if(x==="text")e.textContent=p[x];else if(x==="on")for(const v in p.on)e.addEventListener(v,p.on[v]);else if(x==="value")e.value=p[x];else e.setAttribute(x,p[x])}(k||[]).forEach(c=>{if(c)e.appendChild(c)});return e}
@@ -324,7 +340,7 @@ const ic=n=>{const s=el("span",{class:"ic","aria-hidden":"true"});s.innerHTML='<
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
- D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"}),el("div",{class:"sub",text:!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due."}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
+ D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:cfg.nohello==="1"?(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):greet().t+" "+greet().e}),el("div",{class:"sub",text:(cfg.nohello==="1"?"":greet().sub+" ")+(!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due.")}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
  D.appendChild(el("div",{class:"stats"},[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""]].map(x=>el("button",{class:"tile",on:{click:go(x[3],x[4])}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]))))}
 function status(t){$("st").textContent=t;if(/^Saved/.test(t))buzz([12,50,12]);else if(/^Offline/.test(t))buzz([40,60,40])}
 function call(body){
@@ -346,9 +362,11 @@ function flush(){
 const isDue=a=>a.st!=="Not Active"&&a.nx&&a.nx<=today();
 const noDate=a=>a.st!=="Not Active"&&!a.nx;
 function rank(a){const b=a.tabs.includes("Definitely")?-2:a.tabs.includes("Buying")?-1:0;const i={hot:0,warm:1,"light warm":2}[a.il];return b*10+(i===undefined?3:i)}
-function matches(a){const q=S.q.toLowerCase();if(q&&(a.h+" "+a.n+" "+a.snd).toLowerCase().indexOf(q)<0)return false;
- if(S.chip==="hot"&&a.il!=="hot")return false;if(S.chip==="buy"&&!(a.tabs.includes("Buying")||a.tabs.includes("Definitely")))return false;
- if(S.chip==="move"&&!a.tabs.includes("Moving"))return false;if(S.chip==="owed"&&!(a.rem&&a.rem!=="nb"))return false;return true}
+function chipOk(a,c){
+ if(c==="hot"&&a.il!=="hot")return false;if(c==="buy"&&!(a.tabs.includes("Buying")||a.tabs.includes("Definitely")))return false;
+ if(c==="move"&&!a.tabs.includes("Moving"))return false;if(c==="owed"&&!(a.rem&&a.rem!=="nb"))return false;return true}
+function matches(a){const q=S.q.toLowerCase();if(q&&(a.h+" "+a.n+" "+a.snd).toLowerCase().indexOf(q)<0)return false;return chipOk(a,S.chip)}
+const chipN=c=>S.a.filter(a=>{const q=S.q.toLowerCase();if(q&&(a.h+" "+a.n+" "+a.snd).toLowerCase().indexOf(q)<0)return false;if(S.tab==="due"&&!isDue(a))return false;if(S.tab==="wait"&&!noDate(a))return false;return chipOk(a,c)}).length
 function rows(){return S.a.filter(a=>matches(a)&&(S.tab==="due"?isDue(a):S.tab==="wait"?noDate(a):true)).sort((x,y)=>{if(S.chip==="move"){const q=(+x.rk||9)-(+y.rk||9);if(q)return q}const d=rank(x)-rank(y);if(d)return d;const a=x.nx||"9",b=y.nx||"9";return a<b?-1:a>b?1:0})}
 function dmd(a,days){a.last=today();a.nx=days?add(days):"";a.nt="";a.log.push({d:today(),t:"DM’d"+(days?", next in "+days+"d":"")});S.fmsg="✓ Saved. Last contact today"+(days?", next follow-up "+pretty(a.nx):"")+".";touch(a);draw()}
 function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",placeholder:ph,"aria-label":ph,rows:area?6:2});i.addEventListener("input",()=>{a[k]=i.value;touch(a)});
@@ -614,14 +632,70 @@ function tidyBox(){
  if(ov.length){box.appendChild(el("div",{class:"mu",style:"font-weight:600",text:"Remove from Moving forward, already on Buying ("+ov.length+")"}));box.appendChild(el("div",{class:"mu",text:ov.map(a=>a.h).join(", ")}))}
  box.appendChild(el("button",{class:"p",text:"Apply changes",on:{click:()=>{mv.forEach(a=>{setList(a,"Moving");a.log.push({d:today(),t:"Added to Moving forward (sent previews)"});touch(a)});ov.forEach(a=>{a.log.push({d:today(),t:"Removed from Moving forward (on Buying)"});touch(a)});draw()}}}));
  return box}
+function syncBox(){
+ const out=el("div",{class:"mu",style:"word-break:break-all",text:S.impMsg||""});S.impMsg="";
+ const mine=()=>{const o={};SHARE.forEach(k=>{if(cfg[k])o[k]=cfg[k]});return o},has=()=>!!(cfg.url&&cfg.token),code=()=>"AT1."+b64e(mine()),link=()=>location.href.split("#")[0]+"#setup="+code();
+ const need=()=>{out.textContent="Nothing to share yet. Add your script link and secret word first.";buzz([40,60,40])};
+ const copy=(t,l)=>{(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{out.textContent=l+" copied. Open or paste it on your other device.";buzz([12,50,12])}).catch(()=>{out.textContent="Couldn’t copy automatically. Select and copy this: "+t})};
+ const inp=el("input",{class:"grow",placeholder:"Paste a setup link or code here","aria-label":"Setup link or code"});
+ const btns=[el("button",{class:"p sm",text:"Copy setup link",on:{click:()=>has()?copy(link(),"Setup link"):need()}}),el("button",{class:"sm",text:"Copy setup code",on:{click:()=>has()?copy(code(),"Setup code"):need()}})];
+ if(navigator.share)btns.push(el("button",{class:"sm",text:"Share…",on:{click:()=>{if(!has())return need();navigator.share({title:"Artist Tracker setup",text:link()}).catch(()=>{})}}}));
+ const imp=()=>{const r=decCfg(inp.value);if(!r){out.textContent="That doesn’t look like a setup link or code.";buzz([40,60,40]);return}Object.assign(cfg,r);aiSave();S.impMsg="Imported "+Object.keys(r).length+" settings ✓ Syncing now…";buzz([12,50,12]);load();draw()};
+ inp.addEventListener("keydown",e=>{if(e.key==="Enter")imp()});
+ return el("div",{class:"box det"},[
+  el("div",{class:"h",text:"Move settings to another device"}),
+  el("div",{class:"mu",text:"Sends your script link, secret word and AI keys in one go, so you never type them again. On your other device, open the link (or paste the code below) and it sets itself up."}),
+  el("div",{class:"row"},btns),
+  el("div",{class:"row"},[inp,el("button",{class:"sm",text:"Import",on:{click:imp}})]),out,
+  el("div",{class:"mu",text:"Careful: the link contains your secret word and AI keys. Send it only to yourself, then delete the message."}),
+  fileBox(out,mine,has,need)])}
+function fileBox(out,mine,has,need){
+ const ok=!!(window.crypto&&crypto.subtle);
+ const ep=el("input",{type:"text",class:"grow",placeholder:"Passphrase for the file","aria-label":"Export passphrase",autocomplete:"off"});
+ const ip=el("input",{type:"password",class:"grow",placeholder:"Passphrase to unlock the file","aria-label":"Import passphrase",autocomplete:"off"});
+ const fin=el("input",{type:"file",accept:".atenc,.json,application/json",style:"display:none"});
+ const dz=el("div",{class:"mu",style:"border:2px dashed currentColor;border-radius:10px;padding:16px;text-align:center;opacity:.85",text:"Drop your setup file here"});
+ let pend=null;
+ const say=(t,bad)=>{out.textContent=t;buzz(bad?[40,60,40]:[12,50,12])};
+ const run=async()=>{
+  if(!ok)return say("Encryption needs a secure (https) address.",1);
+  if(!pend)return say("Drop or choose a setup file first.",1);
+  if(!ip.value)return say("File loaded: "+pend.name+". Enter its passphrase, then press Unlock and import.",1);
+  out.textContent="Unlocking…";
+  const d=await decFile(pend.text,ip.value);
+  if(d.err==="pass")return say("Wrong passphrase or damaged file.",1);
+  if(d.err)return say("That doesn’t look like an Artist Tracker setup file.",1);
+  Object.assign(cfg,d.r);aiSave();pend=null;S.impMsg="Imported "+Object.keys(d.r).length+" settings ✓ Syncing now…";buzz([12,50,12]);load();draw()};
+ const take=f=>{if(!f)return;if(f.size>200000)return say("That file is too big to be a setup file.",1);const rd=new FileReader();rd.onload=()=>{const t=String(rd.result||"");const r=decCfg(t);if(r&&!/"app"\s*:\s*"artist-tracker"/.test(t)){Object.assign(cfg,r);aiSave();S.impMsg="Imported "+Object.keys(r).length+" settings ✓ Syncing now…";load();draw();return}pend={name:f.name,text:t};dz.textContent="Loaded: "+f.name;if(ip.value)run();else say("File loaded. Enter its passphrase, then press Unlock and import.")};rd.readAsText(f)};
+ fin.addEventListener("change",()=>{take(fin.files&&fin.files[0]);fin.value=""});
+ ["dragenter","dragover"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.style.opacity="1"}));
+ ["dragleave","drop"].forEach(n=>dz.addEventListener(n,e=>{e.preventDefault();dz.style.opacity=".85"}));
+ dz.addEventListener("drop",e=>take(e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0]));
+ const exp=async()=>{
+  if(!ok)return say("Encryption needs a secure (https) address.",1);
+  if(!has())return need();
+  if(ep.value.length<8)return say("Use a passphrase of at least 8 characters, or press Generate.",1);
+  out.textContent="Encrypting…";
+  try{const txt=await encFile(mine(),ep.value),a=el("a",{href:URL.createObjectURL(new Blob([txt],{type:"application/json"})),download:"artist-tracker-setup.atenc"});document.body.appendChild(a);a.click();a.remove();say("Saved artist-tracker-setup.atenc. Keep the passphrase somewhere other than where you send the file.")}catch(e){say("Couldn’t create the file.",1)}};
+ const gen=()=>{ep.value=genPass();const c=ep.value;(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(c):Promise.reject()).then(()=>say("Passphrase generated and copied. Save it now, it can’t be recovered."),()=>say("Passphrase generated. Write it down now, it can’t be recovered."))};
+ return el("div",{class:"box det"},[
+  el("div",{class:"h",text:"Encrypted setup file (recommended)"}),
+  el("div",{class:"mu",text:"Locks your settings with a passphrase. Without it, the file is useless. Export here, then drop the file into the app on your other device."}),
+  el("div",{class:"row"},[ep,el("button",{class:"sm",text:"Generate",on:{click:gen}})]),
+  el("div",{class:"row"},[el("button",{class:"p sm",text:"Export encrypted file",on:{click:exp}})]),
+  el("div",{class:"h",text:"Import a setup file"}),
+  dz,fin,
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Choose file",on:{click:()=>fin.click()}})]),
+  el("div",{class:"row"},[ip,el("button",{class:"p sm",text:"Unlock and import",on:{click:run}})]),
+  el("div",{class:"mu",text:"There is no passphrase recovery. If you lose it, just export a new file from a device that’s still set up."})])}
 function settings(v){
  const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
  const T=S.setTab||"sync";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"],["access","Access"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
  if(T==="access"){v.appendChild(accessBox());return}
  if(T==="ai"){v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return}
- if(T==="look"){v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
- v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored only in this browser. Enter them once on each device.","tl")]));v.appendChild(alertBox());v.appendChild(tidyBox())}
+ if(T==="look"){v.appendChild(nameBox());v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
+ v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored on this device. To use them on another device, use “Move settings to another device” below instead of typing them again.","tl")]));v.appendChild(syncBox());v.appendChild(alertBox());v.appendChild(tidyBox())}
 /* due alerts (while the app is open or running in the background) */
 function alertBar(text){const o=$("abar");if(o)o.remove();
  const b=el("div",{class:"box",id:"abar"},[el("div",{class:"row"},[el("div",{class:"grow",style:"font-weight:600",text:text}),el("button",{class:"sm",text:"Open",on:{click:()=>{b.remove();S.chip="";openPage("due")}}}),el("button",{class:"sm",text:"Dismiss",on:{click:()=>b.remove()}})])]);
@@ -659,7 +733,7 @@ function backRow(title,fn){return el("div",{class:"row",style:"margin-bottom:10p
 function listPage(v,V){
  document.title={due:"DM now",wait:"Set follow up date",all:"All artists"}[V]+" · Artist Tracker";
  v.className="lst";v.appendChild(backRow({due:"DM now",wait:"Set follow up date",all:"All artists"}[V]));
- v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",class:"grow"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat([["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}})))));
+ v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",class:"grow"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()].concat([["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}},[el("span",{"aria-hidden":"true",style:"margin-left:6px;font-size:.78em;font-weight:600;opacity:.65",text:String(chipN(x[0]))})])))));
  const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
 function draw(){draw0();try{shellDraw()}catch(e){}}
@@ -669,7 +743,7 @@ function draw0(){
  const T=$("tabs");T.textContent="";const DH=$("dash");DH.textContent="";
  const rid0=route(),V0=pageOf();T.appendChild(el("button",{class:"hm"+(!rid0&&!V0?" cur":""),on:{click:()=>{S.sy=0;location.hash=""}}},[ic("home"),el("span",{class:"t",text:"Home"})]));
  [["due","DM now",n.due,"clock"],["wait","Set date",n.wait,"cal"],["all","All",S.a.length,"list"],["find","Find",null,"search"],["sheet","Sheet",null,"grid"],["set","Settings",null,"gear"]].filter(x=>!(x[0]==="wait"&&(inGui()||matchMedia("(max-width:899px)").matches))).forEach(x=>T.appendChild(el("button",{class:(V0===x[0]||(x[0]==="find"&&V0.indexOf("find-")===0))?"cur":"",on:{click:()=>openPage(x[0])}},[ic(x[3]),el("span",{class:"t",text:x[1]}),x[2]==null?null:el("span",{class:"n",text:String(x[2])})])));
- const rid=route(),V=pageOf();$("vb").style.display=(rid||V)?"none":"";T.style.display=(rid||V)?"none":"";document.querySelector("main").style.maxWidth=V==="sheet"?"1400px":"";
+ const rid=route(),V=pageOf();$("vb").style.display=(rid||V)?"none":"";renderHello(!(rid||V));T.style.display=(rid||V)?"none":"";document.querySelector("main").style.maxWidth=V==="sheet"?"1400px":"";
  document.documentElement.classList.toggle("sheetp",!rid&&V==="sheet");
  const v=$("view");v.textContent="";v.className="";$("msg").textContent="";
  if(rid){const a=find(rid);if(a){page(a,v)}else{document.title="Artist Tracker";v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));$("msg").textContent=S.a.length?"Artist not found.":"Loading…"}return}
@@ -1432,6 +1506,34 @@ function shellDraw(){
  if(g==="chatgpt")dn.appendChild(el("button",{on:{click:()=>{shellOpen(false);$("nab").click()}}},[ic("compose"),el("span",{text:"New artist"})]));
  it.filter(x=>x[0]!=="wait").forEach(x=>dn.appendChild(el("button",{class:(!rid&&((V||"").indexOf("find-")===0?"find":(V||""))===x[0])?"cur":"",on:{click:()=>{shellOpen(false);if(!x[0]){S.sy=0;location.hash=""}else openPage(x[0])}}},[ic(x[2]),el("span",{text:x[1]}),x[3]==null?null:el("span",{class:"n",text:String(x[3])})])));
  $("drl").textContent=g==="chatgpt"?"Chats":"Recents";shellRec()}
+/* ---- playful greeting ---- */
+const HELLO_UK={
+ morning:[["Morning, {n}!","☕","Kettle on, DMs out."],["Alright {n}?","👋","Early doors."],["Mornin’ {n}!","🌤️","Crack on, yeah?"],["Oi oi, {n}!","🔥","Let’s get busy."],["Rise and grind, {n}.","🎹","Placement day."]],
+ afternoon:[["Afternoon, {n}!","😎","Quick DM sesh?"],["Alright {n}?","👀","Who’s left on read?"],["Y’alright {n}?","🫖","Cuppa, then graft."],["Easy {n}!","🎧","Bit of graft, sorted."]],
+ evening:[["Evening, {n}.","🌙","Last DMs, then feet up."],["Alright {n}!","🍻","Follow-ups, then rest."],["Evenin’, {n}.","🎚️","Studio’s on, mate."],["Wagwan {n}!","🔊","Quick graft, then vibe."]],
+ night:[["Still up, {n}?","🦉","Get some kip soon."],["Late one, {n}?","🌌","Best beats come after dark."]]};
+const HELLO_US={
+ morning:[["Morning, {n}!","☕","Coffee, then DMs."],["Rise and shine, {n}!","☀️","Let’s get this bread."],["What’s good, {n}?","🔥","Hit those artists up."],["Yurrr {n}!","🚀","Let’s make moves."],["Morning, {n}.","🎹","Placement day vibes."]],
+ afternoon:[["Afternoon, {n}!","😎","Slide into some DMs."],["What’s up, {n}?","👀","Who’s on read?"],["Hey {n}!","💧","Hydrate, then send."],["Yurrr {n}!","💿","Keep the momentum."]],
+ evening:[["Evening, {n}!","🎧","Wrap up, then chill."],["What’s good, {n}?","🌆","Golden hour for beats."],["Evening, {n}.","💡","Studio lights on."],["Hey {n}, you got this.","😏","One more DM."]],
+ night:[["Still up, {n}?","🦉","Best beats hit after midnight."],["Late night grind, {n}?","😴","Don’t forget to sleep."]]};
+/* greeting name: for now this is you. When accounts exist, use the signed-in username here. */
+const uName=()=>cfg.uname===undefined?"RoyMadeBeats":cfg.uname;
+function greet(){
+ const d=new Date(),hr=d.getHours(),per=hr>=5&&hr<12?"morning":hr<17&&hr>=12?"afternoon":hr>=17&&hr<22?"evening":"night";
+ const n=uName(),day=Math.floor(d.getTime()/864e5)-Math.round(d.getTimezoneOffset()/-1440),
+  L=(day%2?HELLO_US:HELLO_UK)[per],g=L[Math.floor(day/2)%L.length];
+ const t=n?g[0].replace("{n}",n):g[0].replace(/,? \{n\}/,"");
+ return{t:t,e:g[1],sub:g[2]}}
+function renderHello(show){
+ const h=$("hello");if(!h)return;h.style.display="none";return;
+ const g=greet(),due=S.a.filter(isDue).length,sub=g.sub+(S.a.length?" "+(due?due+(due===1?" artist is":" artists are")+" due for a DM today.":"You’re all caught up."):"");
+ h.textContent="";h.appendChild(el("div",{class:"g"},[document.createTextNode(g.t+" "),el("span",{"aria-hidden":"true",text:g.e})]));h.appendChild(el("div",{class:"sub",text:sub}))}
+function nameBox(){
+ const i=el("input",{value:uName(),placeholder:"Your name","aria-label":"Your name",style:"width:100%"});
+ i.addEventListener("input",()=>{cfg.uname=i.value.trim();aiSave();renderHello(!(route()||pageOf()))});
+ const on=cfg.nohello!=="1";
+ return el("div",{class:"box det"},[el("div",{class:"h",text:"Greeting"}),el("label",{class:"mu",text:"Name in the greeting (RoyMadeBeats by default)"},[i]),el("div",{class:"row"},[el("button",{class:"sm"+(on?" on":""),text:on?"Playful greeting: On":"Playful greeting: Off","aria-pressed":on?"true":"false",on:{click:()=>{cfg.nohello=on?"1":"";aiSave();draw()}}})])])}
 /* ---- comfort and access ---- */
 let AX={};try{AX=JSON.parse(localStorage.getItem("ax")||"{}")}catch(e){}
 function axSave(){try{localStorage.setItem("ax",JSON.stringify(AX))}catch(e){}}
@@ -1467,6 +1569,7 @@ window.addEventListener("hashchange",()=>{setTimeout(()=>{const t=document.query
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(route()||pageOf())&&!/INPUT|TEXTAREA|SELECT/.test((document.activeElement||{}).tagName||""))history.back()});
 axPass();
 /* boot */
+if(IMPORTED)setTimeout(()=>{status("Settings imported ✓");buzz([12,50,12])},2500);
 shell();
 $("go").prepend(ic("send"));$("qlb").prepend(ic("pen"));$("nab").prepend(ic("plus"));
 try{gui(localStorage.getItem("gui")||"classic")}catch(e){}
