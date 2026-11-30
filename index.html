@@ -304,6 +304,10 @@ html[data-gui]:not([data-gui="home"]) #tabs .n,html[data-gui="home"] #tabs .n{to
 .callp .g2 input{width:100%;box-sizing:border-box;min-height:46px;min-width:0}
 .callp [role=status]{margin-top:10px}.callp [role=status]:empty{display:none}
 .callp .card{padding-top:12px!important;padding-bottom:14px!important}
+#txbar{position:fixed;z-index:36;display:none;gap:2px;padding:3px;border-radius:999px;background:var(--sf,var(--bg));box-shadow:var(--raise-s);border:var(--bw,0px) solid var(--bd,transparent);pointer-events:auto}
+#txbar.on{display:flex}
+#txbar button{width:32px;height:32px;min-height:32px;min-width:32px;padding:0;margin:0;border-radius:50%;display:grid;place-content:center;box-shadow:none}
+#txbar button svg{width:15px;height:15px;display:block}
 </style></head><body><div id="splash" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div><script>(function(){var s=document.getElementById("splash");if(!s)return;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1700)})()</script><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="hello" class="hello"></div><div id="dash"></div>
@@ -474,13 +478,28 @@ function page(a,v){
  const hotDm=S.afterDm===a.id;
  const cin=el("textarea",{rows:5,placeholder:"Paste the chat, or type what happened (what they liked, their sound, when to follow up…). Hold 🎤 to speak.","aria-label":"Chat or notes",style:"min-height:130px"});
  const cout=el("div",{class:"ans"});
- const imgs=[],cst=el("div",{class:"mu"}),fi=el("input",{type:"file",accept:"image/*,video/*",multiple:"multiple",style:"display:none","aria-label":"Add screenshots or a screen recording"});
- fi.addEventListener("change",()=>{const fl=[...fi.files];cst.textContent="Reading…";Promise.all(fl.map(f=>(/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name))?frames(f):shrink(f).then(x=>[x]))).then(r=>{r.forEach(g=>g.forEach(x=>{if(imgs.length<16)imgs.push(x)}));cst.textContent=imgs.length?imgs.length+" image"+(imgs.length>1?"s":"")+" ready (screenshots and recording frames)":"";fi.value=""}).catch(()=>{cst.textContent="Couldn’t read that file. If it’s a recording, try a screenshot instead.";fi.value=""})});
- const crun=()=>captureRun(cin.value.trim(),a,cout,hotDm,imgs);
+ const imgs=[],auds=[],cst=el("div",{class:"mu"}),fi=el("input",{type:"file",accept:"image/*,video/*,audio/*,.m4a,.mp3,.ogg,.wav,.aac,.opus,.caf",multiple:"multiple",style:"display:none","aria-label":"Add screenshots, screen recording or voice note"});
+ const mediaStatus=()=>{const p=[];if(imgs.length)p.push(imgs.length+" image"+(imgs.length>1?"s":""));if(auds.length)p.push(auds.length+" voice note"+(auds.length>1?"s":""));cst.textContent=p.length?p.join(" · ")+" ready":""};
+ fi.addEventListener("change",()=>{const fl=[...fi.files];if(!fl.length)return;cst.textContent="Reading…";
+  Promise.all(fl.map(f=>{
+   if(isAud(f)){if(f.size>25*1024*1024)return Promise.reject(new Error("Voice note too big (over 25 MB). Try a shorter clip."));return readB64(f).then(d=>({kind:"aud",mime:audioMime(f),data:d}))}
+   if(isVid(f))return frames(f).then(xs=>({kind:"img",xs}));
+   return shrink(f).then(x=>({kind:"img",xs:[x]}))
+  })).then(r=>{r.forEach(g=>{if(g.kind==="aud"){if(auds.length<6)auds.push(g)}else(g.xs||[]).forEach(x=>{if(imgs.length<16)imgs.push(x)})});mediaStatus();fi.value=""}).catch(e=>{cst.textContent=e&&e.message?e.message:"Couldn’t read that file. Try another format or a screenshot.";fi.value=""})});
+ const crun=()=>{
+  if(auds.length&&!hasAI("aud")){cout.textContent=noAI("aud");return}
+  if(!cin.value.trim()&&!imgs.length&&!auds.length){cout.textContent="Type, say, paste, add screenshots, or add a voice note first."+(hotDm?" Or tap “Just log DM’d today”.":"");return}
+  if(!auds.length)return captureRun(cin.value.trim(),a,cout,hotDm,imgs);
+  cout.textContent="Listening to voice note"+(auds.length>1?"s":"")+"…";
+  let i=0,parts=[];
+  const next=()=>{if(i>=auds.length){const extra=parts.filter(Boolean).join("\n\n");const t=[cin.value.trim(),extra].filter(Boolean).join("\n\n");captureRun(t,a,cout,hotDm,imgs);return}
+   const a0=auds[i++];
+   gem([{text:"Transcribe this voice note from a chat between a beat producer and an artist. Output only the words spoken. If you can tell speakers apart, label lines as Artist: or Producer:."},{inline_data:{mime_type:a0.mime,data:a0.data}}]).then(tr=>{parts.push(String(tr||"").trim());cout.textContent="Listening to voice note "+(i+1)+" of "+auds.length+"…";next()}).catch(e=>{limit(e,cout)})};
+  next()};
  const cmic=el("button",{class:"sm","aria-label":"Voice input",title:"Voice input"});cmic.innerHTML=WAVE;voice(cmic,cin,cout,crun,WAVE,STOPI);
  sec(hotDm?"Back from your chat?":"Capture from a chat",[
-  tip(hotDm?"Add screenshots or a screen recording of the chat, paste it, or say what happened. I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.":"Add screenshots or a screen recording of a chat, paste it, or say what happened, and I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.","tl"),cin,
-  el("div",{class:"row"},[cmic,el("button",{class:"sm",text:"Add screenshots or recording",on:{click:()=>fi.click()}}),fi,el("button",{class:"p sm",text:"Find what to save",on:{click:crun}}),hotDm?el("button",{class:"sm",text:"Just log DM’d today",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.afterDm=null;S.fmsg="✓ Saved. Last contact today.";touch(a);draw()}}}):null,hotDm?el("button",{class:"sm",text:"Skip",on:{click:()=>{S.afterDm=null;draw()}}}):null]),cst,cout]).id="cap";
+  tip(hotDm?"Add screenshots, a screen recording, or a voice note from the chat — or paste/say what happened. I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.":"Add screenshots, a screen recording, or a voice note from the chat — or paste/say what happened. I’ll pick out what to save and suggest your next follow-up. A screenshot of their Instagram profile or WhatsApp info saves their handle or number too.","tl"),cin,
+  el("div",{class:"row"},[cmic,el("button",{class:"sm",text:"Add screenshots, recording or voice note",on:{click:()=>fi.click()}}),fi,el("button",{class:"p sm",text:"Find what to save",on:{click:crun}}),hotDm?el("button",{class:"sm",text:"Just log DM’d today",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.afterDm=null;S.fmsg="✓ Saved. Last contact today.";touch(a);draw()}}}):null,hotDm?el("button",{class:"sm",text:"Skip",on:{click:()=>{S.afterDm=null;draw()}}}):null]),cst,cout]).id="cap";
  /* voice or text */
  const vin=el("input",{placeholder:"Hold 🎤 and speak, or type: “DM’d him, follow up Friday”","aria-label":"Voice or text update",class:"grow"});
  const vo=el("div",{class:"ans"});undoBar(vo);S.pnote="";S.undo=null;
@@ -809,10 +828,8 @@ function alertBar(text,pg){const o=$("abar");if(o)o.remove();
 function dueNote(test){
  const n=S.a.filter(isDue).map(a=>a.h);if(!test&&!n.length)return;
  const title=test?"Test alert":n.length+(n.length>1?" artists":" artist")+" to DM today",
-  body=test?"Due alerts are working.":n.slice(0,6).join(", ")+(n.length>6?" +"+(n.length-6)+" more":""),
-  fb=()=>alertBar(title+": "+body);
- if(!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker){fb();return}
- navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body:body,tag:"due-"+today()})).catch(fb)}
+  body=test?"Due alerts are working.":n.slice(0,6).join(", ")+(n.length>6?" +"+(n.length-6)+" more":"");
+ notify(title,body,"due-"+today(),"due")}
 function dueCheck(){
  if(cfg.alerts!=="1"||!S.a.length||cfg.lastAlert===today())return;
  const d=new Date(),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
@@ -1066,6 +1083,10 @@ function runAsk(t,o,solo){
   p="You manage a beat producer’s artist leads. Today is "+today()+". Records (id|status|interest|lastContact|nextFollowUp|lists|money|notes):\n"+db+"\n\nThe producer said: \""+t+"\"\n"+FMT+FMTN+"'Who do I follow up' means due or overdue Active artists, buyers and hot first. For updates, match the artist by id (closest handle); if unsure which artist, ask in answer and leave updates empty. If the producer says they spoke to, messaged or DM’d the artist, set last to today. Put what the artist said or what happened in note, in short plain words (no “I said”). If a follow-up time is mentioned (\"check back next week\"), set next to the real date; convert relative dates like Friday to real dates. Only change what was actually said."}
  gem([{text:p}],true).then(x=>show(JSON.parse(x.replace(/```json|```/g,"").trim()),o,solo)).catch(e=>limit(e,o))}
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u})}
+const isAud=f=>/^audio\//.test(f.type||"")||/\.(m4a|mp3|wav|ogg|opus|aac|webm|caf)$/i.test(f.name||"");
+const isVid=f=>/^video\//.test(f.type||"")||/\.(mov|mp4|m4v|webm)$/i.test(f.name||"");
+function audioMime(f){const t=(f.type||"").split(";")[0];if(/^audio\//.test(t))return t;const e=((/\.(\w+)$/.exec(f.name||"")||[])[1]||"").toLowerCase();return({m4a:"audio/mp4",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",opus:"audio/ogg",aac:"audio/aac",webm:"audio/webm",caf:"audio/x-caf"})[e]||"audio/mp4"}
+function readB64(file){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result||""),i=s.indexOf(",");res(i>=0?s.slice(i+1):s)};fr.onerror=()=>rej(new Error("Couldn’t read that file."));fr.readAsDataURL(file)})}
 function frames(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),v=document.createElement("video"),out=[];v.muted=true;v.playsInline=true;v.preload="auto";
  const done=ok=>{clearTimeout(tm);URL.revokeObjectURL(u);ok&&out.length?res(out):rej()},tm=setTimeout(()=>done(true),60000);
  v.onerror=()=>done(false);
@@ -1078,10 +1099,10 @@ function ask(){runAsk($("vq").value.trim(),$("vout"))}
 const CAPL={last:"Last contact",next:"Next follow-up",note:"Note",sound:"Sound",project:"Project",stage:"Stage",release:"Release",fee:"Fee",interest:"Interest",status:"Status",wantsToBuy:"Move to Buying list",sentPreviews:"Add to Moving forward"};
 function captureRun(t,a,o,hot,imgs){
  imgs=imgs||[];
- if(!t&&!imgs.length){o.textContent="Type, say, paste or add screenshots of what happened first."+(hot?" Or tap “Just log DM’d today”.":"");return}
+ if(!t&&!imgs.length){o.textContent="Type, say, paste, add screenshots, or add a voice note of what happened first."+(hot?" Or tap “Just log DM’d today”.":"");return}
  if(!hasAI(imgs.length?"vis":"txt")){o.textContent=noAI("txt")+(hot?" Or tap “Just log DM’d today”.":"");return}
  o.textContent="Reading…";
- const p="You help a beat producer log what happened with ONE artist. Today is "+today()+". Current record: "+JSON.stringify(toRow(a))+"\n\nBelow is a pasted chat, screenshots or frames from a screen recording of the chat (attached as images in order; recording frames overlap as the chat scrolls, so read them together as one conversation), and/or the producer’s own summary. Chat lines can come from either person. In screenshots, bubbles on the right are usually the producer’s and bubbles on the left the artist’s. Read any dates shown. "+PROF+"\n\"\"\""+t.slice(0,12000)+"\"\"\"\nReply with ONLY JSON: {\"summary\":string (one short plain line of what happened),\"update\":{\"last\":\"YYYY-MM-DD\" or null (date of the latest contact; today if it just happened),\"next\":\"YYYY-MM-DD\" or null (only if a follow-up time was mentioned or agreed),\"note\":string or null (short plain summary of what the artist said or asked),\"sound\":string or null (genres or artists they like or want),\"project\":string or null,\"stage\":string or null,\"release\":string or null,\"fee\":string or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null,\"status\":\"Active\"|\"Not Active\" or null,\"wantsToBuy\":true or null,\"sentPreviews\":true or null,\"instagram\":string or null (the artist’s Instagram username, only if clearly shown),\"whatsapp\":string or null (the artist’s phone number as digits with country code, only if clearly shown)},\"suggest\":{\"date\":\"YYYY-MM-DD\" (best date for the producer to follow up next, based on how interested the artist sounds, anything agreed, and normal pacing: hot about 2-3 days, warm about a week, cold 2-3 weeks; never in the past),\"why\":string (one short reason),\"say\":string (the next message the producer could send then, in Jeremy Miner’s NEPQ style: no pitching, one curious question that fits the stage the conversation is at, 1 to 3 sentences, using the artist’s own words)} or null (null only if the artist clearly said no or not interested)}. Only include facts clearly stated in update. Use null for everything else. Convert relative dates to real dates.";
+ const p="You help a beat producer log what happened with ONE artist. Today is "+today()+". Current record: "+JSON.stringify(toRow(a))+"\n\nBelow is a pasted chat, a transcript of one or more voice notes from the chat, screenshots or frames from a screen recording of the chat (attached as images in order; recording frames overlap as the chat scrolls, so read them together as one conversation), and/or the producer’s own summary. Chat lines and voice-note words can come from either person. In screenshots, bubbles on the right are usually the producer’s and bubbles on the left the artist’s. Read any dates shown. "+PROF+"\n\"\"\""+t.slice(0,12000)+"\"\"\"\nReply with ONLY JSON: {\"summary\":string (one short plain line of what happened),\"update\":{\"last\":\"YYYY-MM-DD\" or null (date of the latest contact; today if it just happened),\"next\":\"YYYY-MM-DD\" or null (only if a follow-up time was mentioned or agreed),\"note\":string or null (short plain summary of what the artist said or asked),\"sound\":string or null (genres or artists they like or want),\"project\":string or null,\"stage\":string or null,\"release\":string or null,\"fee\":string or null,\"interest\":\"hot\"|\"warm\"|\"light warm\"|\"cold\" or null,\"status\":\"Active\"|\"Not Active\" or null,\"wantsToBuy\":true or null,\"sentPreviews\":true or null,\"instagram\":string or null (the artist’s Instagram username, only if clearly shown),\"whatsapp\":string or null (the artist’s phone number as digits with country code, only if clearly shown)},\"suggest\":{\"date\":\"YYYY-MM-DD\" (best date for the producer to follow up next, based on how interested the artist sounds, anything agreed, and normal pacing: hot about 2-3 days, warm about a week, cold 2-3 weeks; never in the past),\"why\":string (one short reason),\"say\":string (the next message the producer could send then, in Jeremy Miner’s NEPQ style: no pitching, one curious question that fits the stage the conversation is at, 1 to 3 sentences, using the artist’s own words)} or null (null only if the artist clearly said no or not interested)}. Only include facts clearly stated in update. Use null for everything else. Convert relative dates to real dates.";
  gem([{text:p}].concat(imgs.map(d=>({inline_data:{mime_type:"image/jpeg",data:d}}))),true).then(x=>{
   const r=JSON.parse(x.replace(/```json|```/g,"").trim()),u=Object.assign({},r.update||{});
   u.last=okD(u.last)||(hot?today():"");u.next=okD(u.next);const sg=r.suggest||null,sd=sg&&okD(sg.date);let sugNext=false;if(!u.next&&sd){u.next=sd;sugNext=true}
@@ -1655,7 +1676,7 @@ function findPage(v,V){
 const callsGet=()=>{const l=lsGet("calls",[]);return Array.isArray(l)?l.filter(c=>c&&c.id&&c.w):[]};
 const callsSet=l=>lsSet("calls",l);
 const pad2=n=>String(n).padStart(2,"0");
-const fmtWhen=w=>{const d=new Date(w);if(isNaN(d))return String(w);return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
+const fmtWhen=w=>{const d=typeof parseLocal==="function"?parseLocal(w):new Date(w);if(isNaN(d))return String(w);return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
 function parseWhen(t){
  t=String(t||"").toLowerCase();const now=new Date();let d="",tm="",m;
  m=/(\d{4}-\d{2}-\d{2})/.exec(t);if(m)d=m[1];
@@ -1680,23 +1701,37 @@ function parseWhen(t){
  if(!tm){if(/\bnoon|midday\b/.test(t))tm="12:00";else if(/\bmorning\b/.test(t))tm="09:00";else if(/\bafternoon\b/.test(t))tm="14:00";else if(/\b(evening|tonight)\b/.test(t))tm="18:00"}
  if(!d&&tm){d=today();if(new Date(d+"T"+tm)<=now)d=add(1)}
  return{d:d,tm:tm}}
+function parseLocal(w){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(w||""));if(!m)return new Date(w);return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0,0)}
 function notify(title,body,tag,pg){
  const bar=()=>alertBar(title+": "+body,pg);
  if(!document.hidden)bar();
- if(!("Notification" in window)||Notification.permission!=="granted"||!navigator.serviceWorker){if(document.hidden)bar();return}
- navigator.serviceWorker.ready.then(r=>r.showNotification(title,{body:body,tag:tag,vibrate:[200,100,200],requireInteraction:true})).catch(()=>{if(document.hidden)bar()})}
+ if(!("Notification" in window)||Notification.permission!=="granted"){if(document.hidden)bar();return}
+ const opts={body:body||"",tag:tag||"at",vibrate:[200,100,200],requireInteraction:true,data:{url:location.href.split("#")[0]+(pg?"#"+pg:"")}};
+ const fallback=()=>{try{new Notification(title,opts)}catch(e){if(document.hidden)bar()}};
+ if(navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(title,opts)).catch(fallback);
+ else fallback()}
+let callTimers=[];
+function scheduleCallTimers(){
+ callTimers.forEach(clearTimeout);callTimers=[];
+ const now=Date.now();
+ callsGet().filter(c=>c&&!c.nt&&c.w).forEach(c=>{
+  const ms=parseLocal(c.w).getTime()-now;
+  if(ms>200&&ms<7*864e5)callTimers.push(setTimeout(()=>{callCheck();scheduleCallTimers()},ms+300));
+ });
+}
 function callCheck(){
- const l=callsGet(),now=new Date(),due=l.filter(c=>!c.nt&&new Date(c.w)<=now);
- if(!due.length)return;
+ const l=callsGet(),now=new Date(),due=l.filter(c=>!c.nt&&parseLocal(c.w)<=now);
+ if(!due.length){scheduleCallTimers();return}
  due.forEach(c=>{c.nt=1});callsSet(l);buzz([200,100,200]);
  notify(due.length===1?"Time to call "+due[0].name:due.length+" calls due now",due.length===1?(due[0].note||"Your reminder is up."):due.slice(0,6).map(c=>c.name).join(", "),"call-"+due[0].id,"call");
+ scheduleCallTimers();
  if(pageOf()==="call"&&!route()&&!/^(INPUT|TEXTAREA)$/.test((document.activeElement||{}).tagName||""))draw()}
 function callPage(v){
  document.title="Calls · Artist Tracker";v.classList.add("callp");
  const C=S.call=S.call||{q:"",sel:"",txt:"",d:"",t:"09:00",msg:""};
  const m0=C.msg;C.msg="";
  v.appendChild(backRow("Calls"));
- v.appendChild(tip("Pick an artist, then say or type when you want to call, like “Wednesday 3pm, about the EP”, and save. You get an alert at that time. Calls are kept on this device only: they aren’t added to your Google Sheet and won’t show on your other devices. Alerts arrive while the app is open or running in the background. A phone can’t wake a fully closed web app, so keep it open in the background.","tl"));
+ v.appendChild(tip("Pick an artist, then say or type when you want to call, like “Wednesday 3pm, about the EP”, and save. You get an alert at that time if notifications are allowed. Calls stay on this device only. Keep the app open or in the background — a phone can’t wake a fully closed web app. On iPhone, Add to Home Screen and allow notifications for the best chance of alerts.","tl"));
  /* 1. who */
  const sel=C.sel&&find(C.sel);
  const who=el("div",{class:"box det"},[el("h2",{text:"Who to call"})]);
@@ -1729,18 +1764,19 @@ function callPage(v){
   if(!a)return err("Pick an artist first, or include their name when you speak.");
   if(!C.d)return err("Add a day: say “Wednesday 3pm” or pick a date.");
   const w=C.d+"T"+(C.t||"09:00");
-  if(new Date(w)<=new Date())return err("That time has already passed. Pick a later one.");
+  if(parseLocal(w)<=new Date())return err("That time has already passed. Pick a later one.");
   const n=note.value.trim(),l=callsGet();
   l.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),aid:a.id,name:a.h,w:w,note:n});callsSet(l);
   a.log.push({d:today(),t:"Call set for "+fmtWhen(w)+(n?": "+n:"")});touch(a);
   try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+  scheduleCallTimers();
   buzz([12,50,12]);S.call={q:"",sel:"",txt:"",d:"",t:"09:00",msg:"✓ Call with "+a.h+" set for "+fmtWhen(w)+"."};draw()};
  note.addEventListener("keydown",e=>{if(e.key==="Enter")save()});
  /* after speaking: show what was heard and let the user choose what to save */
  function review(){
   rev.textContent="";const txt=note.value.trim();if(!txt)return;
   let a=sel;if(!a){const t=key(txt);S.a.forEach(x=>{const k=key(x.h);if(k.length>=3&&t.includes(k)&&(!a||k.length>key(a.h).length))a=x})}
-  const w=C.d?C.d+"T"+(C.t||"09:00"):"",past=w&&new Date(w)<=new Date(),probs=[];
+  const w=C.d?C.d+"T"+(C.t||"09:00"):"",past=w&&parseLocal(w)<=new Date(),probs=[];
   if(!a)probs.push("I couldn’t tell which artist. Pick one under “Who to call”, or say their name.");
   if(!C.d)probs.push("I didn’t catch a day. Say it again, or pick a date below.");else if(past)probs.push("That time has already passed. Pick a later one.");
   const ck=(on,dis)=>el("input",{type:"checkbox",checked:on,disabled:!!dis,style:"width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--ac,#1a9d63)"});
@@ -1758,6 +1794,7 @@ function callPage(v){
     const l=callsGet();l.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),aid:a.id,name:a.h,w:w,note:n});callsSet(l);
     try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
     if(c3.checked)a.log.push({d:today(),t:"Call set for "+fmtWhen(w)+(n?": "+n:"")});
+    scheduleCallTimers();
     out.push("call set for "+fmtWhen(w))}
    else if(c3.checked||n){a.log.push({d:today(),t:n?"Note: "+n:"Call note"});out.push("note added to "+a.h)}
    touch(a);buzz([12,50,12]);S.call={q:"",sel:"",txt:"",d:"",t:"09:00",msg:"✓ Saved for "+a.h+": "+out.join(", ")+"."};draw()};
@@ -1775,7 +1812,7 @@ function callPage(v){
  const L=callsGet().sort((x,y)=>x.w<y.w?-1:x.w>y.w?1:0),cb=el("div",{class:"box det"},[el("h2",{text:"Upcoming calls"+(L.length?" ("+L.length+")":"")})]);
  if(!L.length)cb.appendChild(el("div",{class:"mu",text:"No calls set."}));
  L.forEach(c=>{
-  const a=find(c.aid),late=new Date(c.w)<=new Date(),rm=()=>{callsSet(callsGet().filter(x=>x.id!==c.id));draw()};
+  const a=find(c.aid),late=parseLocal(c.w)<=new Date(),rm=()=>{callsSet(callsGet().filter(x=>x.id!==c.id));draw()};
   const ig=a?igOf(a):"",hasWa=!!(a&&a.wa),hasIg=!!ig;
   const pick=el("div",{class:"row",style:"margin-top:8px;display:none"});
   const showPick=()=>{
@@ -1791,16 +1828,18 @@ function callPage(v){
    el("div",{class:"row",style:"margin-top:10px"},[
     a&&(hasWa||hasIg)?el("button",{class:"sm",text:"Call",on:{click:showPick}}):null,
     el("button",{class:"p sm",text:"Done",on:{click:()=>{if(a){a.log.push({d:today(),t:"Call done"});touch(a)}rm()}}}),
-    late?el("button",{class:"sm",text:"Snooze 1h",on:{click:()=>{const l2=callsGet(),x=l2.find(z=>z.id===c.id);if(x){const t=new Date(Date.now()+36e5);x.w=iso(t)+"T"+pad2(t.getHours())+":"+pad2(t.getMinutes());x.nt=0;callsSet(l2)}draw()}}}):null,
+    late?el("button",{class:"sm",text:"Snooze 1h",on:{click:()=>{const l2=callsGet(),x=l2.find(z=>z.id===c.id);if(x){const t=new Date(Date.now()+36e5);x.w=iso(t)+"T"+pad2(t.getHours())+":"+pad2(t.getMinutes());x.nt=0;callsSet(l2);scheduleCallTimers()}draw()}}}):null,
     a?el("button",{class:"sm",text:"Artist",on:{click:()=>go(a.id)}}):null,
     el("button",{class:"sm",text:"Remove",on:{click:rm}})]),
    pick]))});
  v.appendChild(cb);
  /* 4. alerts */
  const perm=("Notification" in window)?Notification.permission:"unsupported";
+ const next=callsGet().filter(c=>!c.nt).sort((x,y)=>x.w<y.w?-1:1)[0];
  v.appendChild(el("div",{class:"box det"},[el("h2",{text:"Call alerts"}),
-  el("div",{class:"mu",text:perm==="granted"?"Notifications are on. You’ll get an alert when a call is due.":perm==="denied"?"Notifications are blocked in your browser or phone settings, so you’ll only see a banner inside the app.":perm==="default"?"Allow notifications so your phone alerts you when a call is due.":"This browser can’t show notifications, so you’ll see a banner inside the app."}),
-  el("div",{class:"row"},[perm==="default"?el("button",{class:"p sm",text:"Allow notifications",on:{click:()=>{Notification.requestPermission().then(()=>draw())}}}):null,el("button",{class:"sm",text:"Send test alert",on:{click:()=>notify("Test call alert","Call alerts are working.","call-test","call")}})])]))}
+  el("div",{class:"mu",text:perm==="granted"?"Notifications are on. You’ll get an alert when a call is due (while the app is open or in the background).":perm==="denied"?"Notifications are blocked in your browser or phone settings, so you’ll only see a banner inside the app when you open it.":perm==="default"?"Allow notifications so your phone can alert you when a call is due.":"This browser can’t show notifications, so you’ll see a banner inside the app."}),
+  next?el("div",{class:"mu",text:"Next scheduled: "+next.name+" · "+fmtWhen(next.w)}):el("div",{class:"mu",text:"No upcoming call reminders."}),
+  el("div",{class:"row"},[perm==="default"?el("button",{class:"p sm",text:"Allow notifications",on:{click:()=>{Notification.requestPermission().then(()=>draw())}}}):null,perm==="denied"?el("button",{class:"sm",text:"How to enable",on:{click:()=>alert("Open your phone’s Settings → Apps (or Safari/Chrome) → Artist Tracker (or the browser) → Notifications, and turn them on. Then return here and tap Send test alert.")}}):null,el("button",{class:"sm",text:"Send test alert",on:{click:()=>notify("Test call alert","Call alerts are working.","call-test","call")}})])]))}
 /* app shell for the Claude and ChatGPT layouts */
 IC.menu='<path d="M4 9h16M4 15h10"/>';IC.phone='<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>';IC.compose='<path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5"/><path d="M18.4 3.6a1.8 1.8 0 0 1 2.5 2.5L12 15l-3.5 1 1-3.5z"/>';IC.chat='<path d="M5 18l-1 3 3.5-1.7A8 8 0 1 0 5 18z"/>';IC.up='<path d="M12 19V5M6 11l6-6 6 6"/>';
 const VQ0=$("vq").placeholder,shellOpen=o=>document.body.classList.toggle("dopen",!!o);
@@ -1909,7 +1948,8 @@ spBoot();
 if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
-window.addEventListener("online",flush);setInterval(dueCheck,60000);setInterval(callCheck,20000);callCheck();document.addEventListener("visibilitychange",()=>{if(!document.hidden){dueCheck();callCheck()}});
+window.addEventListener("online",flush);setInterval(dueCheck,60000);setInterval(callCheck,20000);callCheck();scheduleCallTimers();document.addEventListener("visibilitychange",()=>{if(!document.hidden){dueCheck();callCheck();scheduleCallTimers()}});
+ try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="notif-click"){if(String(e.data.tag||"").indexOf("call")===0)openPage("call");else if(String(e.data.tag||"").indexOf("due")===0)openPage("due")}})}catch(x){}
 /* bottom bar: slide it down to hide it, tap or slide up the small handle to bring it back */
 (function(){
  const T=$("tabs"),R=document.documentElement,mq=matchMedia("(max-width:899px)");
@@ -1934,5 +1974,33 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>{
  let had=!!navigator.serviceWorker.controller;
  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(!had){had=true;return}const a=document.activeElement;if(a&&(/^(INPUT|TEXTAREA)$/.test(a.tagName)||a.isContentEditable))return;location.reload()})});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.afterDm){const c=$("cap");if(c)c.scrollIntoView({behavior:"smooth",block:"start"})}});
+/* small undo / redo near focused text fields (not on home) */
+(function(){
+ const U='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14l-4-4 4-4"/><path d="M5 10h8a5 5 0 0 1 0 10h-3"/></svg>';
+ const R='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l4-4-4-4"/><path d="M19 10h-8a5 5 0 0 0 0 10h3"/></svg>';
+ const bar=el("div",{id:"txbar",role:"toolbar","aria-label":"Undo and redo"});
+ const bu=el("button",{type:"button",class:"sm","aria-label":"Undo",title:"Undo"});bu.innerHTML=U;
+ const br=el("button",{type:"button",class:"sm","aria-label":"Redo",title:"Redo"});br.innerHTML=R;
+ const isText=a=>a&&((a.tagName==="TEXTAREA")||(a.tagName==="INPUT"&&!/^(checkbox|radio|file|date|time|hidden|color|range|button|submit|reset)$/i.test(a.type||""))||a.isContentEditable);
+ const doCmd=c=>{const a=document.activeElement;if(!isText(a))return;try{document.execCommand(c)}catch(e){}try{a.dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}try{a.focus()}catch(e){}};
+ bu.addEventListener("mousedown",e=>e.preventDefault());
+ br.addEventListener("mousedown",e=>e.preventDefault());
+ bu.addEventListener("click",()=>doCmd("undo"));
+ br.addEventListener("click",()=>doCmd("redo"));
+ bar.appendChild(bu);bar.appendChild(br);document.body.appendChild(bar);
+ const place=()=>{
+  const a=document.activeElement,home=!pageOf()&&!/^a-/.test(location.hash.slice(1));
+  if(!isText(a)||home||a.readOnly||a.disabled){bar.classList.remove("on");return}
+  bar.classList.add("on");
+  const r=a.getBoundingClientRect();
+  const top=Math.max(6,r.top-40),left=Math.max(6,Math.min(r.right-70,window.innerWidth-76));
+  bar.style.top=top+"px";bar.style.left=left+"px";
+ };
+ document.addEventListener("focusin",place);
+ document.addEventListener("focusout",()=>setTimeout(place,30));
+ document.addEventListener("scroll",place,true);
+ window.addEventListener("resize",place);
+ window.addEventListener("hashchange",()=>setTimeout(place,50));
+})();
 })();
 </script></body></html>

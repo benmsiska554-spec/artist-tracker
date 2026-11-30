@@ -1,7 +1,7 @@
 /* Artist Tracker service worker: network-first, so a new index.html, manifest or icon
    is picked up as soon as you are online. The cache is only the offline fallback.
    Bump V to force every device to refresh its stored copy. */
-const V="artist-tracker-v2";
+const V="artist-tracker-v3";
 const SHELL=["./","index.html","manifest.json","icon-192.png","icon-512.png","apple-touch-icon.png"];
 self.addEventListener("install",e=>{
   e.waitUntil(caches.open(V).then(c=>Promise.all(SHELL.map(u=>c.add(new Request(u,{cache:"reload"})).catch(()=>{})))).then(()=>self.skipWaiting()));
@@ -20,4 +20,19 @@ self.addEventListener("fetch",e=>{
       return res;
     }).catch(()=>caches.match(r).then(m=>m||caches.match("index.html")))
   );
+});
+/* Call / due alerts: open the app (and the right page) when the user taps a notification */
+self.addEventListener("notificationclick",e=>{
+  e.notification.close();
+  const tag=e.notification.tag||"";
+  const url=(e.notification.data&&e.notification.data.url)||"./";
+  e.waitUntil(self.clients.matchAll({type:"window",includeUncontrolled:true}).then(list=>{
+    for(const c of list){
+      if("focus" in c){
+        c.postMessage({type:"notif-click",tag:tag});
+        return c.focus();
+      }
+    }
+    if(self.clients.openWindow)return self.clients.openWindow(url);
+  }));
 });
