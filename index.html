@@ -201,7 +201,6 @@ html[data-gui="peach"] .tile:nth-child(6){background:#dfead8}html[data-gui="midn
 #navpeek{display:none}
 @media(max-width:899px){
 html:not([data-gui="claude"]):not([data-gui="chatgpt"]) #tabs{touch-action:none;transition:transform .22s ease,visibility 0s}
-html:not([data-gui="claude"]):not([data-gui="chatgpt"]) #tabs::after{content:"";position:absolute;left:50%;top:3px;width:34px;height:4px;margin-left:-17px;border-radius:4px;background:var(--mu);opacity:.35}
 html.navoff:not([data-gui="claude"]):not([data-gui="chatgpt"]) #tabs{transform:translateY(calc(100% + 40px + env(safe-area-inset-bottom,0px)));visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
 html.navoff:not([data-gui="claude"]):not([data-gui="chatgpt"]) #navpeek{display:flex;justify-content:center;align-items:flex-end;position:fixed;left:50%;margin-left:-48px;width:96px;height:30px;bottom:env(safe-area-inset-bottom,0px);z-index:31;padding:0 0 7px;background:transparent;border:0;box-shadow:none;border-radius:0;touch-action:none}
 html.navoff #navpeek i{display:block;width:60px;height:6px;border-radius:6px;background:var(--mu);opacity:.65}
@@ -230,7 +229,7 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
 .cm{padding:10px 14px;border-radius:18px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:15px}
 .cm.me{justify-self:end;background:linear-gradient(145deg,var(--g2),var(--g1));color:#fff;border-bottom-right-radius:6px}
 .cm.ai{justify-self:start;background:rgba(128,128,128,.14);border-bottom-left-radius:6px}
-.atabs{flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;margin-bottom:6px;-webkit-overflow-scrolling:touch}.atabs button{flex:0 0 auto}
+.atabs{scrollbar-width:none;-ms-overflow-style:none;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;margin-bottom:6px;-webkit-overflow-scrolling:touch}.atabs::-webkit-scrollbar,.tw::-webkit-scrollbar{display:none}.tw{scrollbar-width:none;-ms-overflow-style:none}.atabs button{flex:0 0 auto}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
@@ -463,14 +462,12 @@ function card(a){
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
- v.appendChild(el("div",{},[tip("Pinch or use the slider to zoom. Drag the bar at the right edge of a heading to resize a column (double-tap the bar to reset it). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
+ v.appendChild(el("div",{},[tip("Pinch to zoom. Drag the bar at the right edge of a heading to resize a column (double-tap the bar to reset it). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
  let W={},wrap=false;try{W=JSON.parse(localStorage.getItem("colw")||"{}")||{};wrap=localStorage.getItem("wrap")==="1"}catch(e){}
- let Z=1;try{Z=Math.min(1,Math.max(.01,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
+ const ZMIN=.2,ZMAX=2;let Z=1;try{Z=Math.min(ZMAX,Math.max(ZMIN,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
  const DW={id:130,h:150,n:220,nt:220,log:110,snd:160},dw=k=>Math.max(50,Math.round(W[k]||DW[k]||140)),saveW=()=>{try{localStorage.setItem("colw",JSON.stringify(W))}catch(e){}};
- const zr=el("input",{type:"range",min:"1",max:"100",step:"1",value:String(Math.round(Z*100)),"aria-label":"Table zoom",class:"zr"}),zb=el("span",{class:"mu zl",text:Math.round(Z*100)+"%"});
- const setZ=z=>{Z=Math.min(1,Math.max(.01,z));tbl.style.zoom=Z;zr.value=String(Math.round(Z*100));zb.textContent=Math.round(Z*100)+"%"},saveZ=()=>{try{localStorage.setItem("tz",String(Z))}catch(e){}};
- zr.addEventListener("input",()=>setZ(zr.value/100));zr.addEventListener("change",saveZ);
- v.appendChild(el("div",{class:"row zrow"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}}),zr,zb]));
+ const setZ=z=>{Z=Math.min(ZMAX,Math.max(ZMIN,z));tbl.style.zoom=Z},saveZ=()=>{try{localStorage.setItem("tz",String(Z))}catch(e){}};
+ v.appendChild(el("div",{class:"row zrow"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}})]));
  const cols=C.map(c=>el("col",{style:"width:"+dw(c[0])+"px"})),tbl=el("table",{class:"rt"+(wrap?" wr":"")}),fit=()=>{tbl.style.width=C.reduce((t,c)=>t+dw(c[0]),0)+"px"};
  const r=S.a.filter(matches);
  if(S.sort){const k=S.sort.k;r.sort((x,y)=>String(x[k]).localeCompare(String(y[k]),undefined,{numeric:true})*S.sort.d)}
@@ -487,11 +484,15 @@ function sheetView(v){
  r.forEach(a=>{const tr=el("tr");C.forEach(c=>{let val=a[c[0]];if(c[0]==="tabs")val=val.join("+");if(c[0]==="log")val=val.length+" entries";
   const td=c[0]==="id"?el("td",{},[el("a",{class:"idl",href:"#a-"+encodeURIComponent(a.id),title:"Open "+a.h,text:val,on:{click:e=>{e.preventDefault();go(a.id)}}})]):el("td",{text:val});if(c[0]!=="id"&&c[0]!=="log"){td.setAttribute("contenteditable","true");td.addEventListener("blur",()=>{const t=td.textContent.trim();if(c[0]==="tabs"){a.tabs=t.split("+").filter(Boolean)}else if(c[0]==="ig"){const n=igOf({ig:t});if(n===a.ig)return;a.ig=n;if(n)igm[a.id]=n;else delete igm[a.id];saveIgm();td.textContent=n}else if(c[0]==="wa"){const n=waOf(t);if(t&&!n){td.textContent=a.wa||"";return}if(n===a.wa)return;a.wa=n;if(n)wam[a.id]=n;else delete wam[a.id];saveWam();td.textContent=n}else if(t!==a[c[0]]){a[c[0]]=t}else return;touch(a)})}tr.appendChild(td)});tb.appendChild(tr)});
  tbl.appendChild(el("colgroup",{},cols));tbl.appendChild(el("thead",{},[th]));tbl.appendChild(tb);fit();
- const tw=el("div",{class:"tw full",style:"touch-action:pan-x pan-y"},[tbl]);tbl.style.zoom=Z;
- let d0=0,z0=1,cx=0,cy=0;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
- tw.addEventListener("touchstart",e=>{if(e.touches.length===2){const r=tw.getBoundingClientRect(),mx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left,my=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;d0=dist(e.touches);z0=Z;cx=(tw.scrollLeft+mx)/Z;cy=(tw.scrollTop+my)/Z;tw.dataset.px=mx+","+my}},{passive:true});
- tw.addEventListener("touchmove",e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();const [mx,my]=tw.dataset.px.split(",").map(Number);setZ(z0*dist(e.touches)/d0);tw.scrollLeft=cx*Z-mx;tw.scrollTop=cy*Z-my},{passive:false});
- const pend=()=>{if(d0){d0=0;try{localStorage.setItem("tz",String(Z))}catch(e){}}};tw.addEventListener("touchend",e=>{if(e.touches.length<2)pend()});tw.addEventListener("touchcancel",pend);
+ const zin=el("div",{style:"width:max-content;transform-origin:0 0;will-change:transform"},[tbl]);
+ const tw=el("div",{class:"tw full",style:"touch-action:pan-x pan-y"},[zin]);tbl.style.zoom=Z;
+ /* pinch: the table follows your fingers with a plain transform (smooth), then settles into the real zoom when you let go */
+ let d0=0,z0=1,fx=0,fy=0,mx=0,my=0,sc=1;const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ tw.addEventListener("touchstart",e=>{if(e.touches.length===2){const r=tw.getBoundingClientRect();mx=(e.touches[0].clientX+e.touches[1].clientX)/2-r.left;my=(e.touches[0].clientY+e.touches[1].clientY)/2-r.top;d0=dist(e.touches);z0=Z;sc=1;fx=(tw.scrollLeft+mx)/Z;fy=(tw.scrollTop+my)/Z;zin.style.transformOrigin=(tw.scrollLeft+mx)+"px "+(tw.scrollTop+my)+"px"}},{passive:true});
+ tw.addEventListener("touchmove",e=>{if(e.touches.length!==2||!d0)return;e.preventDefault();sc=Math.min(ZMAX/z0,Math.max(ZMIN/z0,dist(e.touches)/d0));zin.style.transform="scale("+sc+")"},{passive:false});
+ const endPinch=()=>{if(!d0)return;d0=0;zin.style.transform="";setZ(z0*sc);tw.scrollLeft=fx*Z-mx;tw.scrollTop=fy*Z-my;saveZ()};
+ tw.addEventListener("touchend",e=>{if(e.touches.length<2)endPinch()});tw.addEventListener("touchcancel",endPinch);
+ let wt=0;tw.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=tw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,gx=(tw.scrollLeft+x)/Z,gy=(tw.scrollTop+y)/Z;setZ(Z*Math.exp(-e.deltaY*.01));tw.scrollLeft=gx*Z-x;tw.scrollTop=gy*Z-y;clearTimeout(wt);wt=setTimeout(saveZ,300)},{passive:false});
  v.appendChild(tw);requestAnimationFrame(sizeSheet)}
 function sizeSheet(){const t=document.querySelector(".tw.full");if(!t)return;let pad=parseFloat(getComputedStyle(document.documentElement).paddingBottom)||0;const bar=document.getElementById("tabs"),cs=getComputedStyle(bar);if(window.innerWidth<900&&cs.position==="fixed"&&cs.display!=="none"&&!document.documentElement.classList.contains("navoff"))pad=window.innerHeight-bar.offsetTop+6;t.style.height=Math.max(240,Math.floor(window.innerHeight-t.getBoundingClientRect().top-window.scrollY-pad))+"px"}
 window.addEventListener("resize",sizeSheet);
