@@ -436,10 +436,15 @@ function composeBlock(a){
  const ta=el("textarea",{id:"dtxt",rows:4,placeholder:"Type your message here…","aria-label":"Message to send",style:"min-height:110px"});ta.value=draftOf(a);
  ta.addEventListener("input",()=>lsSet("draft:"+a.id,ta.value));
  const m=el("div",{class:"mu",role:"status"}),chk=f=>()=>{if(!ta.value.trim()){m.textContent="Type a message first.";buzz([40,60,40]);return}f()};
- const bt=[el("button",{class:"p sm",text:"Copy and open Instagram DM",on:{click:chk(()=>sendIg(a,igOf(a)))}})];
+ const logOnce=()=>{const t=ta.value.trim(),k=a.id+"|"+t;if(t&&S.lastLog!==k){S.lastLog=k;logMsg(a,"Instagram DM",t)}};
+ const cpb=el("button",{type:"button",class:"sm",title:"Copy message","aria-label":"Copy message",style:"width:44px;height:44px;padding:0;display:grid;place-items:center;flex:none"});
+ const cpIcon=()=>{cpb.innerHTML=sic("copy")};cpIcon();let cpt=0;
+ cpb.addEventListener("click",chk(()=>{const t=ta.value;clearTimeout(cpt);
+  clip(t,()=>{logOnce();cpb.innerHTML=sic("check");m.textContent="Copied. Tap Send DM, then paste it into the chat.";buzz([12,50,12]);cpt=setTimeout(()=>{cpIcon();m.textContent=""},2000)},()=>{m.textContent="Couldn’t copy automatically. Select the text and copy it."})}));
+ const bt=[el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+igOf(a),"_blank","noopener");logOnce();S.afterDm=a.id;draw()}}}),cpb];
  if(a.wa)bt.push(el("button",{class:"p sm",text:"Open WhatsApp with message",on:{click:chk(()=>sendWa(a,ta.value))}}));
  bt.push(el("button",{class:"sm",text:"Clear",on:{click:()=>{ta.value="";lsSet("draft:"+a.id,"");m.textContent=""}}}));
- return el("div",{style:"display:grid;gap:8px"},[tip("Type or paste your message, then tap a button. Instagram can’t be filled in from a link, so the message is copied: paste it into the chat and press send. WhatsApp opens with the message already filled in. Either way the message is saved in History. The app can’t send it for you or see whether you pressed send.","tl"),ta,el("div",{class:"row"},bt),m])}
+ return el("div",{style:"display:grid;gap:8px"},[tip("Type or paste your message, then tap the copy icon and Send DM. Instagram can’t be filled in from a link, so paste the copied message into the chat and press send. WhatsApp opens with the message already filled in. Either way the message is saved in History. The app can’t send it for you or see whether you pressed send.","tl"),ta,el("div",{class:"row"},bt),m])}
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
  const pg=el("div",{class:"pg"});v.appendChild(pg);
