@@ -807,6 +807,7 @@ const AIP={
  openrouter:{n:"OpenRouter",k:"okey",m:"omodel",dm:"openrouter/free",img:4,np:1,h:"Backup only. Free models there may log prompts, so it is skipped in privacy mode. Get a key at openrouter.ai/keys"}};
 const AIO=["groq","gemini","openrouter"];
 const aiSave=()=>{try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}};
+if(!cfg.fdef){cfg.fdef="1";if(!cfg.fmin&&!cfg.fmax){cfg.fmin="300";cfg.fmax="20K"}aiSave()}
 const aiPriv=()=>cfg.priv!=="0";
 function aiOk(id,t){const p=AIP[id];if(!cfg[p.k])return false;if(t==="aud"&&!p.aud)return false;if(aiPriv()&&(p.np||cfg[p.ok]!=="1"))return false;return true}
 const aiChain=t=>{const f=AIO.includes(cfg.first)?[cfg.first].concat(AIO.filter(x=>x!==cfg.first)):AIO;return f.filter(id=>aiOk(id,t))};
@@ -1086,12 +1087,13 @@ const CTRY=[["","Any country"],["MW","Malawi"],["ZA","South Africa"],["NG","Nige
 const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const FD={sel:null,cc:lsGet("fcc",""),prio:lsGet("fprio",[]).filter(c=>typeof c==="string"),msgs:{},res:lsGet("fres",[]),hide:lsGet("fhide",{}),busy:false,msg:"",run:0,box:null,count:{}};
+FD.pl=lsGet("fpl",[]).filter(p=>p&&Array.isArray(p.artists));
 function myGenres(){
  const n={};S.a.forEach(a=>{const t=String(a.snd||"")||String(a.n||"");GEN.forEach(g=>{if(g[2].test(t))n[g[0]]=(n[g[0]]||0)+1})});
  return GEN.map(g=>({g:g,n:n[g[0]]||0})).sort((x,y)=>y.n-x.n)}
 const norm=s=>String(s||"").normalize("NFKD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]/gu,"");
 function known(r){const n=norm(r.name);return S.a.some(a=>(n&&norm(a.h)===n)||(r.ig&&igOf(a)===r.ig))}
-const rkey=r=>r.mbid?"m"+r.mbid:"s"+r.sid;
+const rkey=r=>r.mbid?"m"+r.mbid:r.sid?"s"+r.sid:"n"+norm(r.name);
 /* MusicBrainz allows about one request per second */
 let mbChain=Promise.resolve(),mbLast=0;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -1118,9 +1120,14 @@ async function enrich(r,run){
  if(id){const d=await mb("artist/"+id+"?inc=url-rels",run);if(d){readLinks(r,d.relations);if(!r.cc)r.cc=d.country||""}}
  r.done=true}
 async function mbSearch(g,cc,run){
- const q="("+g[3].map(t=>'tag:"'+t+'"').join(" OR ")+")"+(cc?" AND country:"+cc:""),path="artist?query="+encodeURIComponent(q),ck=q;
- if(FD.count[ck]==null){const j=await mb(path+"&limit=1",run);FD.count[ck]=(j&&j.count)||0}
- const c=FD.count[ck];if(!c)return[];
+ const base="("+g[3].map(t=>'tag:"'+t+'"').join(" OR ")+")"+(cc?" AND country:"+cc:"");
+ const cnt=async qq=>{if(FD.count[qq]==null){const j=await mb("artist?query="+encodeURIComponent(qq)+"&limit=1",run);FD.count[qq]=(j&&j.count)||0}return FD.count[qq]};
+ let q=base,c=null;
+ const mx=folRange()[1];
+ if(mx!=null&&mx<=100000){const nq=base+" AND begin:[2012 TO *]",nc=await cnt(nq);if(nc>=25){q=nq;c=nc}}
+ if(c==null)c=await cnt(q);
+ if(!c)return[];
+ const path="artist?query="+encodeURIComponent(q);
  const off=c>25?Math.floor(Math.random()*(Math.min(c,2000)-25)):0;
  const j=await mb(path+"&limit=25&offset="+off,run);
  return((j&&j.artists)||[]).filter(x=>!/orchestra|choir/i.test(x.type||"")&&!/^(various artists|\[unknown\])$/i.test(x.name)).map(x=>({mbid:x.id,name:x.name,cc:x.country||"",place:(x.area&&x.area.name)||"",tag:g[1],src:"MusicBrainz",ig:"",sid:""}))}
@@ -1132,7 +1139,7 @@ async function spLogin(){
  const v=b64(crypto.getRandomValues(new Uint8Array(48))),st=b64(crypto.getRandomValues(new Uint8Array(12)));
  const ch=b64(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(v))));
  lsSet("sppk",{v:v,st:st});
- location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:cfg.spid,response_type:"code",redirect_uri:spRedirect(),code_challenge_method:"S256",code_challenge:ch,state:st})}
+ location.href="https://accounts.spotify.com/authorize?"+new URLSearchParams({client_id:cfg.spid,response_type:"code",redirect_uri:spRedirect(),code_challenge_method:"S256",code_challenge:ch,state:st,scope:"playlist-read-private playlist-read-collaborative"})}
 function spToken(p){
  return fetch("https://accounts.spotify.com/api/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:new URLSearchParams(Object.assign({client_id:cfg.spid},p))})
   .then(r=>r.json().then(j=>{if(!r.ok){const e=new Error(j.error_description||j.error||"Spotify sign-in failed");e.status=r.status;throw e}
@@ -1152,16 +1159,66 @@ async function spSearch(g,cc){
   const r=await fetch("https://api.spotify.com/v1/search?"+p,{headers:{Authorization:"Bearer "+a}});
   if(!r.ok)throw new Error(r.status===403?"Spotify refused the search (the app owner needs Premium, and your account must be added to the app)":r.status===429?"Spotify limit reached, try again later":"Spotify error "+r.status);
   return((await r.json()).artists||{}).items||[]};
- const off=Math.floor(Math.random()*10)*10;
+ const off=200+Math.floor(Math.random()*79)*10;
  let items=await get('genre:"'+g[4]+'"',off);
- if(!items.length&&off)items=await get('genre:"'+g[4]+'"',0);
+ if(!items.length)items=await get('genre:"'+g[4]+'"',100+Math.floor(Math.random()*10)*10);
+ if(!items.length)items=await get('genre:"'+g[4]+'"',0);
  if(!items.length)items=await get(g[4],off);
- return items.filter(Boolean).map(x=>({sid:x.id,name:x.name,cc:"",place:"",tag:g[1],src:"Spotify",ig:"",mbid:"",img:(x.images&&x.images.length&&x.images[x.images.length-1].url)||""}))}
-async function findRun(){
- const sel=GEN.filter(g=>FD.sel.has(g[0]));
- if(!sel.length){FD.msg="Pick at least one genre.";paint();return}
- const run=++FD.run,errs=[];FD.busy=true;FD.res=[];const ccs=FD.cc?[FD.cc]:FD.prio.length?FD.prio.slice(0,3):[""],cap=ccs.length>1?4:8;FD.msg=ccs.length>1?"Searching your top beat-buying countries first…":"Searching…";paint();
+ return items.filter(x=>x&&smallOk(x.followers&&x.followers.total,x.popularity)).map(x=>({sid:x.id,name:x.name,cc:"",place:"",tag:g[1],src:"Spotify",ig:"",mbid:"",f:(x.followers&&x.followers.total!=null)?x.followers.total:null,pop:x.popularity!=null?x.popularity:null,img:(x.images&&x.images.length&&x.images[x.images.length-1].url)||""}))}
+async function spA(){const t=spTok();if(!t)return"";if(Date.now()<=t.x)return t.a;try{return await spToken({grant_type:"refresh_token",refresh_token:t.r})}catch(e){return""}}
+async function spInfo(sid){try{const a=await spA();if(!a)return null;const r=await fetch("https://api.spotify.com/v1/artists/"+sid,{headers:{Authorization:"Bearer "+a}});if(!r.ok)return null;const x=await r.json();return{f:x.followers&&x.followers.total!=null?x.followers.total:null,pop:x.popularity!=null?x.popularity:null}}catch(e){return null}}
+async function spByName(n){try{const a=await spA();if(!a)return null;const r=await fetch("https://api.spotify.com/v1/search?"+new URLSearchParams({q:'artist:"'+n+'"',type:"artist",limit:"5"}),{headers:{Authorization:"Bearer "+a}});if(!r.ok)return null;const m=(((await r.json()).artists||{}).items||[]).filter(x=>x&&norm(x.name)===norm(n));if(m.length!==1)return null;const x=m[0];return{f:x.followers&&x.followers.total!=null?x.followers.total:null,pop:x.popularity!=null?x.popularity:null}}catch(e){return null}}
+const plOn=()=>cfg.fpl!=="0";
+function plPool(){const seen=new Set(),pool=[];FD.pl.forEach(p=>(p.artists||[]).forEach(a=>{const k=norm(a.name);if(!k||seen.has(k))return;seen.add(k);pool.push({sid:a.sid||"",name:a.name,cc:"",place:"",tag:"",src:"My playlist: "+(p.name||"playlist"),ig:"",mbid:""})}));return pool}
+async function plFetch(id){
+ const a=await spA();if(!a)throw new Error("Connect Spotify first (the Spotify box below).");
+ const h={headers:{Authorization:"Bearer "+a}},out=[],seen=new Set();
+ let name="Playlist",url="https://api.spotify.com/v1/playlists/"+id+"/items?limit=50";
+ try{const m=await fetch("https://api.spotify.com/v1/playlists/"+id+"?fields=name",h);if(m.ok)name=(await m.json()).name||name}catch(e){}
+ for(let n=0;n<6&&url;n++){
+  const r=await fetch(url,h);
+  if(r.status===401||r.status===403)throw new Error("Spotify won’t let the app read this playlist. It has to be one you made, and you may need to reconnect Spotify so it asks for playlist access. Or paste the artist names instead.");
+  if(r.status===404)throw new Error("Couldn’t find that playlist.");
+  if(!r.ok)throw new Error("Spotify error "+r.status);
+  const j=await r.json();
+  (j.items||[]).forEach(it=>{const t=it&&(it.item||it.track);((t&&t.artists)||[]).forEach(x=>{const k=(x&&(x.id||norm(x.name)))||"";if(!x||!x.name||!k||seen.has(k))return;seen.add(k);out.push({sid:x.id||"",name:x.name})})});
+  url=j.next||""}
+ if(!out.length)throw new Error("That playlist has no readable songs. Spotify only shares the songs of playlists you own.");
+ return{name:name,artists:out}}
+function plBox(){
+ const msg=el("div",{class:"mu",role:"status"});
+ const save=()=>lsSet("fpl",FD.pl);
+ const inp=el("input",{placeholder:"Paste a Spotify playlist link","aria-label":"Spotify playlist link",style:"flex:1;width:100%"});
+ const ta=el("textarea",{rows:3,placeholder:"Or paste artist names, one per line","aria-label":"Artist names"});
+ const fail=e=>{msg.textContent=e.message||"Couldn’t read that playlist.";if(cfg.spid&&/reconnect/i.test(msg.textContent))msg.appendChild(el("button",{class:"sm",style:"margin-left:8px",text:"Reconnect Spotify",on:{click:spLogin}}))};
+ const addLink=async()=>{
+  const m=/playlist\/([A-Za-z0-9]+)/.exec(inp.value)||/^([A-Za-z0-9]{15,})$/.exec(inp.value.trim());
+  if(!m){msg.textContent="That doesn’t look like a Spotify playlist link.";return}
+  if(FD.pl.some(p=>p.id===m[1])){msg.textContent="Already added. Use Refresh to update it.";return}
+  msg.textContent="Reading playlist…";
+  try{const r=await plFetch(m[1]);FD.pl.push({id:m[1],name:r.name,artists:r.artists});save();draw()}catch(e){fail(e)}};
+ const addNames=()=>{
+  const names=ta.value.split(/[\n,;]+/).map(x=>x.trim()).filter(x=>x&&x.length<80);
+  if(!names.length){msg.textContent="Paste at least one artist name.";return}
+  let p=FD.pl.find(x=>x.id==="names");if(!p){p={id:"names",name:"Pasted names",artists:[]};FD.pl.push(p)}
+  names.forEach(n=>{if(!p.artists.some(a=>norm(a.name)===norm(n)))p.artists.push({sid:"",name:n})});save();draw()};
+ const rows=FD.pl.map(p=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:6px"},[
+  el("div",{class:"h",text:p.name+" · "+p.artists.length+" artist"+(p.artists.length===1?"":"s")}),
+  hrow([p.id==="names"?null:fbtn("Refresh","Reads the playlist again",async()=>{msg.textContent="Reading playlist…";try{const r=await plFetch(p.id);p.name=r.name;p.artists=r.artists;save();draw()}catch(e){fail(e)}}),
+   fbtn("Remove","Takes it out of the search",()=>{if(!confirm("Remove “"+p.name+"”?"))return;FD.pl=FD.pl.filter(x=>x!==p);save();draw()})])]));
+ const pool=plPool().length;
+ return el("div",{class:"box det"},[el("div",{class:"h",text:"My playlists of smaller artists"+(FD.pl.length?" ("+FD.pl.length+")":"")}),
+  tip("Add playlists you made from smaller artists. Their artists get mixed into Find artists, and “Find from my playlists” searches only them. Spotify only shares the songs of playlists you own. If a link won’t read, paste the artist names instead.","tl"),
+  inp,hrow([fbtn("Add playlist","Reads the artists in it",addLink,1)]),ta,hrow([fbtn("Add names","Adds them to Pasted names",addNames)]),msg].concat(rows).concat([
+  FD.pl.length?hrow([fbtn(plOn()?"Mixed into searches: On":"Mixed into searches: Off","Adds a few of these to every genre search",()=>{cfg.fpl=plOn()?"0":"1";aiSave();draw()}),
+   fbtn("Find from my playlists","Only artists from these playlists ("+pool+")",()=>{if(!FD.busy)findRun(true)},1)]):null]))}
+async function findRun(only){
+ const sel=only?[]:GEN.filter(g=>FD.sel.has(g[0])),usePl=(only||plOn())&&plPool().length>0;
+ if(only&&!usePl){FD.msg="Add a playlist of smaller artists first.";paint();return}
+ if(!sel.length&&!usePl){FD.msg="Pick at least one genre.";paint();return}
+ let hid=0;const run=++FD.run,errs=[];FD.busy=true;FD.res=[];const ccs=FD.cc?[FD.cc]:FD.prio.length?FD.prio.slice(0,3):[""],cap=ccs.length>1?4:8;FD.msg=ccs.length>1?"Searching your top beat-buying countries first…":"Searching…";paint();
   const seen={},addAll=list=>{list.sort(()=>Math.random()-.5);let n=0;for(const r of list){const k=norm(r.name);if(!k||seen[k]||known(r)||FD.hide[rkey(r)]||n>=cap)continue;seen[k]=1;FD.res.push(r);n++}};
+ if(usePl){const pool=plPool().filter(r=>!known(r)&&!FD.hide[rkey(r)]);pool.sort(()=>Math.random()-.5);let n=0;for(const r of pool){const k=norm(r.name);if(seen[k])continue;seen[k]=1;FD.res.push(r);if(++n>=(only?12:6))break}}
  for(const g of sel){for(const cc of ccs){
   if(spTok()){try{const l=await spSearch(g,cc);if(run!==FD.run)return;addAll(l)}catch(e){if(!errs.includes(e.message))errs.push(e.message)}}
   try{const l=await mbSearch(g,cc,run);if(run!==FD.run)return;addAll(l)}catch(e){if(run!==FD.run)return;if(!errs.includes(e.message))errs.push(e.message)}
@@ -1170,10 +1227,11 @@ async function findRun(){
   FD.msg="Looking up Instagram links "+(i+1)+" of "+FD.res.length+"…";paint();
   try{await enrich(FD.res[i],run)}catch(e){if(run!==FD.run)return;FD.res[i].done=true}
   if(run!==FD.run)return;
-  if(known(FD.res[i])){FD.res.splice(i,1);i--}
+  if(known(FD.res[i])){FD.res.splice(i,1);i--;lsSet("fres",FD.res);continue}
+  if(spTok()&&FD.res[i].sid&&FD.res[i].f==null){const z=await spInfo(FD.res[i].sid);if(run!==FD.run)return;if(z){FD.res[i].f=z.f;FD.res[i].pop=z.pop;if(!smallOk(z.f,z.pop)){FD.res.splice(i,1);i--;hid++;lsSet("fres",FD.res);continue}}}
   lsSet("fres",FD.res)}
  FD.busy=false;
- FD.msg=(FD.res.length?FD.res.length+" new artists, "+FD.res.filter(r=>r.ig).length+" with an Instagram link. Search again for different ones.":"No new artists found. Try another genre or Any country.")+(errs.length?" "+errs.join(". ")+".":"");
+ FD.msg=(FD.res.length?FD.res.length+" new artists, "+FD.res.filter(r=>r.ig).length+" with an Instagram link. Search again for different ones.":"No new artists found. Try another genre or Any country, or add more playlists.")+(hid?" "+hid+" bigger name"+(hid>1?"s":"")+" left out.":"")+(errs.length?" "+errs.join(". ")+".":"");
  lsSet("fres",FD.res);paint()}
 const openUrl=u=>window.open(u,"_blank","noopener");
 const gSearch=q=>"https://www.google.com/search?q="+encodeURIComponent(q);
@@ -1185,7 +1243,7 @@ function findCard(r){
    :el("button",{class:"sm",text:r.done||!FD.busy?"Search for their Instagram":"Checking Instagram…",on:{click:()=>openUrl(gSearch(igQuery(r.name,"",r.tag)))}});
   const match=r.ig?(r.sid?el("span",{class:"b ok",text:"✓ same artist on Spotify"}):el("span",{class:"b warm",text:"no Spotify link found"})):null;
   return el("div",{class:"card",style:"cursor:default"},[
-   el("div",{style:"display:flex;gap:12px;align-items:center"},[pic,el("div",{style:"min-width:0"},[el("div",{},[el("span",{class:"h",text:r.name}),match]),el("div",{class:"mu",text:[r.tag,cn||r.cc||r.place,r.src].filter(Boolean).join(" · ")})])]),
+   el("div",{style:"display:flex;gap:12px;align-items:center"},[pic,el("div",{style:"min-width:0"},[el("div",{},[el("span",{class:"h",text:r.name}),match]),el("div",{class:"mu",text:[r.tag,cn||r.cc||r.place,r.src,r.f!=null?folFmt(r.f)+" Spotify followers":""].filter(Boolean).join(" · ")})])]),
    el("div",{class:"row",style:"margin-top:10px;align-items:flex-start"},[hb(r.ig?"Opens their page":"Looks them up on Google",igBtn),
     r.ig?null:hb(r.sid?"Matched to their Spotify page":"Uses their name",el("button",{class:"sm",text:"Instagram tools",on:{click:()=>pickArtist(r)}})),
     hb("Hear their music",el("button",{class:"sm",text:r.sid?"Spotify":"Search Spotify",on:{click:()=>openUrl(spUrl(r))}})),
@@ -1269,12 +1327,14 @@ const folFmt=n=>n>=1e6?+(n/1e6).toFixed(1)+"M":n>=1e3?+(n/1e3).toFixed(1)+"K":St
 const folRange=()=>{let a=folNum(cfg.fmin),b=folNum(cfg.fmax);if(a!=null&&b!=null&&a>b){const t=a;a=b;b=t}return[a,b]};
 const folSet=()=>folRange().some(x=>x!=null);
 const folIn=n=>{const r=folRange();return n==null||((r[0]==null||n>=r[0])&&(r[1]==null||n<=r[1]))};
+const popMax=()=>{const m=folRange()[1];return m==null?100:m<=5000?25:m<=20000?40:m<=100000?55:100};
+const smallOk=(f,pop)=>f!=null?folIn(f):pop!=null?pop<=popMax():true;
 function folBox(){
  const set=(a,b)=>{cfg.fmin=a;cfg.fmax=b;aiSave();draw()};
  const inp=(k,ph)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,"aria-label":ph,class:"grow",style:"flex-basis:110px"});i.addEventListener("change",()=>{cfg[k]=i.value.trim();aiSave();draw()});return i};
  const P=[["Any","","","No limit"],["Under 1K","","999","Just starting"],["1K–5K","1K","5K","Small"],["5K–20K","5K","20K","Growing"],["300–20K","300","20K","My routine"],["20K–100K","20K","100K","Established"],["100K+","100K","","Big"]];
  return el("div",{class:"det",style:"padding:0 2px;margin:0 0 14px;background:none;box-shadow:none;border:0"},[el("div",{class:"h",text:"Follower range"}),
-  tip("Applies to Screenshot to leads and Check a reel, when a follower count is visible (profile screenshots show it). Database and Google searches can’t be filtered this way.","tl"),
+  tip("Keeps big names out of Screenshot to leads and Check a reel when a follower count is visible. Starts at 300 to 20K. Pick Any to switch it off. Spotify stopped sharing follower counts with apps like this, so Spotify results can’t be filtered by size.","tl"),
   hrow(P.map(p=>{const on=(cfg.fmin||"")===p[1]&&(cfg.fmax||"")===p[2];return hb(p[3],el("button",{class:"sm"+(on?" on":""),"aria-pressed":on?"true":"false",text:p[0],on:{click:()=>set(p[1],p[2])}}))})),
   el("div",{class:"row"},[inp("fmin","Minimum, e.g. 500"),inp("fmax","Maximum, e.g. 10K")]),
   tip("Or type your own range above.","tl"),
@@ -1326,7 +1386,10 @@ function namesRun(files){
     if(known({name:n})||FD.hide["n"+k]){skipped.add(k);return}
     if(N.list.some(y=>norm(y)===k))return;N.list.push(n);added++})})
   .catch(e=>{bad++;err=e&&e.all?e.all.join(" · "):"Try a clearer screenshot."})),Promise.resolve())
- .then(()=>{N.busy=false;N.msg=added+" new artist"+(added===1?"":"s")+" found"+(skipped.size?", "+skipped.size+" skipped (already in your list or hidden)":"")+"."+(bad?" Some screenshots couldn’t be read. "+err:"");show()})}
+ .then(async()=>{let hid=0;
+  if(spTok()){N.sz=N.sz||{};N.msg="Checking artist sizes…";show();
+   for(const n of N.list.slice()){if(N.sz[n])continue;const z=await spByName(n);if(z){N.sz[n]=z;if(!smallOk(z.f,z.pop)){N.list=N.list.filter(x=>x!==n);hid++}}}}
+  N.busy=false;const ad=Math.max(0,added-hid);N.msg=ad+" new artist"+(ad===1?"":"s")+" found"+(hid?", "+hid+" bigger name"+(hid>1?"s":"")+" left out":"")+(skipped.size?", "+skipped.size+" skipped (already in your list or hidden)":"")+"."+(bad?" Some screenshots couldn’t be read. "+err:"");show()})}
 /* Find artists: a hub with grouped methods; every method opens on its own page with its own list */
 function isFind(){return pageOf().indexOf("find")===0}
 function findBack(){if(S.nav){S.nav=false;history.back()}else location.hash="find"}
@@ -1363,6 +1426,7 @@ function dbPage(v){
   document.title="Search databases · Artist Tracker";
   v.appendChild(backRow("Search music databases",findBack));
   v.appendChild(genreBox({cc:true,run:true}));
+  v.appendChild(plBox());
   v.appendChild(prioBox());
   v.appendChild(spConnect());
   FD.box=el("div");v.appendChild(FD.box);paint()}
@@ -1374,17 +1438,17 @@ function spPage(v){
   const fi=el("input",{type:"file",accept:"image/*",multiple:"multiple",style:"display:none","aria-label":"Screenshots of Spotify suggestions"});
   fi.addEventListener("change",()=>{const f=[...fi.files].slice(0,9);fi.value="";if(f.length)namesRun(f)});
   const drop=n=>{N.list=N.list.filter(x=>x!==n);draw()};
-  const found=N.list.filter(n=>!known({name:n})).map(n=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:6px"},[el("div",{class:"h",text:n}),hrow([
+  const found=N.list.filter(n=>!known({name:n})).map(n=>el("div",{style:"border-top:1px solid var(--ln);padding-top:10px;display:grid;gap:6px"},[el("div",{class:"h",text:n+(N.sz&&N.sz[n]&&N.sz[n].f!=null?" · "+folFmt(N.sz[n].f)+" Spotify followers":"")}),hrow([
    fbtn("Find Instagram","Google, matched to this Spotify artist",()=>openUrl(gSearch(igQuery(n,"",g[1])+" spotify"))),
    fbtn("Instagram tools","Opens tools for this artist",()=>pickArtist({name:n,tag:g[1]})),
    fbtn("Spotify","Check it is the same artist",()=>openUrl(spUrl({name:n}))),
    fbtn("+ Add","Saves as new artist",()=>{findAdd({name:n,ig:"",tag:g[1],src:"Spotify suggestions"});N.msg=find(key(n))?"✓ Added "+n+".":"Couldn’t add "+n+".";drop(n)}),
    fbtn("Hide","Never suggest again",()=>{FD.hide["n"+norm(n)]=1;lsSet("fhide",FD.hide);drop(n)})]),firstMsg("n"+norm(n),()=>({name:n,tag:g[1],src:"Spotify suggestions"}))]));
   v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"1. Find an artist on Spotify"}),
-   tip("Pick an artist, check their Instagram, and DM them if they’re in your range (mostly 300 to 9K, up to 20K).","tl"),
+   tip("Pick a smaller artist, not a big name, check their Instagram, and DM them if they’re in your range (mostly 300 to 9K, up to 20K).","tl"),
    hrow([fbtn("Search Spotify","Find a starting artist (first genre ticked)",()=>openUrl("https://open.spotify.com/search/"+encodeURIComponent(word)+"/artists"),1)])]));
   v.appendChild(el("div",{class:"box det"},[el("div",{class:"row",style:"justify-content:space-between;align-items:flex-start"},[el("div",{class:"h",text:"2. Playlist refresh"+(found.length?" ("+found.length+")":"")}),clearBtn((N.list.length||N.msg)&&!N.busy?1:0,()=>{FD.names=null;draw()})]),
-   tip("Make a playlist in their name, add their songs, then refresh the suggestions. Screenshot them and I’ll list the artists you don’t have yet. Each name gets Instagram searches matched to that Spotify artist.","tl"),
+   tip("Make a playlist in their name with a smaller artist’s songs, then refresh the suggestions. Screenshot them and I’ll list the artists you don’t have yet. Each name gets Instagram searches matched to that Spotify artist.","tl"),
    hrow([fbtn(N.busy?"Reading…":"Read suggestions","Names from screenshots",()=>{if(N.busy)return;if(!hasAI("vis")){FD.names={list:N.list,msg:noAI("vis")};draw();return}fi.click()},1)]),fi,
    N.msg?el("div",{class:"mu",role:"status",text:N.msg}):null].concat(found)))}
 function shotsPage(v){
@@ -1435,11 +1499,13 @@ function webPage(v){
   v.appendChild(genreBox({cc:true,first:true}));
   const word=g[4],tag=word.replace(/&/g,"n").replace(/[^a-z0-9]/gi,""),qq=t=>encodeURIComponent(t);
   v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Smaller, newer artists: "+g[1]+(place?", "+place:"")}),
-   tip("These open a live search so you can browse. Uses the first genre ticked.","tl"),
+   tip("These open a live search so you can browse. Uses the first genre ticked. For playlists, skip big editorial lists: ones with under about 5K saves usually feature smaller artists.","tl"),
    hrow([
     fbtn("Instagram #"+tag+"artist","Posts tagged by artists",()=>openUrl("https://www.instagram.com/explore/tags/"+tag+"artist/")),
     fbtn("Instagram profiles via Google","Finds profiles mentioning new singles",()=>openUrl(gSearch('site:instagram.com "'+word+'" (singer OR artist) "new single"'+(place?' "'+place+'"':"")))),
-    fbtn("Spotify playlists","Browse small new-music lists",()=>openUrl("https://open.spotify.com/search/"+qq(("new "+word+" "+place).trim())+"/playlists"))])]));
+    fbtn("Playlists: unsigned","Lists of independent artists",()=>openUrl("https://open.spotify.com/search/"+qq(("unsigned "+word+" artists "+place).trim())+"/playlists")),
+    fbtn("Playlists: underground","Hidden gems, not big names",()=>openUrl("https://open.spotify.com/search/"+qq(("underground "+word+" "+place).trim())+"/playlists")),
+    fbtn("Playlists: new independent","Fresh releases from small acts",()=>openUrl("https://open.spotify.com/search/"+qq(("independent new "+word+" artists "+place).trim())+"/playlists"))])]));
   v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"Looking for beats or working on a project"}),
    tip("Search, screenshot the posts that fit, then collect the handles on the Screenshot to leads page. Check a Threads handle matches their Instagram.","tl"),
    hrow(["looking for beats","working on my EP"].reduce((a,t)=>a.concat([
@@ -1486,7 +1552,8 @@ function prioBox(){
 function findHub(v){
   document.title="Find artists · Artist Tracker";
   v.appendChild(backRow("Find artists"));
-  v.appendChild(tip("Pick a method. Each one opens on its own page, with its own results and a Clear list button.","tl"));
+  v.appendChild(tip("Everything here looks for smaller artists, not big names. Pick a method. Each one opens on its own page, with its own results and a Clear list button.","tl"));
+  v.appendChild(folBox());
   const n={db:FD.res.length,sp:((FD.names||{}).list||[]).length,shots:((FD.leads||{}).list||[]).length,reel:FD.reel&&FD.reel.r?1:0};
   const row=(page,title,text,c)=>el("button",{class:"fm",on:{click:()=>openPage(page)}},[el("span",{class:"ft"},[el("span",{class:"h",text:title}),c?el("span",{class:"b",text:String(c)}):null]),el("span",{class:"mu",text:text})]);
   const grp=(t,rows)=>v.appendChild(el("div",{class:"box det"},[el("h2",{class:"fg",text:t})].concat(rows)));
