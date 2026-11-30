@@ -407,7 +407,7 @@ function guiPicker(){const cur=(()=>{try{return localStorage.getItem("gui")||"cl
   return el("button",{class:"gt"+(cur===k?" on":""),"aria-pressed":cur===k?"true":"false","aria-label":g.n+" style",on:{click:()=>{gui(k);draw()}}},[
    el("div",{class:"pv",style:"background:"+c[0]},[el("i",{style:"width:38%;height:24px;background:"+c[1]+";border:1px solid rgba(128,128,128,.25)"}),el("i",{style:"width:14px;height:14px;border-radius:50%;background:"+c[2]}),el("i",{style:"width:22%;height:6px;background:"+c[3]+";opacity:.7"})]),
    el("div",{class:"nm",text:(cur===k?"✓ ":"")+g.n}),el("div",{class:"ds",text:g.d})])}))}
-const IC={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',grid:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 4v16"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',flame:'<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',bag:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',dollar:'<path d="M12 3v18M16 7.5c-1-1.2-2.5-1.8-4-1.8-2.2 0-4 1.2-4 3s1.5 2.5 4 3 4 1.2 4 3-1.8 3-4 3c-1.6 0-3.2-.7-4.2-2"/>',send:'<path d="M4 12l16-8-6 16-3-7-7-1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18l-4 1z"/>',home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8z"/>'};
+const IC={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',grid:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 4v16"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',flame:'<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',bag:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',dollar:'<path d="M12 3v18M16 7.5c-1-1.2-2.5-1.8-4-1.8-2.2 0-4 1.2-4 3s1.5 2.5 4 3 4 1.2 4 3-1.8 3-4 3c-1.6 0-3.2-.7-4.2-2"/>',send:'<path d="M4 12l16-8-6 16-3-7-7-1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18l-4 1z"/>',home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8z"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'};
 const ic=n=>{const s=el("span",{class:"ic","aria-hidden":"true"});s.innerHTML='<svg viewBox="0 0 24 24">'+(IC[n]||"")+'</svg>';return s};
 
 /* ---- personal task list: stored locally on this device ---- */
@@ -488,20 +488,32 @@ function incompleteNewArtists(){return S.a.map(a=>({artist:a,missing:newArtistMi
 function newArtistReminder(){
  if(cfg.newArtistAlerts!=="1")return null;
  const items=incompleteNewArtists();if(!items.length)return null;
- const b=el("div",{class:"box det",style:"border:1px solid var(--ac);gap:8px"},[
-  el("div",{class:"row",style:"justify-content:space-between"},[el("div",{class:"h",text:"New artists need details · "+items.length}),el("span",{class:"b warm",text:"Reminder on"})]),
-  tip("These recently added artists still have blank profile details. Open each one to fill in what you know.","tl")
+ return el("button",{class:"box det",style:"width:100%;text-align:left;border:1px solid var(--ac);gap:8px;display:grid;cursor:pointer",on:{click:()=>openPage("new-reminders")}},[
+  el("div",{class:"row",style:"justify-content:space-between;width:100%"},[
+   el("div",{class:"row",style:"gap:9px"},[ic("bell"),el("div",{class:"h",text:"New artist reminder"})]),
+   el("span",{class:"b warm",text:String(items.length)})
+  ]),
+  tip("Artists need details","tl")
  ]);
- items.forEach(x=>b.appendChild(el("button",{class:"sm",style:"width:100%;justify-content:space-between;text-align:left",on:{click:()=>go(x.artist.id)}},[el("span",{text:x.artist.h}),el("span",{class:"mu",text:x.missing.join(" · ")})])));
- return b;
+}
+function newArtistRemindersPage(v){
+ document.title="New artist reminders · Artist Tracker";
+ v.className="lst";v.appendChild(backRow("New artist reminders",()=>{S.sy=0;location.hash=""}));
+ const items=incompleteNewArtists();
+ if(!items.length){v.appendChild(el("div",{class:"box det"},[el("div",{class:"h",text:"You’re all caught up"}),el("div",{class:"mu",text:"There are no newly added artists missing profile details."})]));return}
+ v.appendChild(el("div",{class:"mu",text:items.length+" artist"+(items.length===1?"":"s")+" still need profile details. Tap an artist to open their profile."}));
+ items.forEach(x=>v.appendChild(el("button",{class:"box det",style:"width:100%;text-align:left;display:grid;gap:7px",on:{click:()=>go(x.artist.id)}},[
+  el("div",{class:"row",style:"justify-content:space-between;width:100%"},[el("div",{class:"h",text:x.artist.h}),el("span",{class:"mu",text:x.missing.length+" missing"})]),
+  el("div",{class:"mu",text:x.missing.join(" · " )}),
+  el("div",{class:"row",style:"justify-content:flex-end;width:100%"},[el("span",{class:"mu",text:"Open profile →"})])
+ ])));
 }
 function newArtistCheck(){
  if(cfg.newArtistAlerts!=="1")return;
  const items=incompleteNewArtists();if(!items.length)return;
  const day=today();if(cfg.newArtistAlertDay===day)return;
  cfg.newArtistAlertDay=day;try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}
- const names=items.slice(0,6).map(x=>x.artist.h).join(", ")+(items.length>6?" +"+(items.length-6)+" more":"");
- notify(items.length+" new artist"+(items.length===1?"":"s")+" need details",names,"new-artists-"+day,"");
+ notify("New artist reminder",items.length+" artist"+(items.length===1?"":"s")+" need details. Tap to review.","new-artists-"+day,"new-reminders");
 }
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
@@ -970,11 +982,11 @@ function alertBox(){
   el("div",{class:"row"},[el("button",{class:"sm",text:"Send test alert",on:{click:()=>{ask().then(()=>dueNote(true))}}})]),
   el("div",{class:"divider"}),
   el("div",{class:"mu",style:"font-weight:600",text:"New artist detail reminders"}),
-  tip("When enabled, the Home screen lists every newly added artist with missing profile details. You’ll also get a daily notification while the app is open or running in the background. It cannot wake a fully closed app. Details are considered filled when Instagram, WhatsApp (or No WhatsApp), interest, project, stage, sound/references, release and notes are entered.","tl"),
+  tip("When enabled, a New artist reminder appears on the Home screen. Tap it to see newly added artists with missing profile details, then tap an artist to open their profile. You’ll also get a daily notification while the app is open or running in the background. It cannot wake a fully closed app. Details are considered filled when Instagram, WhatsApp (or No WhatsApp), interest, project, stage, sound/references, release and notes are entered.","tl"),
   el("div",{class:"row"},[el("button",{class:"sm"+(cfg.newArtistAlerts==="1"?" on":""),text:cfg.newArtistAlerts==="1"?"New artist reminders: On":"New artist reminders: Off",on:{click:()=>{cfg.newArtistAlerts=cfg.newArtistAlerts==="1"?"":"1";cfg.newArtistAlertDay="";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}if(cfg.newArtistAlerts==="1")ask().then(()=>{newArtistCheck();draw()});else draw()}}})])])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
-const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks"];
+const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks","new-reminders"];
 const pageOf=()=>{const h=location.hash.slice(1);return PAGES.includes(h)?h:""};
 function openPage(p){S.sy=window.scrollY;S.nav=true;location.hash=p}
 function backRow(title,fn){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:fn||back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
@@ -1000,6 +1012,7 @@ function draw0(){
  if(V==="new"){newPage(v);return}
  if(V==="call"){callPage(v);return}
  if(V==="tasks"){tasksPage(v);return}
+ if(V==="new-reminders"){newArtistRemindersPage(v);return}
  if(V==="find"||V.indexOf("find-")===0){findPage(v,V);return}
  if(!V){document.title="Artist Tracker";dash(DH);return}
  S.tab=V;
