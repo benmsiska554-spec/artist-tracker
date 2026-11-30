@@ -470,10 +470,44 @@ function tasksPage(v){
  });
  v.appendChild(form);v.appendChild(list);persist();
 }
+function newArtistMissing(a){
+ const added=(a.log||[]).some(x=>/^Added(?:\b| by)/i.test(String(x.t||"")));
+ if(!added)return [];
+ const missing=[];
+ if(!String(a.ig||"").trim())missing.push("Instagram");
+ if(!a.wa&&!a.nowa)missing.push("WhatsApp");
+ if(!a.il)missing.push("Interest");
+ if(!a.pt)missing.push("Project");
+ if(!a.sg)missing.push("Stage");
+ if(!a.snd)missing.push("Sound / references");
+ if(!a.rel)missing.push("Release");
+ if(!a.n)missing.push("Notes");
+ return missing;
+}
+function incompleteNewArtists(){return S.a.map(a=>({artist:a,missing:newArtistMissing(a)})).filter(x=>x.missing.length)}
+function newArtistReminder(){
+ if(cfg.newArtistAlerts!=="1")return null;
+ const items=incompleteNewArtists();if(!items.length)return null;
+ const b=el("div",{class:"box det",style:"border:1px solid var(--ac);gap:8px"},[
+  el("div",{class:"row",style:"justify-content:space-between"},[el("div",{class:"h",text:"New artists need details · "+items.length}),el("span",{class:"b warm",text:"Reminder on"})]),
+  tip("These recently added artists still have blank profile details. Open each one to fill in what you know.","tl")
+ ]);
+ items.forEach(x=>b.appendChild(el("button",{class:"sm",style:"width:100%;justify-content:space-between;text-align:left",on:{click:()=>go(x.artist.id)}},[el("span",{text:x.artist.h}),el("span",{class:"mu",text:x.missing.join(" · ")})])));
+ return b;
+}
+function newArtistCheck(){
+ if(cfg.newArtistAlerts!=="1")return;
+ const items=incompleteNewArtists();if(!items.length)return;
+ const day=today();if(cfg.newArtistAlertDay===day)return;
+ cfg.newArtistAlertDay=day;try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}
+ const names=items.slice(0,6).map(x=>x.artist.h).join(", ")+(items.length>6?" +"+(items.length-6)+" more":"");
+ notify(items.length+" new artist"+(items.length===1?"":"s")+" need details",names,"new-artists-"+day,"");
+}
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
  D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:cfg.nohello==="1"?(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):greet().t+" "+greet().e}),el("div",{class:"sub",text:(cfg.nohello==="1"?"":greet().sub+" ")+(!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due.")}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
+ const reminder=newArtistReminder();if(reminder)D.appendChild(reminder);
  const tiles=[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""],["Calls",callsGet().length,"phone","call",""],["Tasks",taskList().length,"list","tasks",""]];
  let tileOrder=[];try{tileOrder=JSON.parse(localStorage.getItem("tileOrder")||"[]")}catch(e){}
  const byName=new Map(tiles.map(x=>[x[0],x]));tiles.sort((a,b)=>{const ai=tileOrder.indexOf(a[0]),bi=tileOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
@@ -488,7 +522,7 @@ function call(body){
 function cache(){try{localStorage.setItem("rows",JSON.stringify(S.a.map(toRow)))}catch(e){}}
 function saveDirty(){try{localStorage.setItem("dirty",JSON.stringify(Object.keys(S.dirty)))}catch(e){}}
 function loadDirty(){try{JSON.parse(localStorage.getItem("dirty")||"[]").forEach(i=>{S.dirty[i]=1})}catch(e){}}
-function load(){status("Loading…");return call().then(j=>{const keep=Object.keys(S.dirty).map(find).filter(Boolean),km=new Map(keep.map(a=>[a.id,a]));S.a=j.rows.map(fromRow).map(a=>km.get(a.id)||a);keep.forEach(a=>{if(!S.a.includes(a))S.a.push(a)});mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw();dueCheck();if(Object.keys(S.dirty).length)flush()}).catch(e=>{status(Object.keys(S.dirty).length?"Offline. Changes saved on this device.":"Offline: showing saved copy");draw();dueCheck()})}
+function load(){status("Loading…");return call().then(j=>{const keep=Object.keys(S.dirty).map(find).filter(Boolean),km=new Map(keep.map(a=>[a.id,a]));S.a=j.rows.map(fromRow).map(a=>km.get(a.id)||a);keep.forEach(a=>{if(!S.a.includes(a))S.a.push(a)});mergeIg(true);cache();status("Synced "+new Date().toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"}));draw();dueCheck();newArtistCheck();if(Object.keys(S.dirty).length)flush()}).catch(e=>{status(Object.keys(S.dirty).length?"Offline. Changes saved on this device.":"Offline: showing saved copy");draw();dueCheck();newArtistCheck()})}
 let ft=null;
 function fixLists(a){if(a.tabs.includes("Buying")&&a.tabs.includes("Moving"))a.tabs=a.tabs.filter(x=>x!=="Moving")}
 function setList(a,k){if(k==="Buying"){a.tabs=a.tabs.filter(x=>x!=="Moving");if(!a.tabs.includes("Buying"))a.tabs.push("Buying")}else if(k==="Moving"){if(!a.tabs.includes("Buying")&&!a.tabs.includes("Moving"))a.tabs.push("Moving")}}
@@ -898,7 +932,12 @@ function settings(v){
  const T=S.setTab||"sync";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"],["access","Access"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
  if(T==="access"){v.appendChild(accessBox());return}
- if(T==="ai"){v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return}
+ if(T==="ai"){
+  const g=el("textarea",{rows:4,placeholder:"Default guidance for message ideas… e.g. Keep messages relaxed and personal, avoid hard selling, ask one thoughtful question.","aria-label":"Default AI message guidance"});g.value=cfg.ideaGuide||"";
+  g.addEventListener("input",()=>{cfg.ideaGuide=g.value;try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});
+  v.appendChild(el("div",{class:"box det"},[el("h2",{text:"Message idea instructions"}),tip("These instructions are added whenever the AI generates a message idea for an artist. You can add more specific instructions on each artist’s Message tab too.","tl"),g,el("div",{class:"mu",text:"Saved automatically on this device."})]));
+  v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return
+ }
  if(T==="look"){v.appendChild(nameBox());v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
  const ST=S.syncTab||"connect";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:8px;gap:4px;flex-wrap:nowrap"},[["connect","Connect"],["file","File"],["link","Link"],["alerts","Alerts"],["tidy","Tidy"]].map(x=>el("button",{class:"sm"+(ST===x[0]?" on":""),"aria-pressed":ST===x[0]?"true":"false",style:"font-size:11.5px;padding:4px 9px;min-height:0;height:auto;line-height:1.2;flex:0 0 auto;box-shadow:none",text:x[1],on:{click:()=>{S.syncTab=x[0];draw()}}}))));
@@ -928,7 +967,11 @@ function alertBox(){
   el("div",{class:"row"},[el("button",{class:"sm"+(on?" on":""),text:on?"Alerts: On":"Alerts: Off",on:{click:()=>{if(on){cfg.alerts="";aiSave();draw();return}cfg.alerts="1";cfg.lastAlert="";aiSave();ask().then(()=>draw())}}}),
    el("label",{class:"mu"},[document.createTextNode("Alert at "),t])]),
   el("div",{class:"mu",text:perm==="granted"?"Notifications are allowed.":perm==="denied"?"Notifications are blocked in your browser settings, so you will see a banner inside the app instead.":perm==="default"?"Tap Alerts: On, then allow notifications when asked.":"This browser can’t show notifications, so you will see a banner inside the app instead."}),
-  el("div",{class:"row"},[el("button",{class:"sm",text:"Send test alert",on:{click:()=>{ask().then(()=>dueNote(true))}}})])])}
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Send test alert",on:{click:()=>{ask().then(()=>dueNote(true))}}})]),
+  el("div",{class:"divider"}),
+  el("div",{class:"mu",style:"font-weight:600",text:"New artist detail reminders"}),
+  tip("When enabled, the Home screen lists every newly added artist with missing profile details. You’ll also get a daily notification while the app is open or running in the background. It cannot wake a fully closed app. Details are considered filled when Instagram, WhatsApp (or No WhatsApp), interest, project, stage, sound/references, release and notes are entered.","tl"),
+  el("div",{class:"row"},[el("button",{class:"sm"+(cfg.newArtistAlerts==="1"?" on":""),text:cfg.newArtistAlerts==="1"?"New artist reminders: On":"New artist reminders: Off",on:{click:()=>{cfg.newArtistAlerts=cfg.newArtistAlerts==="1"?"":"1";cfg.newArtistAlertDay="";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}if(cfg.newArtistAlerts==="1")ask().then(()=>{newArtistCheck();draw()});else draw()}}})])])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
 const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks"];
@@ -968,11 +1011,11 @@ $("nab").addEventListener("click",()=>{S.sy=window.scrollY;S.nav=true;location.h
 document.querySelectorAll("#ql [data-d]").forEach(b=>b.addEventListener("click",()=>{$("qx").value=add(+b.dataset.d)}));
 $("qs").addEventListener("click",()=>{
  const h=$("qn").value.trim();if(!h){$("qm").textContent="Enter an artist.";return}
- let a=find(key(h));
- if(!a){a={id:key(h),h:h,st:"Active",il:"",last:"",nx:"",nt:"",tabs:["Main"],fee:"",paid:"",rem:"",fu:"",rk:"",step:"",pt:"",sg:"",rel:"",snd:"",rr:"",n:"",w:"0",ig:"",log:[]};S.a.push(a)}
+ let a=find(key(h)),wasNew=!a;
+ if(!a){a={id:key(h),h:h,st:"Active",il:"",last:"",nx:"",nt:"",tabs:["Main"],fee:"",paid:"",rem:"",fu:"",rk:"",step:"",pt:"",sg:"",rel:"",snd:"",rr:"",n:"",w:"0",ig:"",log:[{d:today(),t:"Added by quick log"}]};S.a.push(a)}
  if($("qd").checked)a.last=today();if($("qx").value){a.nx=$("qx").value;a.nt=""}
  const t=$("qt").value.trim();if(t)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;
- a.log.push({d:today(),t:"Logged"+(t?": "+t:"")});touch(a);$("qm").textContent="Saved "+a.h;$("qn").value="";$("qt").value="";$("qx").value="";draw()});
+ a.log.push({d:today(),t:(wasNew?"Added and logged":"Logged")+(t?": "+t:"")});touch(a);$("qm").textContent="Saved "+a.h;$("qn").value="";$("qt").value="";$("qx").value="";draw()});
 /* voice + AI */
 /* AI providers (free tiers): Mistral, Groq, Gemini, OpenRouter */
 const AIP={
@@ -1063,13 +1106,16 @@ function ideaBlock(a,say,ctx){
  const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old,by:gem.by||""}};
  if(say&&!(I[a.id]&&I[a.id].cur===say))keep(say);
  const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),ud=el("button",{class:"sm",text:"Use in draft"}),nb=el("button",{class:"sm"});
+ const guide=el("textarea",{rows:2,placeholder:"Guide the AI for this artist (e.g. keep it playful, avoid sounding salesy, mention their latest single)…","aria-label":"Instructions for message idea AI"});
+ guide.value=lsGet("ideaGuide:"+a.id,"")||"";
+ guide.addEventListener("input",()=>lsSet("ideaGuide:"+a.id,guide.value));
  const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";ud.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
  cp.addEventListener("click",()=>{if(I[a.id]&&I[a.id].cur){copyText(I[a.id].cur,cp);logMsg(a,"Copied message idea",I[a.id].cur)}});
  ud.addEventListener("click",()=>{const c=I[a.id]&&I[a.id].cur;if(!c)return;lsSet("draft:"+a.id,c);const t=document.getElementById("dtxt");if(t)t.value=c;msg.textContent="Added to Write and send."});
  nb.addEventListener("click",()=>{
   if(!hasAI("txt")){msg.textContent=noAI("txt");return}
   const pv=I[a.id]||{old:[]},c=(ctx&&ctx())||{};nb.disabled=true;msg.textContent="Thinking…";
-  const p="You help a beat producer write the next message to ONE artist. Today is "+today()+". Current summary: "+JSON.stringify(ideaRec(a))
+  const p="You help a beat producer write the next message to ONE artist. Today is "+today()+". Follow these additional instructions from the producer when relevant: "+String(cfg.ideaGuide||"No additional global guidance.")+". Artist-specific guidance: "+String(guide.value||"No artist-specific guidance.")+". These instructions guide tone, strategy and content but do not override factual accuracy or the artist’s actual words. Current summary: "+JSON.stringify(ideaRec(a))
    +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
    +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
    +(pv.cur?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify([pv.cur].concat(pv.old)):"")
@@ -1077,7 +1123,7 @@ function ideaBlock(a,say,ctx){
   gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
    .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t get an idea. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
    .then(()=>{nb.disabled=false})});
- show();w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,ud,nb]));w.appendChild(msg);return w}
+ show();w.appendChild(el("div",{class:"mu",text:"AI instructions (optional)"}));w.appendChild(guide);w.appendChild(tip("Tell the AI how you want the message to sound or what approach to take. This is saved for this artist. You can also set default instructions in Settings → AI.","tl"));w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,ud,nb]));w.appendChild(msg);return w}
 /* Chat: a normal AI chat for anything. It can see a trimmed summary of this artist but isn't limited to them. */
 function chatBlock(a){
  let H=lsGet("chat:"+a.id,[]);if(!Array.isArray(H))H=[];
@@ -2032,7 +2078,7 @@ spBoot();
 if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
-window.addEventListener("online",flush);setInterval(dueCheck,60000);setInterval(callCheck,20000);callCheck();scheduleCallTimers();document.addEventListener("visibilitychange",()=>{if(!document.hidden){dueCheck();callCheck();scheduleCallTimers()}});
+window.addEventListener("online",flush);setInterval(dueCheck,60000);setInterval(newArtistCheck,60000);setInterval(callCheck,20000);callCheck();scheduleCallTimers();document.addEventListener("visibilitychange",()=>{if(!document.hidden){dueCheck();newArtistCheck();callCheck();scheduleCallTimers()}});
  try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="notif-click"){if(String(e.data.tag||"").indexOf("call")===0)openPage("call");else if(String(e.data.tag||"").indexOf("due")===0)openPage("due")}})}catch(x){}
 /* bottom bar: slide it down to hide it, tap or slide up the small handle to bring it back */
 (function(){
