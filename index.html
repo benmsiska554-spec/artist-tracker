@@ -719,8 +719,25 @@ function fileBox(out,mine,has,need){
   el("div",{class:"row"},[el("button",{class:"sm",text:"Choose file",on:{click:()=>fin.click()}})]),
   el("div",{class:"row"},[ip,el("button",{class:"p sm",text:"Unlock and import",on:{click:run}})]),
   el("div",{class:"mu",text:"There is no passphrase recovery. If you lose it, just export a new file from a device that’s still set up."})])}
+/* secret fields (API keys): show/hide eye button and a copy button */
+const SIC={eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',eyeoff:'<path d="M3 3l18 18"/><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A16.6 16.6 0 0 0 2 12s3.5 7 10 7c1.9 0 3.6-.5 5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',copy:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>',check:'<path d="M5 12l5 5 9-9"/>'};
+const sic=n=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+SIC[n]+'</svg>';
+function clip(t,ok,bad){const fb=()=>{const x=document.createElement("textarea");x.value=t;x.style.cssText="position:fixed;opacity:0";document.body.appendChild(x);x.select();let r=false;try{r=document.execCommand("copy")}catch(e){}x.remove();r?ok():bad()};try{navigator.clipboard.writeText(t).then(ok,fb)}catch(e){fb()}}
+function secretBox(i,l){
+ i.autocomplete="off";i.spellcheck=false;i.style.flex="1 1 auto";i.style.width="auto";
+ const sb="flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center",
+  eye=el("button",{type:"button",class:"sm",style:sb,"aria-pressed":"false"}),cp=el("button",{type:"button",class:"sm",style:sb}),st=el("div",{class:"mu",role:"status",style:"min-height:1.2em"});
+ const paintEye=()=>{const sh=i.type==="text";eye.innerHTML=sic(sh?"eyeoff":"eye");eye.title=sh?"Hide key":"Show key";eye.setAttribute("aria-label",(sh?"Hide ":"Show ")+l);eye.setAttribute("aria-pressed",sh?"true":"false")};
+ const paintCp=()=>{cp.innerHTML=sic("copy");cp.title="Copy key";cp.setAttribute("aria-label","Copy "+l)};
+ eye.addEventListener("click",()=>{i.type=i.type==="password"?"text":"password";paintEye()});
+ let tm=0;
+ cp.addEventListener("click",()=>{const v=i.value;clearTimeout(tm);
+  if(!v){st.textContent="Nothing to copy yet.";buzz([40,60,40]);return}
+  clip(v,()=>{cp.innerHTML=sic("check");st.textContent="Key copied.";buzz([12,50,12]);tm=setTimeout(()=>{paintCp();st.textContent=""},1500)},()=>{st.textContent="Couldn’t copy. Tap the eye to show the key, then select and copy it."})});
+ paintEye();paintCp();
+ return el("div",{class:"mu",text:l},[el("div",{class:"row",style:"flex-wrap:nowrap;gap:8px;margin-top:6px;align-items:center"},[i,eye,cp]),st])}
 function settings(v){
- const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});return el("label",{class:"mu",text:l},[i])};
+ const f=(k,l,ph,type)=>{const i=el("input",{value:cfg[k]||"",placeholder:ph,type:type||"text","aria-label":l,style:"width:100%"});i.addEventListener("input",()=>{cfg[k]=i.value.trim();try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}});if(type==="password")return secretBox(i,l);return el("label",{class:"mu",text:l},[i])};
  const T=S.setTab||"sync";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[["sync","Sync"],["ai","AI"],["look","Look"],["access","Access"]].map(x=>el("button",{class:"sm"+(T===x[0]?" on":""),text:x[1],on:{click:()=>{S.setTab=x[0];draw();window.scrollTo(0,0)}}}))));
  if(T==="access"){v.appendChild(accessBox());return}
