@@ -532,9 +532,9 @@ function homeLayoutBox(v){
  const row=(title,desc,button)=>el("div",{class:"row",style:"justify-content:space-between;gap:12px"},[el("div",{style:"flex:1;min-width:180px"},[el("div",{class:"h",text:title}),el("div",{class:"mu",text:desc})]),button]);
  const controls=el("div",{class:"box det"},[
   el("div",{class:"h",text:"Home screen layout"}),
-  tip("Unlock to move the greeting, round DM button, new artist reminder, the whole tile group and the bottom navigation bar. Drag an item with one finger; pinch it with two fingers to resize it. The tiles resize together as one group, and the navigation tabs move and resize together as one bar. Add extra home shortcuts with the transparent + tile. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
+  tip("Unlock to move the greeting, round DM button, new artist reminder, the whole tile group, the voice/quick-action controls (voice input, mic, Go, Quick log and New artist) and the bottom navigation bar. Drag a group with one finger; pinch it with two fingers to resize it. The tiles resize together as one group, and the voice/quick-action controls move and resize together as one group. Add extra home shortcuts with the transparent + tile. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
   row("Layout adjustments",unlocked?"Adjustments are unlocked. Drag each group with one finger and pinch with two fingers to resize it.":"Layout is locked. Home items and the navigation bar won’t move or resize.",el("button",{class:"sm"+(unlocked?" on":""),text:unlocked?"Lock layout":"Unlock layout",on:{click:()=>{HOME_LAYOUT.locked=unlocked;homeLayoutSave();draw()}}})),
-  row("Reset home layout","Return the greeting, reminder, tile group and navigation bar to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
+  row("Reset home layout","Return the greeting, reminder, tile group, voice/quick-action controls and navigation bar to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
   el("div",{class:"mu",text:"The lock is controlled here in Settings and stays invisible on the Home screen."})
  ]);
  v.appendChild(controls);
@@ -570,12 +570,13 @@ function attachHomeGesture(elm,key,canScale){
 }
 function enableHomePinch(){
  const dash=document.querySelector("#dash");if(!dash)return;
- const hero=dash.querySelector(".hero"),reminder=dash.querySelector(".home-reminder"),stats=dash.querySelector(".stats");
+ const hero=dash.querySelector(".hero"),reminder=dash.querySelector(".home-reminder"),stats=dash.querySelector(".stats"),voice=document.querySelector("#vb");
  attachHomeGesture(hero&&hero.querySelector(".hl"),"greeting",true);
  attachHomeGesture(hero&&hero.querySelector(".big"),"round",true);
  attachHomeGesture(reminder,"reminder",true);
  attachHomeGesture(document.querySelector("#tabs"),"nav",true);
  attachHomeGesture(stats,"tiles",true);
+ attachHomeGesture(voice,"voice",true);
 }
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
