@@ -64,7 +64,12 @@ html:root[data-gui][data-ov="dark"]{--bg:hsl(var(--h) calc(14%*var(--k)) 16%);--
 #dash{display:none}html[data-gui] #dash{display:block}.ic{display:none}html[data-gui] .ic{display:inline-flex;width:1.3em;height:1.3em;flex:none}.ic svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:var(--sw,2);stroke-linecap:round;stroke-linejoin:round}
 .tabs .hm{display:none}.tabs .n::before{content:" ("}.tabs .n::after{content:")"}
 .hero{display:flex;gap:16px;align-items:center;justify-content:space-between;background:var(--sf,var(--bg));border:var(--bw,0px) solid var(--bd,transparent);border-radius:var(--r,26px);padding:20px;margin-bottom:18px;box-shadow:var(--raise)}.hero .hi{font-size:22px;font-weight:700}.hero .sub{color:var(--mu);margin:4px 0 12px}.hero .big{text-align:center;flex:none}.hero .big b{display:block;font-size:44px;line-height:1}.hero .big span{font-size:12px;color:var(--mu)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:14px;margin-bottom:18px}button.tile{display:grid;gap:4px;justify-items:start;text-align:left;padding:14px;border-radius:var(--r,26px);box-shadow:var(--raise-s)}.tile .num{font-size:28px;font-weight:700;line-height:1.1}.tile{cursor:grab;touch-action:pan-y}.tile:active{cursor:grabbing}.tile-dragging{opacity:.35}.tile-over{outline:2px dashed var(--ac);outline-offset:2px}.tile .lb{font-size:12px;color:var(--mu)}.tile .ic{width:26px;height:26px;color:var(--ac);margin-bottom:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:14px;margin-bottom:18px}button.tile{display:grid;gap:4px;justify-items:start;text-align:left;padding:14px;border-radius:var(--r,26px);box-shadow:var(--raise-s)}.tile .num{font-size:28px;font-weight:700;line-height:1.1}.tile{cursor:grab;touch-action:pan-y}.tile:active{cursor:grabbing}.tile-dragging{opacity:.35}.tile-over{outline:2px dashed var(--ac);outline-offset:2px}.tile .lb
+.home-add-tile{background:transparent!important;border:1px dashed var(--ac)!important;box-shadow:none!important;color:var(--ac)!important;min-height:112px;align-content:center;justify-items:center;gap:5px}
+.home-add-tile .home-add-plus{font-size:34px;line-height:1;font-weight:300;opacity:.65}
+.home-add-tile .lb{color:var(--ac)!important}
+.home-add-tile:active{background:var(--ac2)!important}
+{font-size:12px;color:var(--mu)}.tile .ic{width:26px;height:26px;color:var(--ac);margin-bottom:4px}
 html[data-gui] #view.lst{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:16px}html[data-gui] #view.lst>.row{grid-column:1/-1}html[data-gui] #view.lst>.card{margin:0}html[data-gui] .tabs button.hm{display:none}html[data-gui] .tabs .n::before,html[data-gui] .tabs .n::after{content:none}
 /* shared bottom-bar / sidebar nav (peach layout) for every GUI except Smart Home, which has its own bar */
 html[data-gui]:not([data-gui="home"]) #tabs{flex-wrap:nowrap;overflow:visible;border:var(--bw,0px) solid var(--bd,transparent)}html[data-gui]:not([data-gui="home"]) #tabs button{color:inherit;font-weight:inherit;text-transform:none;letter-spacing:0;text-align:center;border:0;aspect-ratio:auto;min-width:0}html[data-gui]:not([data-gui="home"]) #tabs button::before,html[data-gui]:not([data-gui="home"]) #tabs button::after,html[data-gui]:not([data-gui="home"]) #tabs .t::before{content:none}html[data-gui]:not([data-gui="home"]) #tabs .ic{width:1.3em;height:1.3em;padding:0;border-radius:0;background:none;box-shadow:none;color:inherit}
@@ -527,9 +532,9 @@ function homeLayoutBox(v){
  const row=(title,desc,button)=>el("div",{class:"row",style:"justify-content:space-between;gap:12px"},[el("div",{style:"flex:1;min-width:180px"},[el("div",{class:"h",text:title}),el("div",{class:"mu",text:desc})]),button]);
  const controls=el("div",{class:"box det"},[
   el("div",{class:"h",text:"Home screen layout"}),
-  tip("Unlock to move the greeting, round DM button, reminder and the whole tile group. Pinch the greeting or round button to resize them; pinch the tile group to resize every home tile together. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
-  row("Layout adjustments",unlocked?"Adjustments are unlocked. Drag items with one finger and pinch to resize.":"Layout is locked. Home items won’t move or resize.",el("button",{class:"sm"+(unlocked?" on":""),text:unlocked?"Lock layout":"Unlock layout",on:{click:()=>{HOME_LAYOUT.locked=unlocked;homeLayoutSave();draw()}}})),
-  row("Reset home layout","Return all home items to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
+  tip("Unlock to move the greeting, round DM button, new artist reminder, the whole tile group and the bottom navigation bar. Drag an item with one finger; pinch it with two fingers to resize it. The tiles resize together as one group, and the navigation tabs move and resize together as one bar. Add extra home shortcuts with the transparent + tile. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
+  row("Layout adjustments",unlocked?"Adjustments are unlocked. Drag each group with one finger and pinch with two fingers to resize it.":"Layout is locked. Home items and the navigation bar won’t move or resize.",el("button",{class:"sm"+(unlocked?" on":""),text:unlocked?"Lock layout":"Unlock layout",on:{click:()=>{HOME_LAYOUT.locked=unlocked;homeLayoutSave();draw()}}})),
+  row("Reset home layout","Return the greeting, reminder, tile group and navigation bar to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
   el("div",{class:"mu",text:"The lock is controlled here in Settings and stays invisible on the Home screen."})
  ]);
  v.appendChild(controls);
@@ -537,7 +542,13 @@ function homeLayoutBox(v){
 function attachHomeGesture(elm,key,canScale){
  if(!elm)return;
  const item=homeItem(key);let pts=new Map(),origin=null,pinch=null,moved=false;
- const apply=()=>{elm.style.transform=`translate(${item.x||0}px,${item.y||0}px) scale(${item.s||1})`;elm.style.transformOrigin=key==="greeting"?"left center":"center center";elm.style.willChange="transform"};apply();
+ const apply=()=>{
+  const x=item.x||0,y=item.y||0,scale=item.s||1;
+  const centeredNav=key==="nav"&&window.matchMedia("(min-width:900px)").matches&&document.documentElement.dataset.gui==="home";
+  elm.style.transform=centeredNav?`translate(calc(-50% + ${x}px),${y}px) scale(${scale})`:`translate(${x}px,${y}px) scale(${scale})`;
+  elm.style.transformOrigin=key==="greeting"?"left center":"center center";
+  elm.style.willChange="transform";
+ };apply();
  elm.style.touchAction=HOME_LAYOUT.locked?"pan-y":"none";
  elm.addEventListener("pointerdown",e=>{
   if(HOME_LAYOUT.locked||e.button!==0)return;
@@ -562,7 +573,8 @@ function enableHomePinch(){
  const hero=dash.querySelector(".hero"),reminder=dash.querySelector(".home-reminder"),stats=dash.querySelector(".stats");
  attachHomeGesture(hero&&hero.querySelector(".hl"),"greeting",true);
  attachHomeGesture(hero&&hero.querySelector(".big"),"round",true);
- attachHomeGesture(reminder,"reminder",false);
+ attachHomeGesture(reminder,"reminder",true);
+ attachHomeGesture(document.querySelector("#tabs"),"nav",true);
  attachHomeGesture(stats,"tiles",true);
 }
 function dash(D){
@@ -571,10 +583,33 @@ function dash(D){
  D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:cfg.nohello==="1"?(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):greet().t+" "+greet().e}),el("div",{class:"sub",text:(cfg.nohello==="1"?"":greet().sub+" ")+(!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due.")}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
  const reminder=newArtistReminder();if(reminder)D.appendChild(reminder);
  const tiles=[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""],["Calls",callsGet().length,"phone","call",""],["Tasks",taskList().length,"list","tasks",""]];
+ let custom=[];try{custom=JSON.parse(localStorage.getItem("homeCustomTiles")||"[]");if(!Array.isArray(custom))custom=[]}catch(e){}
+ custom.forEach(c=>tiles.push([c.label||"Shortcut",0,"grid",c.target||"all","",c.id||c.label]));
  let tileOrder=[];try{tileOrder=JSON.parse(localStorage.getItem("tileOrder")||"[]")}catch(e){}
- const byName=new Map(tiles.map(x=>[x[0],x]));tiles.sort((a,b)=>{const ai=tileOrder.indexOf(a[0]),bi=tileOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
+ tiles.sort((a,b)=>{const ai=tileOrder.indexOf(a[0]),bi=tileOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
  const stats=el("div",{class:"stats"});let dragging=null;
- tiles.forEach(x=>{const tile=el("button",{class:"tile",draggable:"true",title:"Drag to reorder",on:{click:go(x[3],x[4]),dragstart:e=>{dragging=x[0];e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragging);tile.classList.add("tile-dragging")},dragend:()=>{dragging=null;tile.classList.remove("tile-dragging");stats.querySelectorAll(".tile-over").forEach(n=>n.classList.remove("tile-over"))},dragover:e=>{e.preventDefault();tile.classList.add("tile-over")},dragleave:()=>tile.classList.remove("tile-over"),drop:e=>{e.preventDefault();tile.classList.remove("tile-over");const from=e.dataTransfer.getData("text/plain")||dragging,to=x[0];if(!from||from===to)return;const names=Array.from(stats.children).map(n=>n.dataset.tile);const a=names.indexOf(from),b=names.indexOf(to);if(a<0||b<0)return;names.splice(a,1);names.splice(b,0,from);try{localStorage.setItem("tileOrder",JSON.stringify(names))}catch(err){}draw()}}},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]);tile.dataset.tile=x[0];stats.appendChild(tile)});
+ tiles.forEach(x=>{
+  const tile=el("button",{class:"tile",draggable:"true",title:"Drag to reorder",on:{
+   click:x[3]==="home"?()=>{S.sy=0;location.hash=""}:go(x[3],x[4]),
+   dragstart:e=>{dragging=x[0];e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragging);tile.classList.add("tile-dragging")},
+   dragend:()=>{dragging=null;tile.classList.remove("tile-dragging");stats.querySelectorAll(".tile-over").forEach(n=>n.classList.remove("tile-over"))},
+   dragover:e=>{e.preventDefault();tile.classList.add("tile-over")},
+   dragleave:()=>tile.classList.remove("tile-over"),
+   drop:e=>{e.preventDefault();tile.classList.remove("tile-over");const from=e.dataTransfer.getData("text/plain")||dragging,to=x[0];if(!from||from===to)return;const names=Array.from(stats.children).filter(n=>n.dataset.tile).map(n=>n.dataset.tile);const a=names.indexOf(from),b=names.indexOf(to);if(a<0||b<0)return;names.splice(a,1);names.splice(b,0,from);try{localStorage.setItem("tileOrder",JSON.stringify(names))}catch(err){}draw()}
+  }},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]);
+  tile.dataset.tile=x[0];stats.appendChild(tile);
+ });
+ const addTile=el("button",{class:"tile home-add-tile",type:"button",title:"Add a home tile","aria-label":"Add a home tile",on:{click:()=>{
+  const label=prompt("Name this tile (for example, Prospects):");if(!label||!label.trim())return;
+  const destinations=[["Home",""],["DM now","due"],["Set follow up date","wait"],["All artists","all"],["Calls","call"],["Find artists","find"],["Tasks","tasks"],["New artist reminders","new-reminders"],["Settings","set"]];
+  const choice=prompt("Where should this tile open? Type one: "+destinations.map(x=>x[0]).join(", "),"All artists");if(choice===null)return;
+  const target=destinations.find(x=>x[0].toLowerCase()===choice.trim().toLowerCase()||x[1]===choice.trim().toLowerCase());
+  if(!target){alert("That destination wasn’t recognised. No tile was added.");return}
+  custom.push({id:"custom-"+Date.now().toString(36),label:label.trim().slice(0,28),target:target[1]||"home"});
+  try{localStorage.setItem("homeCustomTiles",JSON.stringify(custom))}catch(e){}
+  draw();
+ } }},[el("span",{class:"home-add-plus",text:"+"}),el("span",{class:"lb",text:"Add tile"})]);
+ stats.appendChild(addTile);
  D.appendChild(stats)}
 function status(t){$("st").textContent=t;if(/^Saved/.test(t))buzz([12,50,12]);else if(/^Offline/.test(t))buzz([40,60,40])}
 function call(body){
