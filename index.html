@@ -411,6 +411,24 @@ const isSheet=()=>location.hash==="#sheet";const isNew=()=>location.hash==="#new
 function lab(t,i){return el("label",{class:"mu",text:t},[i])}
 function setWa(a,n){if(!n)return;if(S.edit)S.edit.wa=false;if(n===a.wa){draw();return}a.wa=n;a.nowa=false;wam[a.id]=n;saveWam();a.log.push({d:today(),t:"WhatsApp verified: +"+n});touch(a);draw()}
 function setIg(a,n,t){if(!n)return;if(S.edit)S.edit.ig=false;if(n===a.ig){draw();return}a.ig=n;igm[a.id]=n;saveIgm();a.log.push({d:today(),t:t+" @"+n});touch(a);draw()}
+/* messages: draft per artist, logged to History when you copy it or open a chat with it */
+function draftOf(a){return String(lsGet("draft:"+a.id,"")||"")}
+function logMsg(a,label,t){t=String(t||"").trim();if(!t)return;a.log.push({d:today(),t:label+": “"+t.slice(0,300)+(t.length>300?"…":"")+"”"});touch(a)}
+function sendIg(a,h){const t=draftOf(a).trim(),fin=m=>{if(t)logMsg(a,"Instagram DM",t);S.fmsg=m;S.afterDm=a.id;draw()};
+ window.open("https://ig.me/m/"+h,"_blank","noopener");
+ if(!t)return fin("");
+ clip(t,()=>fin("✓ Message copied and saved in History. Paste it into the chat and press send."),()=>fin("Saved in History, but it couldn’t be copied automatically. Copy it from Write and send."))}
+function sendWa(a,t){t=String(t||"").trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");
+ if(t){logMsg(a,"WhatsApp message",t);S.fmsg="✓ Message saved in History and filled in on WhatsApp. Just press send."}
+ S.afterDm=a.id;draw()}
+function composeBlock(a){
+ const ta=el("textarea",{id:"dtxt",rows:4,placeholder:"Type your message here…","aria-label":"Message to send",style:"min-height:110px"});ta.value=draftOf(a);
+ ta.addEventListener("input",()=>lsSet("draft:"+a.id,ta.value));
+ const m=el("div",{class:"mu",role:"status"}),chk=f=>()=>{if(!ta.value.trim()){m.textContent="Type a message first.";buzz([40,60,40]);return}f()};
+ const bt=[el("button",{class:"p sm",text:"Copy and open Instagram DM",on:{click:chk(()=>sendIg(a,igOf(a)))}})];
+ if(a.wa)bt.push(el("button",{class:"p sm",text:"Open WhatsApp with message",on:{click:chk(()=>sendWa(a,ta.value))}}));
+ bt.push(el("button",{class:"sm",text:"Clear",on:{click:()=>{ta.value="";lsSet("draft:"+a.id,"");m.textContent=""}}}));
+ return el("div",{style:"display:grid;gap:8px"},[tip("Type or paste your message, then tap a button. Instagram can’t be filled in from a link, so the message is copied: paste it into the chat and press send. WhatsApp opens with the message already filled in. Either way the message is saved in History. The app can’t send it for you or see whether you pressed send.","tl"),ta,el("div",{class:"row"},bt),m])}
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
  const pg=el("div",{class:"pg"});v.appendChild(pg);
@@ -437,7 +455,7 @@ function page(a,v){
  const run=()=>runAsk(vin.value.trim(),vo,a);
  voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
  sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
- grp="msg";sec("Message idea",[tip("A short message in Jeremy Miner’s NEPQ style (curious questions, no pitching), based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
+ grp="msg";sec("Write and send",[composeBlock(a)]);sec("Message idea",[tip("A short message in Jeremy Miner’s NEPQ style (curious questions, no pitching), based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
  grp="chat";sec("Chat",[tip("Chat with the AI about anything. Only a trimmed summary of this artist is shared: no phone number, Instagram or money details.","tl"),chatBlock(a)]);grp="contact";
   /* Instagram */
  const E=S.edit||(S.edit={ig:false,wa:false});
@@ -447,7 +465,7 @@ function page(a,v){
  const igEdit=!ok||E.ig;
  sec("Instagram",[
   el("div",{class:"h "+(ok?"ok":"warm"),text:ok?"✓ Verified real account: @"+h:"Not verified yet. Guessed from the name: @"+h}),
-  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+h,"_blank","noopener");S.afterDm=a.id;draw()}}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}}),ok&&!E.ig?el("button",{class:"sm",text:"Change handle",on:{click:()=>{E.ig=true;draw()}}}):null]),
+  el("div",{class:"row"},[el("button",{class:"sm",text:"Open Instagram",on:{click:()=>window.open("https://instagram.com/"+h,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>sendIg(a,h)}}),ok?null:el("button",{class:"sm",text:"✓ This is the right page",on:{click:()=>setIg(a,h,"Instagram verified:")}}),ok&&!E.ig?el("button",{class:"sm",text:"Change handle",on:{click:()=>{E.ig=true;draw()}}}):null]),
   igEdit?tip("Opened the wrong page? Paste the right handle or link below. It saves and marks them as verified automatically.","tl"):null,
   igEdit?el("div",{class:"row"},[inp,el("button",{class:"p sm",text:"Save handle",on:{click:fix}}),ok?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.ig=false;draw()}}}):null]):null,
   !ok&&/\s/.test(a.h)?tip("The name has spaces, so this guess may not match their real handle.","tl"):null,
@@ -463,7 +481,7 @@ function page(a,v){
  const waEdit=!waOk||E.wa;
  if(a.nowa&&!waOk){sec("WhatsApp",[el("div",{class:"row"},[el("span",{class:"mu",text:"Marked as no WhatsApp."}),el("button",{class:"sm",text:"Add WhatsApp",on:{click:()=>{a.nowa=false;a.log.push({d:today(),t:"WhatsApp section reopened"});touch(a);draw()}}})])])}else sec("WhatsApp",[
   el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
-  waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>{const t=wmsg.value.trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");S.afterDm=a.id;draw()}}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>sendWa(a,draftOf(a)||wmsg.value.trim())}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
   waOk?el("div",{class:"row"},[wmsg]):null,
   waEdit?tip("Paste their number with the country code. Saving it marks it as verified automatically.","tl"):null,
   waEdit?el("div",{class:"row"},[wi]):null,
@@ -905,9 +923,10 @@ function ideaBlock(a,say,ctx){
  const I=(S.idea=S.idea||{});
  const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old,by:gem.by||""}};
  if(say&&!(I[a.id]&&I[a.id].cur===say))keep(say);
- const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),nb=el("button",{class:"sm"});
- const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
- cp.addEventListener("click",()=>{if(I[a.id]&&I[a.id].cur)copyText(I[a.id].cur,cp)});
+ const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),ud=el("button",{class:"sm",text:"Use in draft"}),nb=el("button",{class:"sm"});
+ const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";ud.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
+ cp.addEventListener("click",()=>{if(I[a.id]&&I[a.id].cur){copyText(I[a.id].cur,cp);logMsg(a,"Copied message idea",I[a.id].cur)}});
+ ud.addEventListener("click",()=>{const c=I[a.id]&&I[a.id].cur;if(!c)return;lsSet("draft:"+a.id,c);const t=document.getElementById("dtxt");if(t)t.value=c;msg.textContent="Added to Write and send."});
  nb.addEventListener("click",()=>{
   if(!hasAI("txt")){msg.textContent=noAI("txt");return}
   const pv=I[a.id]||{old:[]},c=(ctx&&ctx())||{};nb.disabled=true;msg.textContent="Thinking…";
@@ -919,7 +938,7 @@ function ideaBlock(a,say,ctx){
   gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
    .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t get an idea. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
    .then(()=>{nb.disabled=false})});
- show();w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,nb]));w.appendChild(msg);return w}
+ show();w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,ud,nb]));w.appendChild(msg);return w}
 /* Chat: a normal AI chat for anything. It can see a trimmed summary of this artist but isn't limited to them. */
 function chatBlock(a){
  let H=lsGet("chat:"+a.id,[]);if(!Array.isArray(H))H=[];
