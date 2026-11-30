@@ -534,34 +534,10 @@ function homeLayoutBox(v){
   el("div",{class:"h",text:"Home screen layout"}),
   tip("Unlock to move the greeting, round DM button, new artist reminder, the whole tile group, the voice/quick-action controls (voice input, mic, Go, Quick log and New artist) and the bottom navigation bar. Drag a group with one finger; pinch it with two fingers to resize it. The tiles resize together as one group, and the voice/quick-action controls move and resize together as one group. Add extra home shortcuts with the transparent + tile. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
   row("Layout adjustments",unlocked?"Adjustments are unlocked. Drag each group with one finger and pinch with two fingers to resize it.":"Layout is locked. Home items and the navigation bar won’t move or resize.",el("button",{class:"sm"+(unlocked?" on":""),text:unlocked?"Lock layout":"Unlock layout",on:{click:()=>{HOME_LAYOUT.locked=unlocked;homeLayoutSave();draw()}}})),
-  row("Manage home tiles","Choose any tile to change its background color or remove it from the Home screen.",el("button",{class:"sm",text:"Manage tiles",on:{click:manageHomeTiles}})),
   row("Reset home layout","Return the greeting, reminder, tile group, voice/quick-action controls and navigation bar to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
   el("div",{class:"mu",text:"The lock is controlled here in Settings and stays invisible on the Home screen."})
  ]);
  v.appendChild(controls);
-}
-function manageHomeTiles(){
- const defaults=[["Follow up","due"],["Hot","all"],["Buying","all"],["Moving fwd","all"],["Owes money","all"],["Set follow up date","wait"],["Calls","call"],["Tasks","tasks"]];
- let custom=[];try{custom=JSON.parse(localStorage.getItem("homeCustomTiles")||"[]");if(!Array.isArray(custom))custom=[]}catch(e){}
- let hidden=[];try{hidden=JSON.parse(localStorage.getItem("homeHiddenTiles")||"[]");if(!Array.isArray(hidden))hidden=[]}catch(e){}
- const all=defaults.map(x=>({key:"builtin:"+x[0],label:x[0],custom:false})).concat(custom.map(c=>({key:c.id||("custom:"+c.label),label:c.label||"Shortcut",custom:true})));
- const available=all.filter(x=>!hidden.includes(x.key));if(!available.length){alert("There are no Home tiles to manage.");return}
- const chosen=prompt("Which tile do you want to manage?\n\n"+available.map((x,i)=>(i+1)+". "+x.label).join("\n")+"\n\nEnter the tile number:");if(chosen===null)return;
- const n=Number(chosen),item=available[n-1];if(!Number.isInteger(n)||!item){alert("Please enter a valid tile number.");return}
- const action=prompt("For “"+item.label+"”, type COLOR to change its color or DELETE to remove it.","COLOR");if(action===null)return;
- if(action.trim().toLowerCase()==="delete"){
-  if(!confirm("Remove “"+item.label+"” from the Home screen?"))return;
-  if(item.custom){custom=custom.filter(c=>(c.id||("custom:"+c.label))!==item.key);try{localStorage.setItem("homeCustomTiles",JSON.stringify(custom))}catch(e){}}
-  else{hidden.push(item.key);try{localStorage.setItem("homeHiddenTiles",JSON.stringify(hidden))}catch(e){}}
-  draw();return;
- }
- if(action.trim().toLowerCase()==="color"){
-  let colors={};try{colors=JSON.parse(localStorage.getItem("homeTileColors")||"{}");if(!colors||typeof colors!=="object")colors={}}catch(e){}
-  const current=colors[item.key]||"#f1f1f1",color=prompt("Enter a hex color (example: #dce8f5):",current);if(color===null)return;
-  if(!/^#[0-9a-fA-F]{6}$/.test(color.trim())){alert("Please enter a valid 6-digit hex color, such as #dce8f5.");return}
-  colors[item.key]=color.trim();try{localStorage.setItem("homeTileColors",JSON.stringify(colors))}catch(e){}draw();return;
- }
- alert("Please type COLOR or DELETE.");
 }
 function attachHomeGesture(elm,key,canScale){
  if(!elm)return;
@@ -609,10 +585,7 @@ function dash(D){
  const reminder=newArtistReminder();if(reminder)D.appendChild(reminder);
  const tiles=[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""],["Calls",callsGet().length,"phone","call",""],["Tasks",taskList().length,"list","tasks",""]];
  let custom=[];try{custom=JSON.parse(localStorage.getItem("homeCustomTiles")||"[]");if(!Array.isArray(custom))custom=[]}catch(e){}
- custom.forEach(c=>tiles.push([c.label||"Shortcut",0,"grid",c.target||"all","",c.id||("custom:"+c.label),true]));
- let hidden=[];try{hidden=JSON.parse(localStorage.getItem("homeHiddenTiles")||"[]");if(!Array.isArray(hidden))hidden=[]}catch(e){}
- let colors={};try{colors=JSON.parse(localStorage.getItem("homeTileColors")||"{}");if(!colors||typeof colors!=="object")colors={}}catch(e){}
- tiles=tiles.filter(x=>!hidden.includes(x[5]||("builtin:"+x[0])));
+ custom.forEach(c=>tiles.push([c.label||"Shortcut",0,"grid",c.target||"all","",c.id||c.label]));
  let tileOrder=[];try{tileOrder=JSON.parse(localStorage.getItem("tileOrder")||"[]")}catch(e){}
  tiles.sort((a,b)=>{const ai=tileOrder.indexOf(a[0]),bi=tileOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
  const stats=el("div",{class:"stats"});let dragging=null;
@@ -625,7 +598,7 @@ function dash(D){
    dragleave:()=>tile.classList.remove("tile-over"),
    drop:e=>{e.preventDefault();tile.classList.remove("tile-over");const from=e.dataTransfer.getData("text/plain")||dragging,to=x[0];if(!from||from===to)return;const names=Array.from(stats.children).filter(n=>n.dataset.tile).map(n=>n.dataset.tile);const a=names.indexOf(from),b=names.indexOf(to);if(a<0||b<0)return;names.splice(a,1);names.splice(b,0,from);try{localStorage.setItem("tileOrder",JSON.stringify(names))}catch(err){}draw()}
   }},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]);
-  tile.dataset.tile=x[0];tile.dataset.tileKey=x[5]||("builtin:"+x[0]);if(colors[tile.dataset.tileKey]){tile.style.backgroundColor=colors[tile.dataset.tileKey];tile.style.color=(()=>{const h=colors[tile.dataset.tileKey].slice(1),r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);return (r*299+g*587+b*114)/1000>145?"#242424":"#ffffff"})();}stats.appendChild(tile);
+  tile.dataset.tile=x[0];stats.appendChild(tile);
  });
  const addTile=el("button",{class:"tile home-add-tile",type:"button",title:"Add a home tile","aria-label":"Add a home tile",on:{click:()=>{
   const label=prompt("Name this tile (for example, Prospects):");if(!label||!label.trim())return;
