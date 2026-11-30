@@ -226,6 +226,11 @@ button.fm{display:grid;gap:4px;width:100%;text-align:left;border-radius:var(--r2
 .fm .ft{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .fg{font-size:12px;margin:0;color:var(--mu);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
 .rt a.idl{display:block;padding:6px 0;color:var(--ac);font-weight:600;text-decoration:underline;overflow:hidden;text-overflow:ellipsis}
+.chat{display:grid;gap:8px;max-height:min(52vh,440px);overflow-y:auto;padding:2px}
+.cm{padding:10px 14px;border-radius:18px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.5;font-size:15px}
+.cm.me{justify-self:end;background:linear-gradient(145deg,var(--g2),var(--g1));color:#fff;border-bottom-right-radius:6px}
+.cm.ai{justify-self:start;background:rgba(128,128,128,.14);border-bottom-left-radius:6px}
+.atabs{flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 2px 8px;margin-bottom:6px;-webkit-overflow-scrolling:touch}.atabs button{flex:0 0 auto}
 </style></head><body><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="dash"></div>
@@ -341,7 +346,7 @@ function setIg(a,n,t){if(!n)return;if(S.edit)S.edit.ig=false;if(n===a.ig){draw()
 function page(a,v){
  document.title=a.h+" · Artist Tracker";
  const pg=el("div",{class:"pg"});v.appendChild(pg);
- const sec=(t,k)=>pg.appendChild(el("div",{class:"box det"},[el("h2",{text:t})].concat(k.filter(Boolean))));
+ let grp="update",FM="";const sec=(t,k)=>pg.appendChild(el("div",{class:"box det","data-g":grp},[el("h2",{text:t})].concat(k.filter(Boolean))));
  const F=(k,l,area)=>lab(l,fld(a,k,"",area));
  const h=igOf(a),ok=!!a.ig;
  pg.appendChild(el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:back}})]));
@@ -364,8 +369,9 @@ function page(a,v){
  const run=()=>runAsk(vin.value.trim(),vo,a);
  voice(mic,vin,vo,run,WAVE,STOPI);vin.addEventListener("keydown",e=>{if(e.key==="Enter")run()});
  sec("Update by voice or text",[el("div",{class:"row"},[vin,mic,el("button",{class:"p sm",text:"Go",on:{click:run}}),el("button",{class:"sm",text:"Save as note",on:{click:()=>{const t=vin.value.trim();if(!t)return;a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+t;a.log.push({d:today(),t:"Note: "+t});touch(a);draw()}}})]),vo]);
- sec("Message idea",[tip("A short message in Jeremy Miner’s NEPQ style (curious questions, no pitching), based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
- /* Instagram */
+ grp="msg";sec("Message idea",[tip("A short message in Jeremy Miner’s NEPQ style (curious questions, no pitching), based on what’s saved about them. Tap New idea any time, for example after you add notes. Only a trimmed summary is sent: no phone number, Instagram or money details.","tl"),ideaBlock(a,"",null)]);
+ grp="chat";sec("Chat",[tip("Chat with the AI about anything. Only a trimmed summary of this artist is shared: no phone number, Instagram or money details.","tl"),chatBlock(a)]);grp="contact";
+  /* Instagram */
  const E=S.edit||(S.edit={ig:false,wa:false});
  const inp=el("input",{value:a.ig||"",placeholder:"@handle or instagram.com link","aria-label":"Correct Instagram handle",style:"flex:1"});
  const fix=()=>setIg(a,igOf({ig:inp.value}),"Instagram verified:");
@@ -399,8 +405,8 @@ function page(a,v){
   waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
- const dd=a.nx?diff(a.nx,today()):null,fm=S.fmsg||"";S.fmsg="";
- sec("Follow-up",[
+ const dd=a.nx?diff(a.nx,today()):null,fm=S.fmsg||"";S.fmsg="";FM=fm;
+ grp="plan";sec("Follow-up",[
   el("div",{class:"h",text:"Next follow-up: "+(a.nx?pretty(a.nx)+" · "+(dd>0?"in "+dd+" day"+(dd===1?"":"s"):dd===0?"today":(-dd)+" day"+(dd===-1?"":"s")+" overdue"):"not set")}),
   tip("I messaged them today. Tap how long until I follow up. It saves right away:","tl"),
   el("div",{class:"row"},[[3,"3 days"],[7,"1 week"],[14,"2 weeks"],[30,"1 month"]].map(x=>el("button",{class:"sm"+(a.nx===add(x[0])&&a.last===today()?" on":""),text:x[1],on:{click:()=>dmd(a,x[0])}})).concat([el("button",{class:"sm",text:"Just log it (keep date)",on:{click:()=>{a.last=today();a.log.push({d:today(),t:"DM’d"});S.fmsg="✓ Logged. Last contact today (next follow-up date unchanged).";touch(a);draw()}}})])),
@@ -409,15 +415,15 @@ function page(a,v){
   el("div",{class:"g2"},[lab("Status",sel(a,"st",["Active","Not Active","Nb"])),lab("Interest",sel(a,"il",["hot","warm","light warm","cold","will bounce back",""]))]),
   a.nt?el("div",{class:"mu",text:"Original follow-up note: "+a.nt}):null]);
  /* money */
- sec("Money",[el("div",{class:"g2"},[F("fee","Fee ($)"),F("paid","Paid ($)"),F("rem","Remaining ($)"),F("fu","Pay follow-up")])]);
+ grp="deal";sec("Money",[el("div",{class:"g2"},[F("fee","Fee ($)"),F("paid","Paid ($)"),F("rem","Remaining ($)"),F("fu","Pay follow-up")])]);
  /* project */
  sec("Project",[el("div",{class:"g2"},[F("pt","Project"),F("sg","Stage"),F("rel","Release"),F("snd","Sound / refs"),F("rr","Response"),F("step","Next step"),F("rk","Rank"),F("w","Wait flag")])]);
  /* lists */
  const tb=el("input",{value:a.tabs.join("+"),placeholder:"e.g. Main+Buying"});tb.addEventListener("input",()=>{a.tabs=tb.value.split("+").map(x=>x.trim()).filter(Boolean);touch(a)});
 const lb=(k,l)=>{const on=a.tabs.includes(k);return el("button",{class:"sm"+(on?" on":""),text:l,on:{click:()=>{if(on){a.tabs=a.tabs.filter(x=>x!==k);a.log.push({d:today(),t:"Removed from "+l})}else{setList(a,k);a.log.push({d:today(),t:"Added to "+l+(k==="Buying"?" (removed from Moving forward)":"")})}touch(a);draw()}}})};
- sec("Lists",[el("div",{class:"row"},[lb("Buying","Buying"),lb("Moving","Moving forward"),el("button",{class:"sm",text:"Sent beat previews",on:{click:()=>{a.n=(a.n?a.n+" | ":"")+pretty(today())+": sent beat previews";a.log.push({d:today(),t:"Sent beat previews"});S.fmsg=a.tabs.includes("Buying")?"✓ Logged. They’re on Buying, so they stay there.":"✓ Logged and added to Moving forward.";setList(a,"Moving");touch(a);draw()}}})]),tip("An artist is never on Buying and Moving forward at once. Buying wins. “Sent beat previews” adds them to Moving forward unless they’re buying.","tl"),lab("Lists (advanced, join with +)",tb)]);
- sec("Notes",[fld(a,"n","Notes",1)]);
- sec("History",[a.log.length?el("div",{class:"hist"},a.log.slice().reverse().map(l=>el("div",{class:"mu",text:pretty(l.d)+" · "+l.t}))):el("div",{class:"mu",text:"Nothing logged yet."})])}
+ grp="plan";sec("Lists",[el("div",{class:"row"},[lb("Buying","Buying"),lb("Moving","Moving forward"),el("button",{class:"sm",text:"Sent beat previews",on:{click:()=>{a.n=(a.n?a.n+" | ":"")+pretty(today())+": sent beat previews";a.log.push({d:today(),t:"Sent beat previews"});S.fmsg=a.tabs.includes("Buying")?"✓ Logged. They’re on Buying, so they stay there.":"✓ Logged and added to Moving forward.";setList(a,"Moving");touch(a);draw()}}})]),tip("An artist is never on Buying and Moving forward at once. Buying wins. “Sent beat previews” adds them to Moving forward unless they’re buying.","tl"),lab("Lists (advanced, join with +)",tb)]);
+ grp="notes";sec("Notes",[fld(a,"n","Notes",1)]);
+ sec("History",[a.log.length?el("div",{class:"hist"},a.log.slice().reverse().map(l=>el("div",{class:"mu",text:pretty(l.d)+" · "+l.t}))):el("div",{class:"mu",text:"Nothing logged yet."})]);tabsFor(pg,hotDm,FM)}
 const AVC=(()=>{try{return JSON.parse(localStorage.getItem("avc")||"{}")}catch(e){return{}}})();
 let avT=0,avRun=0,avDirect=false;const avPend={},avQ=[];
 const avSave=()=>{clearTimeout(avT);avT=setTimeout(()=>{try{localStorage.setItem("avc",JSON.stringify(AVC))}catch(e){}},400)};
@@ -707,48 +713,70 @@ function ideaRec(a){
  const r={artist:a.h,status:a.st,interest:a.il,lastContact:a.last,nextDate:a.nx,lists:(a.tabs||[]).join(", "),project:a.pt,stage:a.sg,release:a.rel,sound:a.snd,notes:String(a.n||"").slice(-1500),recent:(a.log||[]).slice(-5).map(x=>(x.d||"")+" "+String(x.t||"").slice(0,200)).join(" | ")};
  Object.keys(r).forEach(k=>{if(r[k]===""||r[k]==null)delete r[k]});return r}
 function ideaBlock(a,say,ctx){
- const I=(S.idea=S.idea||{}),CH=(S.ichat=S.ichat||{}),hist=()=>CH[a.id]||(CH[a.id]=[]);
+ const I=(S.idea=S.idea||{});
  const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old,by:gem.by||""}};
  if(say&&!(I[a.id]&&I[a.id].cur===say))keep(say);
- const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),log=el("div",{style:"display:grid;gap:6px"}),cp=el("button",{class:"sm",text:"Copy"}),nb=el("button",{class:"sm"}),clr=el("button",{class:"sm",text:"Clear chat"});
+ const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),nb=el("button",{class:"sm"});
  const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
- const drawLog=()=>{log.textContent="";hist().slice(-6).forEach(m=>log.appendChild(el("div",{class:"mu",style:m.r==="you"?"font-weight:600":""},[document.createTextNode((m.r==="you"?"You: ":"AI: ")+m.t)])));clr.style.display=hist().length?"":"none"};
- /* what the AI is told about this artist: shared by New idea and the chat */
- const base=()=>{const c=(ctx&&ctx())||{};
-  return "Today is "+today()+". Current summary: "+JSON.stringify(ideaRec(a))
-   +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
-   +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
-   +"\n\n"+NEPQ};
- const ins=()=>hist().filter(m=>m.r==="you").map(m=>m.t).slice(-6);
  cp.addEventListener("click",()=>{if(I[a.id]&&I[a.id].cur)copyText(I[a.id].cur,cp)});
  nb.addEventListener("click",()=>{
   if(!hasAI("txt")){msg.textContent=noAI("txt");return}
-  const pv=I[a.id]||{old:[]};nb.disabled=true;msg.textContent="Thinking…";
-  const p="You help a beat producer write the next message to ONE artist. "+base()
+  const pv=I[a.id]||{old:[]},c=(ctx&&ctx())||{};nb.disabled=true;msg.textContent="Thinking…";
+  const p="You help a beat producer write the next message to ONE artist. Today is "+today()+". Current summary: "+JSON.stringify(ideaRec(a))
+   +(c.u&&Object.keys(c.u).length?"\n\nJust learned from the latest chat, not saved yet: "+JSON.stringify(Object.assign({},c.u,{id:undefined,fee:undefined})):"")
+   +(c.t?"\n\nLatest chat or summary from the producer:\n\"\"\""+String(c.t).slice(-1500)+"\"\"\"":"")
    +(pv.cur?"\n\nIdeas already shown, so write something different in angle and wording: "+JSON.stringify([pv.cur].concat(pv.old)):"")
-   +(ins().length?"\n\nThe producer’s instructions for this artist so far, follow them: "+JSON.stringify(ins()):"")
-   +"\n\nPick the stage from the history. If there has been no contact yet (no last contact and no recent history), write the stage 1 Connecting first message. If the artist replied, ask the next NEPQ question for the stage you are in, using their own words. If they went quiet, write the no-pressure follow-up. Write one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
+   +"\n\n"+NEPQ+"\n\nPick the stage from the history. If there has been no contact yet (no last contact and no recent history), write the stage 1 Connecting first message. If the artist replied, ask the next NEPQ question for the stage you are in, using their own words. If they went quiet, write the no-pressure follow-up. Write one short, natural message the producer could send now. Base it on what this artist has said and what is saved about them: sound, project, stage, interest, notes and recent history. If they asked for something or something was promised, address it. Sound like a real person texting: friendly, specific, no hype, no emojis unless the artist uses them, 1 to 3 sentences. Reply with ONLY JSON: {\"say\":string}.";
   gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());if(!r.say)throw new Error("empty");keep(String(r.say));msg.textContent="";show()})
    .catch(e=>{msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t get an idea. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
    .then(()=>{nb.disabled=false})});
- /* chat: talk to the AI about the idea and give it extra instructions */
- const input=el("input",{class:"grow",placeholder:"Chat or give instructions, e.g. shorter, mention his new single","aria-label":"Chat about this message idea",enterkeyhint:"send"}),sendB=el("button",{class:"p sm",text:"Send"}),mic=el("button",{class:"sm",type:"button"});mic.innerHTML=WAVE;
+ show();w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,nb]));w.appendChild(msg);return w}
+/* Chat: a normal AI chat for anything. It can see a trimmed summary of this artist but isn't limited to them. */
+function chatBlock(a){
+ let H=lsGet("chat:"+a.id,[]);if(!Array.isArray(H))H=[];
+ let busy=false;
+ const box=el("div",{class:"chat","aria-live":"polite"}),msg=el("div",{class:"mu",role:"status"}),touchDev=window.matchMedia&&matchMedia("(pointer:coarse)").matches;
+ const ta=el("textarea",{rows:"1",placeholder:"Ask anything…","aria-label":"Chat with the AI",class:"grow",style:"min-height:44px;max-height:140px;resize:none"}),sendB=el("button",{class:"p sm",text:"Send"}),mic=el("button",{class:"sm",type:"button"}),nc=el("button",{class:"sm",text:"New chat"});
+ mic.innerHTML=WAVE;
+ const save=()=>lsSet("chat:"+a.id,H.slice(-40));
+ const fit=()=>{ta.style.height="auto";ta.style.height=Math.min(140,ta.scrollHeight)+"px"};
+ const useIdea=t=>{const I=(S.idea=S.idea||{}),p=I[a.id]||{old:[]};if(p.cur&&p.cur!==t)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:t,old:p.old,by:"your chat"};S.atab="msg";draw()};
+ const bubble=m=>{const b=el("div",{class:"cm "+(m.r==="you"?"me":"ai")},[el("div",{text:m.t})]);
+  if(m.r!=="you"){const cp=el("button",{class:"sm",text:"Copy"});cp.addEventListener("click",()=>copyText(m.t,cp));
+   const k=[cp];if(m.t.length<=500){const u=el("button",{class:"sm",text:"Use as message idea"});u.addEventListener("click",()=>useIdea(m.t.replace(/^[“"]|[”"]$/g,"")));k.push(u)}
+   b.appendChild(el("div",{class:"row",style:"margin-top:8px;gap:6px"},k));if(m.by)b.appendChild(el("div",{class:"mu",style:"margin-top:4px",text:m.by}))}
+  return b};
+ const paint=()=>{box.textContent="";
+  if(!H.length)box.appendChild(el("div",{class:"mu",text:"Ask me anything: about this artist, how to reply to them, music, selling beats, business, writing, or something unrelated. I can see a trimmed summary of this artist and your current message idea, but you don’t have to talk about them."}));
+  H.forEach(m=>box.appendChild(bubble(m)));
+  if(busy)box.appendChild(el("div",{class:"cm ai mu",text:"Thinking…"}));
+  box.scrollTop=box.scrollHeight;nc.style.display=H.length?"":"none"};
+ const prompt=q=>{const idea=(S.idea&&S.idea[a.id]&&S.idea[a.id].cur)||"";
+  const turns=H.slice(-13,-1).map(m=>(m.r==="you"?"Producer: ":"Assistant: ")+m.t).join("\n");
+  return "You are a helpful, knowledgeable AI assistant inside a beat producer’s artist tracker app, chatting with the producer. Answer whatever they ask, on any topic, directly and clearly, like a good general AI assistant. Today is "+today()+". For reference only, the producer has this artist open: "+JSON.stringify(ideaRec(a))+(idea?" Their current message idea for this artist is: "+JSON.stringify(idea)+".":"")+" Use that only when the question is about the artist, and never force it into unrelated answers. If they ask you to write a message to an artist, use Jeremy Miner’s NEPQ approach (curious questions, no pitching) unless they say otherwise. Keep answers short enough for a phone unless they ask for depth. Plain text only, no markdown symbols."
+   +(turns?"\n\nConversation so far:\n"+turns:"")+"\n\nProducer: "+q+"\nAssistant:"};
  const send=()=>{
-  const q=input.value.trim();if(!q)return;
+  const q=ta.value.trim();if(!q||busy)return;
   if(!hasAI("txt")){msg.textContent=noAI("txt");return}
-  const h=hist(),cur=I[a.id]&&I[a.id].cur;h.push({r:"you",t:q});input.value="";sendB.disabled=true;nb.disabled=true;msg.textContent="Thinking…";drawLog();
-  const p="You are helping a beat producer refine the next message to ONE artist, by chat. "+base()
-   +"\n\nCurrent message idea: "+JSON.stringify(cur||"none yet")
-   +(h.length>1?"\n\nChat so far: "+JSON.stringify(h.slice(-9,-1).map(m=>({from:m.r==="you"?"producer":"you",text:m.t}))):"")
-   +"\n\nProducer’s latest message: "+JSON.stringify(q)
-   +"\n\nIf the producer gives an instruction or asks for a change, follow it and write the updated message as say. Their instructions override the default style (length, tone, emojis, wording), but you still never invent facts, and you keep the NEPQ approach unless they clearly say otherwise. If they are only asking a question or brainstorming, answer it and set say to null. When you write a message it sounds like a real person texting. Reply with ONLY JSON: {\"reply\":string (one or two short sentences saying what you changed or answering them),\"say\":string or null}.";
-  gem([{text:p}],true,{red:aiPriv()}).then(x=>{const r=JSON.parse(x.replace(/```json|```/g,"").trim());h.push({r:"ai",t:String(r.reply||"Done.")});if(r.say)keep(String(r.say));msg.textContent="";show();drawLog()})
-   .catch(e=>{h.pop();input.value=q;drawLog();msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t reach the AI. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
-   .then(()=>{sendB.disabled=false;nb.disabled=false})};
- sendB.addEventListener("click",send);input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();send()}});
- clr.addEventListener("click",()=>{CH[a.id]=[];drawLog()});
- voice(mic,input,msg,send,WAVE,STOPI);
- show();drawLog();w.appendChild(txt);w.appendChild(by);w.appendChild(el("div",{class:"row"},[cp,nb]));w.appendChild(log);w.appendChild(el("div",{class:"row"},[input,mic,sendB]));w.appendChild(el("div",{class:"row"},[clr]));w.appendChild(msg);return w}
+  H.push({r:"you",t:q});ta.value="";fit();busy=true;sendB.disabled=true;msg.textContent="";save();paint();
+  gem([{text:prompt(q)}],false,{red:aiPriv()}).then(x=>{const t=String(x).replace(/<think>[\s\S]*?<\/think>/g,"").replace(/^\s*Assistant:\s*/i,"").trim();if(!t)throw new Error("empty reply");H.push({r:"ai",t,by:gem.by||""})})
+   .catch(e=>{H.pop();ta.value=q;fit();msg.textContent=!hasAI("txt")?noAI("txt"):"Couldn’t reach the AI. "+(e.all?e.all.join(" · "):String(e.message).slice(0,80))})
+   .then(()=>{busy=false;sendB.disabled=false;save();paint()})};
+ sendB.addEventListener("click",send);
+ ta.addEventListener("input",fit);
+ ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&!touchDev){e.preventDefault();send()}});
+ nc.addEventListener("click",()=>{H=[];save();msg.textContent="";paint()});
+ voice(mic,ta,msg,send,WAVE,STOPI);
+ paint();
+ return el("div",{style:"display:grid;gap:8px"},[box,el("div",{class:"row",style:"align-items:flex-end;flex-wrap:nowrap"},[ta,mic,sendB]),el("div",{class:"row"},[nc]),msg])}
+/* artist page groups: one tab at a time instead of one long scroll */
+const ATABS=[["update","Update"],["msg","Message"],["chat","Chat"],["contact","Contact"],["plan","Follow-up"],["deal","Deal"],["notes","Notes"]];
+function tabsFor(pg,hot,fm){
+ let cur=hot?"update":(ATABS.some(t=>t[0]===S.atab)?S.atab:"update");
+ const boxes=[...pg.querySelectorAll("[data-g]")],bar=el("div",{class:"row atabs",role:"tablist"}),ban=fm?el("div",{class:"mu",role:"status",style:"font-weight:600;margin:0 0 8px",text:fm}):null;
+ const apply=()=>{boxes.forEach(b=>{b.style.display=b.dataset.g===cur?"":"none"});[...bar.children].forEach((x,i)=>{const on=ATABS[i][0]===cur;x.classList.toggle("on",on);x.setAttribute("aria-selected",on?"true":"false")});if(ban)ban.style.display=cur==="plan"?"none":""};
+ ATABS.forEach(t=>bar.appendChild(el("button",{class:"sm",role:"tab",text:t[1],on:{click:()=>{cur=t[0];S.atab=cur;apply()}}})));
+ pg.insertBefore(bar,boxes[0]);if(ban)pg.insertBefore(ban,bar);apply()}
 function applyUps(ups){
  S.undo=ups.map(u=>structuredClone(find(u.id)));
  ups.forEach(u=>{const a=find(u.id);if(u.last)a.last=u.last;if(u.next){a.nx=u.next;a.nt=""}if(u.status)a.st=u.status;if(u.interest)a.il=u.interest;if(u.sound&&!(a.snd||"").toLowerCase().includes(String(u.sound).toLowerCase()))a.snd=(a.snd?a.snd+" / ":"")+u.sound;if(u.project)a.pt=u.project;if(u.stage)a.sg=u.stage;if(u.release)a.rel=u.release;if(u.fee)a.fee=String(u.fee);if(u.wantsToBuy){setList(a,"Buying");a.log.push({d:today(),t:"Now buying (removed from Moving forward)"})}if(u.sentPreviews){setList(a,"Moving");a.log.push({d:today(),t:"Sent beat previews"})}if(u.note)a.n=(a.n?a.n+" | ":"")+pretty(today())+": "+u.note;a.log.push({d:today(),t:"Voice update"+(u.note?": "+u.note:"")});touch(a)});
