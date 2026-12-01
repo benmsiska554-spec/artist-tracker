@@ -1486,20 +1486,40 @@ function captureRun(t,a,o,hot,imgs){
   o.textContent="";o.appendChild(el("div",{class:"ans",text:r.summary||""}));
   if(!keys.length&&!igUse&&!waUse){o.appendChild(el("div",{class:"mu",text:"Nothing clear to save from that."}));return}
   o.appendChild(el("div",{class:"mu",style:"margin-top:8px",text:"Tick what you want to save to "+a.h+":"}));
-  const items=keys.map(k=>({id:k,l:(k==="next"&&sugNext?"Suggested follow-up":CAPL[k]),v:u[k]===true?"Yes":(k==="last"||k==="next"?pretty(u[k]):String(u[k]))}));
-  if(igUse)items.push({id:"__ig",l:"Instagram",v:"@"+igUse+" (saved as verified)"});
-  if(waUse)items.push({id:"__wa",l:"WhatsApp",v:"+"+waUse+" (saved as verified)"});
+  const items=keys.map(k=>({id:k,l:(k==="next"&&sugNext?"Suggested follow-up":CAPL[k]),raw:u[k]===true?"Yes":String(u[k]),t:(k==="last"||k==="next")?"date":(k==="interest"||k==="status")?"sel":(u[k]===true?"static":(k==="note"?"area":"text"))}));
+  if(igUse)items.push({id:"__ig",l:"Instagram",raw:igUse,t:"ig"});
+  if(waUse)items.push({id:"__wa",l:"WhatsApp",raw:waUse,t:"wa"});
+  const ED={};items.forEach(i=>{ED[i.id]=i.raw});
+  const em=el("div",{class:"mu",role:"status"});
   const sel=new Set(items.map(i=>i.id)),boxes=[],sv=el("button",{class:"p"});
   const upd=()=>{sv.textContent=sel.size?"Save selected ("+sel.size+")":"Nothing selected";sv.disabled=!sel.size;sv.style.opacity=sel.size?"":".5"};
   items.forEach(i=>{const cb=el("input",{type:"checkbox","aria-label":i.l});cb.checked=true;boxes.push([i.id,cb]);
-   const row=el("label",{class:"pick"},[cb,el("div",{style:"min-width:0;flex:1"},[el("div",{class:"pl",text:i.l}),el("div",{class:"pv2",text:i.v})])]);
+   let fld2;
+   if(i.t==="static")fld2=el("div",{class:"pv2",text:i.raw});
+   else if(i.t==="sel"){fld2=el("select",{"aria-label":"Edit "+i.l},(i.id==="interest"?["hot","warm","light warm","cold"]:["Active","Not Active"]).map(v=>el("option",{value:v,text:v})));fld2.value=i.raw;fld2.addEventListener("change",()=>{ED[i.id]=fld2.value})}
+   else{const pre=i.t==="ig"?"@":i.t==="wa"?"+":"";
+    if(i.t==="area"){fld2=el("textarea",{rows:2,"aria-label":"Edit "+i.l});fld2.value=i.raw;fld2.style.minHeight="64px";const fit=()=>{fld2.style.height="auto";fld2.style.height=Math.max(64,fld2.scrollHeight+4)+"px"};fld2.addEventListener("input",fit);setTimeout(fit,0)}
+    else{fld2=el("input",{type:i.t==="date"?"date":"text","aria-label":"Edit "+i.l});fld2.value=i.t==="ig"||i.t==="wa"?pre+i.raw:i.raw}
+    fld2.addEventListener("input",()=>{ED[i.id]=fld2.value;em.textContent=""});fld2.style.width="100%";fld2.style.marginTop="2px"}
+   const hint=i.t==="ig"||i.t==="wa"?el("div",{class:"mu",text:"Saved as verified. Tap to edit."}):null;
+   const row=el("label",{class:"pick"},[cb,el("div",{style:"min-width:0;flex:1"},[el("div",{class:"pl",text:i.l}),fld2,hint])]);
    cb.addEventListener("change",()=>{cb.checked?sel.add(i.id):sel.delete(i.id);row.classList.toggle("off",!cb.checked);upd()});o.appendChild(row)});
   const all=on=>{boxes.forEach(([id,cb])=>{cb.checked=on;on?sel.add(id):sel.delete(id);cb.closest("label").classList.toggle("off",!on)});upd()};
   if(items.length>1)o.appendChild(el("div",{class:"row",style:"margin-top:8px"},[el("button",{class:"sm",text:"Select all",on:{click:()=>all(true)}}),el("button",{class:"sm",text:"Select none",on:{click:()=>all(false)}})]));
   if(sg&&sugNext&&sg.why)o.appendChild(el("div",{class:"mu",text:"Why: "+sg.why}));
   if(sg&&sg.say){o.appendChild(el("div",{class:"mu",style:"margin-top:6px",text:"Next message idea:"}));o.appendChild(ideaBlock(a,sg.say,()=>({t:t,u:u})))}
-  sv.addEventListener("click",()=>{if(!sel.size)return;const u2={id:a.id};let any=false;keys.forEach(k=>{if(sel.has(k)){u2[k]=u[k];any=true}});if(any)applyUps([u2]);if(igUse&&sel.has("__ig"))setIg(a,igUse,"Instagram verified from screenshot:");if(waUse&&sel.has("__wa"))setWa(a,waUse);S.afterDm=null;draw()});upd();
-  o.appendChild(el("div",{class:"row",style:"margin-top:10px"},[sv,el("button",{text:"Not now",on:{click:()=>{o.textContent=""}}})]))
+  sv.addEventListener("click",()=>{if(!sel.size)return;
+   const u2={id:a.id};let any=false,bad="";
+   keys.forEach(k=>{if(!sel.has(k))return;let v=ED[k];
+    if(k==="last"||k==="next"){v=okD(v);if(!v){bad=bad||(CAPL[k]+" needs a valid date.");return}}
+    else if(typeof v==="string"){v=v.trim();if(!v){bad=bad||(CAPL[k]+" can’t be empty. Untick it to skip.");return}if(v==="Yes"&&u[k]===true)v=true}
+    u2[k]=v;any=true});
+   const igF=igUse&&sel.has("__ig")?igClean(ED.__ig):"",waF=waUse&&sel.has("__wa")?waOf(String(ED.__wa||"")):"";
+   if(igUse&&sel.has("__ig")&&!igF)bad=bad||"That Instagram handle isn’t valid. Use letters, numbers, dots and underscores, no spaces.";
+   if(waUse&&sel.has("__wa")&&!waF)bad=bad||"That WhatsApp number isn’t valid. Use the country code, like +44 7700 900123.";
+   if(bad){em.textContent=bad;buzz([40,60,40]);return}
+   if(any)applyUps([u2]);if(igF)setIg(a,igF,"Instagram verified from screenshot:");if(waF)setWa(a,waF);S.afterDm=null;draw()});upd();
+  o.appendChild(em);o.appendChild(el("div",{class:"row",style:"margin-top:10px"},[sv,el("button",{text:"Not now",on:{click:()=>{o.textContent=""}}})]))
  }).catch(e=>limit(e,o))}
 $("go").addEventListener("click",ask);$("vq").addEventListener("keydown",e=>{if(e.key==="Enter")ask()});
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,mr=null;
