@@ -356,6 +356,52 @@ html.layout-locked .rz,html.layout-locked .rzr{display:none}
 #tabs button[data-k=set].cur .ic{animation:tkSpin .6s ease-out 1}
 @keyframes tkSpin{from{transform:rotate(-90deg) scale(.8)}to{transform:rotate(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){#tabs .ic,#tabs .n{animation:none!important}}
+/* app motion: each group can be switched off in Settings > Look > Animations */
+@keyframes pgFade{from{opacity:0}to{opacity:1}}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes emoWave{0%,60%,100%{transform:rotate(0)}66%{transform:rotate(18deg)}72%{transform:rotate(-12deg)}78%{transform:rotate(16deg)}84%{transform:rotate(-8deg)}90%{transform:rotate(6deg)}}
+@keyframes flame{0%,100%{transform:scale(1) rotate(0)}30%{transform:scale(1.12,.94) rotate(-3deg)}60%{transform:scale(.96,1.1) rotate(3deg)}}
+@keyframes nudgeR{0%,100%{transform:translateX(0)}50%{transform:translateX(3px)}}
+@keyframes abIn{from{opacity:0;transform:translateY(-14px)}to{opacity:1;transform:none}}
+#view.pgin,#dash.pgin{animation:pgFade .28s ease both}
+#view.pgin .card,#dash.pgin .stats>*{animation:cardIn .4s cubic-bezier(.2,.8,.2,1) both;animation-delay:.42s}
+#view.pgin .card:nth-child(1){animation-delay:0.04s}
+#view.pgin .card:nth-child(2){animation-delay:0.08s}
+#view.pgin .card:nth-child(3){animation-delay:0.12s}
+#view.pgin .card:nth-child(4){animation-delay:0.16s}
+#view.pgin .card:nth-child(5){animation-delay:0.20s}
+#view.pgin .card:nth-child(6){animation-delay:0.24s}
+#view.pgin .card:nth-child(7){animation-delay:0.28s}
+#view.pgin .card:nth-child(8){animation-delay:0.32s}
+#view.pgin .card:nth-child(9){animation-delay:0.36s}
+#view.pgin .card:nth-child(10){animation-delay:0.40s}
+#dash.pgin .stats>*:nth-child(1){animation-delay:0.05s}
+#dash.pgin .stats>*:nth-child(2){animation-delay:0.10s}
+#dash.pgin .stats>*:nth-child(3){animation-delay:0.15s}
+#dash.pgin .stats>*:nth-child(4){animation-delay:0.20s}
+#dash.pgin .stats>*:nth-child(5){animation-delay:0.25s}
+#dash.pgin .stats>*:nth-child(6){animation-delay:0.30s}
+#dash.pgin .stats>*:nth-child(7){animation-delay:0.35s}
+#dash.pgin .stats>*:nth-child(8){animation-delay:0.40s}
+button:not(:disabled):active{transform:scale(.95)}
+.hello .g .emo,.hero .hi .emo{display:inline-block;transform-origin:70% 75%;animation:emoWave 6s ease-in-out infinite}
+[data-tile="Hot"] .ic svg{animation:flame 1.9s ease-in-out infinite;transform-origin:50% 90%}
+[data-tile="Follow up"] .ic svg{animation:tkSwing 4.5s ease-in-out infinite;transform-origin:50% 40%}
+[data-tile="Moving fwd"] .ic svg{animation:nudgeR 2.2s ease-in-out infinite}
+#abar{animation:abIn .38s cubic-bezier(.2,.9,.3,1.2)}
+[data-an-off~=all] *,[data-an-off~=all] *::before,[data-an-off~=all] *::after{animation:none!important;transition:none!important}
+[data-an-off~=bardm] #tabs button[data-k=due] .ic,[data-an-off~=barcall] #tabs button[data-k=call] .ic,[data-an-off~=barpop] #tabs button.cur .ic{animation:none!important}
+[data-an-off~=badges] #tabs .n{animation:none!important}
+[data-an-off~=page] #view.pgin,[data-an-off~=page] #dash.pgin{animation:none!important}
+[data-an-off~=list] #view.pgin .card,[data-an-off~=list] #dash.pgin .stats>*{animation:none!important}
+[data-an-off~=press] button:not(:disabled):active{transform:none!important}
+[data-an-off~=hello] .emo{animation:none!important}
+[data-an-off~=tiles] [data-tile] .ic svg{animation:none!important}
+[data-an-off~=glow] .home-reminder{animation:none!important}
+[data-an-off~=bell] .ic-bell svg{animation:none!important}
+[data-an-off~=alerts] #abar{animation:none!important}
+[data-an-off~=panels] .det,[data-an-off~=panels] .hello{animation:none!important}
+[data-an-off~=rec] button.rec{animation:none!important}
 </style></head><body><div id="splash" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div><script>(function(){var s=document.getElementById("splash");if(!s)return;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1700)})()</script><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="hello" class="hello"></div><div id="dash"></div>
@@ -655,7 +701,7 @@ function tileLongPress(tile,x,custom,stats){
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
- D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[el("div",{class:"hi",text:cfg.nohello==="1"?(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening"):greet().t+" "+greet().e}),el("div",{class:"sub",text:(cfg.nohello==="1"?"":greet().sub+" ")+(!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due.")}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
+ D.appendChild(el("div",{class:"hero"},[el("div",{class:"hl"},[(()=>{const g=cfg.nohello==="1"?null:greet();return el("div",{class:"hi"},[document.createTextNode(g?g.t+" ":(hr<12?"Good morning":hr<18?"Good afternoon":"Good evening")),g?el("span",{class:"emo","aria-hidden":"true",text:g.e}):null].filter(Boolean))})(),el("div",{class:"sub",text:(cfg.nohello==="1"?"":greet().sub+" ")+(!S.a.length?"Add your script link in Settings to load artists.":due?due+(due>1?" artists":" artist")+" to DM now":"All caught up. Nothing due.")}),el("button",{class:"p",text:due?"Start DMs":"See all artists",on:{click:go(due?"due":"all","")}})]),el("div",{class:"big",role:"button",tabindex:"0","aria-label":due?"Start DMs":"See all artists",on:{click:go(due?"due":"all",""),keydown:e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go(due?"due":"all","")()}}}},[el("b",{text:String(due)}),el("span",{text:"DM now"})])]));
  const reminder=newArtistReminder();if(reminder)D.appendChild(reminder);
  const tiles=[["Follow up",due,"clock","due",""],["Hot",hot,"flame","all","hot"],["Buying",buy,"bag","all","buy"],["Moving fwd",mov,"arrow","all","move"],["Owes money",owe,"dollar","all","owed"],["Set follow up date",S.a.filter(noDate).length,"cal","wait",""],["Calls",callsGet().length,"phone","call",""],["Tasks",taskList().length,"list","tasks",""]];
  let custom=[];try{custom=JSON.parse(localStorage.getItem("homeCustomTiles")||"[]");if(!Array.isArray(custom))custom=[]}catch(e){}
@@ -1115,7 +1161,7 @@ function settings(v){
   v.appendChild(el("div",{class:"box det"},[el("h2",{text:"Message idea instructions"}),tip("These instructions are added whenever the AI generates a message idea for an artist. You can add more specific instructions on each artist’s Message tab too.","tl"),g,el("div",{class:"mu",text:"Saved automatically on this device."})]));
   v.appendChild(el("div",{class:"box det"},[aiBox(f)]));return
  }
- if(T==="look"){v.appendChild(nameBox());v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
+ if(T==="look"){v.appendChild(nameBox());v.appendChild(motionBox());v.appendChild(el("div",{class:"box det"},[tip("Profile pictures (loaded from Instagram handles via unavatar.io, saved on this device)","tl"),el("div",{class:"row"},[el("button",{class:"sm"+(cfg.noav?"":" on"),text:cfg.noav?"Pictures: Off":"Pictures: On",on:{click:()=>{cfg.noav=cfg.noav?"":"1";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}draw()}}}),el("button",{class:"sm",text:"Clear saved pictures",on:{click:()=>{for(const k in AVC)delete AVC[k];for(const k in avPend)delete avPend[k];try{localStorage.removeItem("avc")}catch(e){}draw()}}})]),tip("Style (this device, saved until you change it). Each one changes the layout, navigation and icons, not just the colours.","tl"),guiPicker(),el("div",{class:"mu",text:"Theme"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(["auto","light","dark"].map(t=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("theme")||"auto")===t)?" on":""),text:t[0].toUpperCase()+t.slice(1),on:{click:()=>{theme(t);if(inGui())setOv(true);draw()}}})))),el("div",{class:"mu",text:"Color"+(inGui()?" (overrides the style’s own colours)":"")}),el("div",{class:"row"},(inGui()?[el("button",{class:"sm"+(ovOn()?"":" on"),text:"Style default",on:{click:()=>{setOv(false);draw()}}})]:[]).concat(Object.keys(AC).map(n=>el("button",{class:"sm"+(((!inGui()||ovOn())&&(localStorage.getItem("accent")||"green")===n)?" on":""),text:n[0].toUpperCase()+n.slice(1),on:{click:()=>{accent(n);if(inGui())setOv(true);draw()}}},[el("span",{style:"display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;border:1px solid rgba(128,128,128,.45);background:hsl("+AC[n][0]+" "+Math.round(70*AC[n][1])+"% "+(AC[n][3]||50)+"%)"})]))))]));return}
  const ST=S.syncTab||"connect";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:8px;gap:4px;flex-wrap:nowrap"},[["connect","Connect"],["file","File"],["link","Link"],["alerts","Alerts"],["tidy","Tidy"]].map(x=>el("button",{class:"sm"+(ST===x[0]?" on":""),"aria-pressed":ST===x[0]?"true":"false",style:"font-size:11.5px;padding:4px 9px;min-height:0;height:auto;line-height:1.2;flex:0 0 auto;box-shadow:none",text:x[1],on:{click:()=>{S.syncTab=x[0];draw()}}}))));
  if(ST==="file")v.appendChild(syncBox("file"));else if(ST==="link")v.appendChild(syncBox());else if(ST==="alerts")v.appendChild(alertBox());else if(ST==="tidy")v.appendChild(tidyBox());else v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored on this device. To use them on another device, use the File tab (encrypted) or Link tab above instead of typing them again.","tl")]))}
@@ -1162,7 +1208,7 @@ function listPage(v,V){
  {const cr=el("div",{class:"row chips",style:"flex-wrap:nowrap;gap:5px;width:100%;overflow:visible;background:none;box-shadow:none;border:0;padding:2px 0 8px;margin-bottom:12px"},[["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),style:"flex:0 0 auto;min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding:7px clamp(6px,2.2vw,12px);min-height:0;height:auto;line-height:1.2",text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}},[el("span",{"aria-hidden":"true",style:"margin-left:.4em;font-size:.82em;font-weight:600;opacity:.65",text:String(chipN(x[0]))})])));v.appendChild(cr);fitChips(cr)}
  const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
-function draw(){draw0();try{document.documentElement.classList.toggle("layout-locked",HOME_LAYOUT.locked);applyPageScale()}catch(e){}try{shellDraw()}catch(e){}}
+function draw(){draw0();try{document.documentElement.classList.toggle("layout-locked",HOME_LAYOUT.locked);applyPageScale();pageAnim()}catch(e){}try{shellDraw()}catch(e){}}
 function draw0(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
  $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
@@ -2086,7 +2132,7 @@ function callPage(v){
   const w=C.d?C.d+"T"+(C.t||"09:00"):"",past=w&&parseLocal(w)<=new Date(),probs=[];
   if(!a)probs.push("I couldn’t tell which artist. Pick one under “Who to call”, or say their name.");
   if(!C.d)probs.push("I didn’t catch a day. Say it again, or pick a date below.");else if(past)probs.push("That time has already passed. Pick a later one.");
-  const ck=(on,dis)=>el("input",{type:"checkbox",checked:on,disabled:!!dis,style:"width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--ac,#1a9d63)"});
+  const ck=(on,dis)=>chk(on,dis,"Include");
   const row=(c,body)=>el("label",{style:"display:flex;gap:12px;align-items:flex-start;padding:8px 0"},[c,el("div",{style:"flex:1;min-width:0"},body)]);
   const okW=!!(a&&C.d&&!past);
   const c1=ck(okW,!okW),c2=ck(true),c3=ck(!!a,!a),ni=el("input",{value:txt,"aria-label":"Note to save",style:"width:100%;box-sizing:border-box"});
@@ -2204,6 +2250,27 @@ function renderHello(show){
  const h=$("hello");if(!h)return;h.style.display="none";return;
  const g=greet(),due=S.a.filter(isDue).length,sub=g.sub+(S.a.length?" "+(due?due+(due===1?" artist is":" artists are")+" due for a DM today.":"You’re all caught up."):"");
  h.textContent="";h.appendChild(el("div",{class:"g"},[document.createTextNode(g.t+" "),el("span",{"aria-hidden":"true",text:g.e})]));h.appendChild(el("div",{class:"sub",text:sub}))}
+function chk(on,dis,label){const c=el("input",{type:"checkbox","aria-label":label||"Option"});c.checked=!!on;c.disabled=!!dis;c.style.cssText="width:20px;height:20px;min-height:0;flex:none;margin:2px 0 0;padding:0;accent-color:var(--ac,#1a9d63)";return c}
+/* ---- motion settings: every animation can be switched off on its own ---- */
+const ANIMS=[["bardm","Bottom bar: dm clock swings","The clock icon swings while artists are waiting for a message."],["barcall","Bottom bar: call phone rings","The phone icon rings while calls are waiting."],["badges","Bottom bar: count badges pulse","The little numbers on the bar gently pulse."],["barpop","Bottom bar: tab pop","The icon pops when you open a tab."],["page","Page transitions","Pages fade in when you move between them."],["list","Tiles and cards slide in","Home tiles and artist cards rise in one after another."],["press","Button press","Buttons dip slightly when you tap them."],["hello","Greeting emoji","The emoji in the Home greeting waves."],["tiles","Home tile icons","The flame, clock and arrow on Home tiles move."],["glow","Reminder glow","The new artist reminder softly glows."],["bell","Bell ring","The bell icon rings."],["alerts","Alert banner","Alerts slide in from the top."],["panels","Panels opening","Sections ease open on settings pages."],["rec","Recording pulse","The mic pulses while it is listening."]];
+let ANOFF=[];try{const a=JSON.parse(localStorage.getItem("animOff")||"[]");ANOFF=Array.isArray(a)?a.filter(x=>typeof x==="string"):[]}catch(e){}
+function animApply(){document.documentElement.setAttribute("data-an-off",ANOFF.join(" "))}
+function animSave(){try{localStorage.setItem("animOff",JSON.stringify(ANOFF))}catch(e){}animApply()}
+animApply();
+let lastPK="";
+function pageAnim(){const k=(route()||"")+"|"+(pageOf()||"");if(k===lastPK)return;lastPK=k;
+ [$("view"),$("dash")].forEach(e=>{if(!e)return;e.classList.remove("pgin");void e.offsetWidth;e.classList.add("pgin");clearTimeout(e._pt);e._pt=setTimeout(()=>e.classList.remove("pgin"),1400)})}
+function motionBox(){
+ const all=()=>ANOFF.includes("all");
+ const row=(k,t,d)=>{const c=chk(!ANOFF.includes(k)&&!all(),all(),t);
+  c.addEventListener("change",()=>{ANOFF=ANOFF.filter(x=>x!==k);if(!c.checked)ANOFF.push(k);animSave()});
+  return el("label",{style:"display:flex;gap:12px;align-items:flex-start;padding:6px 0"},[c,el("div",{style:"flex:1;min-width:0"},[el("div",{class:"h",text:t}),el("div",{class:"mu",text:d})])])};
+ const m=chk(!all(),false,"Animations");
+ m.addEventListener("change",()=>{ANOFF=ANOFF.filter(x=>x!=="all");if(!m.checked)ANOFF.push("all");animSave();draw()});
+ return el("div",{class:"box det"},[el("div",{class:"h",text:"Animations"}),
+  el("label",{style:"display:flex;gap:12px;align-items:flex-start;padding:6px 0"},[m,el("div",{style:"flex:1;min-width:0"},[el("div",{class:"h",text:"All animations"}),el("div",{class:"mu",text:"Turn this off to stop every animation at once. Your individual choices below are kept."})])]),
+  ...ANIMS.map(a=>row(a[0],a[1],a[2])),
+  el("div",{class:"row"},[el("button",{class:"sm",type:"button",text:"Turn all on",on:{click:()=>{ANOFF=[];animSave();draw()}}}),el("button",{class:"sm",type:"button",text:"Turn all off",on:{click:()=>{ANOFF=ANIMS.map(a=>a[0]);animSave();draw()}}})])])}
 function nameBox(){
  const i=el("input",{value:uName(),placeholder:"Your name","aria-label":"Your name",style:"width:100%"});
  i.addEventListener("input",()=>{cfg.uname=i.value.trim();aiSave();renderHello(!(route()||pageOf()))});
