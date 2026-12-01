@@ -457,6 +457,8 @@ function saveIgm(){try{localStorage.setItem("igmap",JSON.stringify(igm))}catch(e
 function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wa){wam[a.id]=a.wa}else if(wam[a.id]&&!a.nowa){a.wa=wam[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();saveWam();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
 const waOf=v=>{let d=String(v||"").replace(/\D/g,"").replace(/^00/,"");return /^[1-9]\d{6,14}$/.test(d)?d:""};
 const igOf=a=>String(a.ig||a.h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?].*$/,"").replace(/\s+/g,"").toLowerCase();
+/* strict Instagram handle from AI/screenshot text: no spaces (a display name is not a handle), only letters, numbers . _ */
+const igClean=raw=>{let t=String(raw==null?"":raw).trim();if(!t)return"";t=t.replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?#].*$/,"").replace(/\.+$/,"");if(!t||/\s/.test(t)||/\.\./.test(t))return"";t=t.toLowerCase();return/^[a-z0-9._]{1,30}$/.test(t)&&/[a-z0-9]/.test(t)?t:""};
 const key=h=>String(h).toLowerCase().replace(/\s+/g,"");
 function fromRow(r){const a={};C.forEach(c=>{a[c[0]]=r[c[1]]==null?"":String(r[c[1]])});a.tabs=a.tabs?a.tabs.split("+").filter(Boolean):[];try{a.log=a.log?JSON.parse(a.log):[]}catch(e){a.log=[]}if(String(a.wa).toLowerCase()==="none"){a.wa="";a.nowa=true}return a}
 function toRow(a){const r={};C.forEach(c=>{let v=a[c[0]];if(c[0]==="tabs")v=(v||[]).join("+");if(c[0]==="log")v=JSON.stringify((v||[]).slice(-20));r[c[1]]=v==null?"":v});if(!a.wa&&a.nowa)r["WhatsApp"]="none";return r}
@@ -1050,7 +1052,7 @@ function newPage(v){
   if(!hasAI("vis")){pm.textContent=noAI("vis");return}
   pm.textContent="Reading…";
   Promise.all(fl.map(shrink)).then(im=>gem([{text:'You help a beat producer add a new artist from screenshots of the artist’s Instagram profile or WhatsApp info. Reply with ONLY JSON: {"name":string or null (their display name if shown),"instagram":string or null,"whatsapp":string or null (digits with country code)}. '+PROF}].concat(im.map(d=>({inline_data:{mime_type:"image/jpeg",data:d}}))),true)).then(x=>{
-   const r=JSON.parse(x.replace(/```json|```/g,"").trim()),g0=r.instagram?igOf({ig:r.instagram}):"",g=/^[a-z0-9._]{1,30}$/.test(g0)?g0:"",w=r.whatsapp?waOf(r.whatsapp):"";
+   const r=JSON.parse(x.replace(/```json|```/g,"").trim()),g=igClean(r.instagram),w=r.whatsapp?waOf(r.whatsapp):"";
    if(!g&&!w){pm.textContent="Couldn’t find a handle or number in that. You can type them in below.";return}
    if(g){ig.value=g;if(!nm.value.trim())nm.value=g}if(w)wa.value="+"+w;
    pm.textContent="Found: "+[g&&"@"+g,w&&"+"+w].filter(Boolean).join(" · ")+". Check they look right, then tap Add artist and they save as verified."}).catch(e=>{pm.textContent=e&&e.all?"Couldn’t read that. "+e.all.join(" · "):"Couldn’t read that. Try a clearer screenshot."})});
@@ -1221,7 +1223,11 @@ function listPage(v,V){
  {const cr=el("div",{class:"row chips",style:"flex-wrap:nowrap;gap:5px;width:100%;overflow:visible;background:none;box-shadow:none;border:0;padding:2px 0 8px;margin-bottom:12px"},[["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),style:"flex:0 0 auto;min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding:7px clamp(6px,2.2vw,12px);min-height:0;height:auto;line-height:1.2",text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}},[el("span",{"aria-hidden":"true",style:"margin-left:.4em;font-size:.82em;font-weight:600;opacity:.65",text:String(chipN(x[0]))})])));v.appendChild(cr);fitChips(cr)}
  const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
-function draw(){draw0();try{document.documentElement.classList.toggle("layout-locked",HOME_LAYOUT.locked);applyPageScale();pageAnim()}catch(e){}try{shellDraw()}catch(e){}}
+function draw(){
+ /* redrawing the SAME artist page (after a save) keeps your scroll position; the tab is kept by tabsFor */
+ const rid=route(),same=!!rid&&rid===draw._rid,sy=window.scrollY;draw._rid=rid;
+ draw0();try{document.documentElement.classList.toggle("layout-locked",HOME_LAYOUT.locked);applyPageScale();pageAnim()}catch(e){}try{shellDraw()}catch(e){}
+ if(same){window.scrollTo(0,sy);requestAnimationFrame(()=>{if(Math.abs(window.scrollY-sy)>2)window.scrollTo(0,sy)})}}
 function draw0(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
  $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
@@ -1342,11 +1348,12 @@ function ideaBlock(a,say,ctx){
  const I=(S.idea=S.idea||{});
  const keep=v=>{const p=I[a.id]||{old:[]};if(p.cur&&p.cur!==v)p.old=[p.cur].concat(p.old).slice(0,5);I[a.id]={cur:v,old:p.old,by:gem.by||""}};
  if(say&&!(I[a.id]&&I[a.id].cur===say))keep(say);
- const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),ud=el("button",{class:"sm",text:"Use in draft"}),nb=el("button",{class:"sm"});
- const guide=el("textarea",{rows:2,placeholder:"Guide the AI for this artist (e.g. keep it playful, avoid sounding salesy, mention their latest single)…","aria-label":"Instructions for message idea AI"});
+ const w=el("div",{style:"display:grid;gap:8px;margin-top:6px"}),txt=el("div",{class:"ans",style:"min-height:110px;line-height:1.6;padding:14px 16px;border-radius:var(--ri,16px);background:var(--sf,var(--bg));box-shadow:var(--inset);box-sizing:border-box;width:100%"}),msg=el("div",{class:"mu",role:"status"}),by=el("div",{class:"mu"}),cp=el("button",{class:"sm",text:"Copy"}),ud=el("button",{class:"sm",text:"Use in draft"}),nb=el("button",{class:"sm"});
+ const guide=el("textarea",{rows:4,style:"min-height:110px;line-height:1.6;padding:14px 16px;resize:vertical",placeholder:"Guide the AI for this artist (e.g. keep it playful, avoid sounding salesy, mention their latest single)…","aria-label":"Instructions for message idea AI"});
  guide.value=lsGet("ideaGuide:"+a.id,"")||"";
  guide.addEventListener("input",()=>lsSet("ideaGuide:"+a.id,guide.value));
- const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";cp.style.display=c?"":"none";ud.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
+ {const fitG=()=>{guide.style.height="auto";guide.style.height=Math.max(110,guide.scrollHeight+4)+"px"};guide.addEventListener("input",fitG);setTimeout(fitG,0)}
+ const show=()=>{const c=I[a.id]&&I[a.id].cur;txt.textContent=c?"“"+c+"”":"";txt.style.display=c?"":"none";cp.style.display=c?"":"none";ud.style.display=c?"":"none";nb.textContent=c?"New idea":"Get a message idea";by.textContent=c&&I[a.id].by?"Written by "+I[a.id].by:"";by.style.display=by.textContent?"":"none"};
  cp.addEventListener("click",()=>{if(I[a.id]&&I[a.id].cur){copyText(I[a.id].cur,cp);logMsg(a,"Copied message idea",I[a.id].cur)}});
  ud.addEventListener("click",()=>{const c=I[a.id]&&I[a.id].cur;if(!c)return;lsSet("draft:"+a.id,c);const t=document.getElementById("dtxt");if(t)t.value=c;msg.textContent="Added to Write and send."});
  nb.addEventListener("click",()=>{
@@ -1402,7 +1409,9 @@ function chatBlock(a){
 /* artist page groups: one tab at a time instead of one long scroll */
 const ATABS=[["update","Update"],["msg","Message"],["chat","Chat"],["contact","Contact"],["plan","Follow-up"],["deal","Deal"],["notes","Notes"]];
 function tabsFor(pg,hot,fm){
- let cur=hot?"update":(ATABS.some(t=>t[0]===S.atab)?S.atab:"update");
+ if(!hot)S.hotSeen="";
+ const force=hot&&S.hotSeen!==S.afterDm;if(hot)S.hotSeen=S.afterDm;if(force)S.atab="update";
+ let cur=ATABS.some(t=>t[0]===S.atab)?S.atab:"update";
  const boxes=[...pg.querySelectorAll("[data-g]")],bar=el("div",{class:"row atabs",role:"tablist"}),ban=fm?el("div",{class:"mu",role:"status",style:"font-weight:600;margin:0 0 8px",text:fm}):null;
  const apply=()=>{boxes.forEach(b=>{b.style.display=b.dataset.g===cur?"":"none"});[...bar.children].forEach((x,i)=>{const on=ATABS[i][0]===cur;x.classList.toggle("on",on);x.setAttribute("aria-selected",on?"true":"false")});if(ban)ban.style.display=cur==="plan"?"none":""};
  ATABS.forEach(t=>bar.appendChild(el("button",{class:"sm",role:"tab",text:t[1],on:{click:()=>{cur=t[0];S.atab=cur;apply()}}})));
@@ -1421,7 +1430,7 @@ function show(res,o,solo){
  const ups=(res.updates||[]).filter(u=>solo?u.id===solo.id:find(u.id));
  if(ups.length){applyUps(ups);draw();if(!solo){undoBar(o)}}
  if(!solo&&Array.isArray(res.new)&&res.new.length)newProposal(res.new,o)}
-const PROF='If a screenshot shows the ARTIST’S OWN Instagram profile or chat header, copy their Instagram username (the handle, not the display name) exactly as written, without the @. If a screenshot shows the ARTIST’S WhatsApp contact info or profile with a phone number, copy it as digits with the country code. Never use the producer’s own account or number. Copy character by character. If it is not clearly visible, use null and do not guess. ';
+const PROF='INSTAGRAM: only fill the instagram field if you can literally read the ARTIST’S OWN username on screen: the username at the top of their Instagram profile, the username shown under or beside their name in a chat header or message request, an instagram.com/… link, or an @mention. An Instagram username has no spaces and only letters, numbers, periods and underscores. A display name (often with spaces, capital letters or emoji, like “Nay Blanco”) is NOT a username: never turn a display name into a username, never guess, and never reuse the name or handle from the saved record. Never use the producer’s own account (the logged-in profile, “You”, or the right-hand side of the chat). Copy the username character by character (watch 1 vs l vs I, 0 vs O, dots vs underscores) and without the @. If the artist’s username is not clearly visible, use null. WHATSAPP: if a screenshot shows the ARTIST’S WhatsApp contact info or profile with a phone number, copy it as digits with the country code; never use the producer’s own number; if it is not clearly visible, use null. ';
 const FMT='Reply with ONLY JSON: {"answer":string (short, plain), "ids":[artist ids to list, most important first, max 20], "updates":[{"id":string,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null (what the artist said or what happened),"status":"Active"|"Not Active" or null,"interest":"hot"|"warm"|"light warm"|"cold" or null,"sound":string or null (genres or artists they like or want),"project":string or null,"stage":string or null,"release":string or null,"fee":string or null,"wantsToBuy":true or null (the artist says they want to buy, are buying or have paid),"sentPreviews":true or null (the producer says they sent beat previews or beats)}]}. For questions, updates is []. ';
 const FMTN='Also, if the producer says to add, or says they just messaged or DM’d, an artist who is NOT in the records, add a top-level "new" key: [{"name":string (their Instagram handle if said, else their name),"instagram":string or null,"whatsapp":string or null (digits with country code),"interest":"hot"|"warm"|"light warm"|"cold" or null,"status":"Active"|"Not Active" or null,"list":"Main"|"Main+Buying"|"Main+Moving" or null,"project":string or null,"stage":string or null,"sound":string or null,"release":string or null,"fee":string or null,"last":"YYYY-MM-DD" or null,"next":"YYYY-MM-DD" or null,"note":string or null}]. Never put an artist already in the records into new; use updates for them. If they say they DM’d the new artist, set last to today. If they sent beat previews to the new artist, set list to "Main+Moving". ';
 const okD=d=>/^\d{4}-\d{2}-\d{2}$/.test(String(d||""))?d:"";
@@ -1472,7 +1481,7 @@ function captureRun(t,a,o,hot,imgs){
  gem([{text:p}].concat(imgs.map(d=>({inline_data:{mime_type:"image/jpeg",data:d}}))),true).then(x=>{
   const r=JSON.parse(x.replace(/```json|```/g,"").trim()),u=Object.assign({},r.update||{});
   u.last=okD(u.last)||(hot?today():"");u.next=okD(u.next);const sg=r.suggest||null,sd=sg&&okD(sg.date);let sugNext=false;if(!u.next&&sd){u.next=sd;sugNext=true}
-  const igN=u.instagram?igOf({ig:u.instagram}):"",waN=u.whatsapp?waOf(u.whatsapp):"",igUse=/^[a-z0-9._]{1,30}$/.test(igN)&&igN!==a.ig?igN:"",waUse=waN&&waN!==a.wa?waN:"";delete u.instagram;delete u.whatsapp;
+  const igN=igClean(u.instagram),waN=u.whatsapp?waOf(u.whatsapp):"",igUse=igN&&igN!==a.ig?igN:"",waUse=waN&&waN!==a.wa?waN:"";delete u.instagram;delete u.whatsapp;
   const keys=Object.keys(CAPL).filter(k=>u[k]);
   o.textContent="";o.appendChild(el("div",{class:"ans",text:r.summary||""}));
   if(!keys.length&&!igUse&&!waUse){o.appendChild(el("div",{class:"mu",text:"Nothing clear to save from that."}));return}
@@ -1741,7 +1750,7 @@ function reelAsk(file){
  fr.onload=()=>{aiCall("gemini",[{text:p},{inline_data:{mime_type:mt,data:fr.result.split(",")[1]}}],true,"vid").then(x=>{
    const r=JSON.parse(aiParse(x));if(FD.reel!==R)return;
    if(r.heard!==true)return done("No music could be heard. Check that your screen recording has sound turned on.");
-   const g=r.instagram?igOf({ig:r.instagram}):"";r.instagram=/^[a-z0-9._]{1,30}$/.test(g)?g:"";
+   r.instagram=igClean(r.instagram);
    r.genres=(Array.isArray(r.genres)?r.genres:[]).slice(0,3).map(String);r.f=folNum(r.followers);R.r=r;done("")})
   .catch(e=>done("Couldn’t check that reel. "+(e.status===429?"Free limit reached, try later.":String(e.message||"").slice(0,120))))};
  fr.readAsDataURL(file)}
