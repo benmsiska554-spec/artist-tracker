@@ -330,6 +330,14 @@ html[data-gui]:not([data-gui="home"]) #tabs .n,html[data-gui="home"] #tabs .n{to
 .task-actions button{width:34px;height:34px;min-width:34px;padding:0;display:grid;place-items:center;font-size:15px}
 .task-hint{font-size:12px;color:var(--mu);margin-top:-4px}
 
+
+*{-webkit-tap-highlight-color:transparent}
+button,a,[role=button],.tile,.card{-webkit-touch-callout:none}
+button,.tile,[role=button]{-webkit-user-select:none;user-select:none}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role=button]:focus:not(:focus-visible),.tile:focus:not(:focus-visible){outline:none}
+.tilemenu{position:fixed;z-index:400;width:210px;padding:8px;border-radius:20px;background:var(--bg,#fff);color:var(--tx,inherit);box-shadow:var(--raise,0 10px 30px rgba(0,0,0,.28));display:grid;gap:6px;animation:pop .18s ease}
+.tilemenu .tn{font-weight:600;font-size:13px;padding:4px 10px;color:var(--mu,#666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tilemenu button{width:100%;text-align:left;justify-content:flex-start}.tilemenu button.danger{color:var(--hot,#d23a26);font-weight:600}
 </style></head><body><div id="splash" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div><script>(function(){var s=document.getElementById("splash");if(!s)return;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1700)})()</script><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="hello" class="hello"></div><div id="dash"></div>
@@ -532,11 +540,12 @@ function homeLayoutBox(v){
  const row=(title,desc,button)=>el("div",{class:"row",style:"justify-content:space-between;gap:12px"},[el("div",{style:"flex:1;min-width:180px"},[el("div",{class:"h",text:title}),el("div",{class:"mu",text:desc})]),button]);
  const controls=el("div",{class:"box det"},[
   el("div",{class:"h",text:"Home screen layout"}),
-  tip("Unlock to move the greeting, round DM button, new artist reminder, the whole tile group, the voice/quick-action controls (voice input, mic, Go, Quick log and New artist) and the bottom navigation bar. Drag a group with one finger; pinch it with two fingers to resize it. The tiles resize together as one group, and the voice/quick-action controls move and resize together as one group. Add extra home shortcuts with the transparent + tile. Lock when everything is positioned and sized how you like. Changes are saved on this device.","tl"),
+  tip("Unlock to move the greeting, round DM button, new artist reminder, the whole tile group, the voice/quick-action controls (voice input, mic, Go, Quick log and New artist) and the bottom navigation bar. Drag a group with one finger; pinch it with two fingers to resize it. The tiles resize together as one group, and the voice/quick-action controls move and resize together as one group. Add extra home shortcuts with the transparent + tile. Every other page can be pinch-resized too (two fingers, or Ctrl + scroll on a computer). Lock when everything is positioned and sized how you like. Changes are saved on this device. Long-press a home tile (or right-click it) to remove it; Restore tiles brings them back.","tl"),
   row("Layout adjustments",unlocked?"Adjustments are unlocked. Drag each group with one finger and pinch with two fingers to resize it.":"Layout is locked. Home items and the navigation bar won’t move or resize.",el("button",{class:"sm"+(unlocked?" on":""),text:unlocked?"Lock layout":"Unlock layout",on:{click:()=>{HOME_LAYOUT.locked=unlocked;homeLayoutSave();draw()}}})),
   row("Reset home layout","Return the greeting, reminder, tile group, voice/quick-action controls and navigation bar to their default size and position.",el("button",{class:"sm",text:"Reset layout",on:{click:()=>{HOME_LAYOUT.items={};HOME_LAYOUT.locked=true;homeLayoutSave();draw()}}})),
+  (()=>{let h=[];try{h=JSON.parse(localStorage.getItem("homeHiddenTiles")||"[]")}catch(e){}return h.length?row("Removed home tiles",h.length+(h.length===1?" tile is":" tiles are")+" hidden from Home.",el("button",{class:"sm",text:"Restore tiles",on:{click:()=>{try{localStorage.removeItem("homeHiddenTiles")}catch(e){}draw()}}})):null})(),
   el("div",{class:"mu",text:"The lock is controlled here in Settings and stays invisible on the Home screen."})
- ]);
+ ].filter(Boolean));
  v.appendChild(controls);
 }
 function attachHomeGesture(elm,key,canScale){
@@ -578,6 +587,53 @@ function enableHomePinch(){
  attachHomeGesture(stats,"tiles",true);
  attachHomeGesture(voice,"voice",true);
 }
+/* ---- pinch-resize every page while the layout is unlocked ---- */
+const pageKey=()=>route()?"artist":(pageOf()||"home");
+const pageScaleItem=k=>HOME_LAYOUT.items["page:"+k]||(HOME_LAYOUT.items["page:"+k]={s:1});
+function applyPageScale(){
+ const v=$("view");if(!v)return;const k=pageKey(),skip=k==="home"||k==="sheet";
+ const it=HOME_LAYOUT.items["page:"+k];v.style.zoom=!skip&&it&&it.s&&it.s!==1?it.s:"";
+ document.documentElement.style.touchAction=(!skip&&!HOME_LAYOUT.locked)?"pan-x pan-y":""}
+(()=>{let d0=0,s0=1,k="",on=false,wt=0;
+ const dist=t=>Math.hypot(t[0].clientX-t[1].clientX,t[0].clientY-t[1].clientY);
+ const ok=()=>{if(HOME_LAYOUT.locked)return false;const p=pageKey();return p!=="home"&&p!=="sheet"};
+ const clamp=v=>Math.round(Math.min(2.2,Math.max(.6,v))*100)/100;
+ document.addEventListener("touchstart",e=>{if(e.touches.length===2&&ok()){k=pageKey();d0=dist(e.touches);s0=(HOME_LAYOUT.items["page:"+k]||{}).s||1;on=true}},{passive:true});
+ document.addEventListener("touchmove",e=>{if(!on||e.touches.length<2||!ok())return;pageScaleItem(k).s=clamp(s0*dist(e.touches)/Math.max(1,d0));applyPageScale();if(e.cancelable)e.preventDefault()},{passive:false});
+ const end=e=>{if(on&&e.touches.length<2){on=false;homeLayoutSave()}};
+ document.addEventListener("touchend",end);document.addEventListener("touchcancel",end);
+ document.addEventListener("wheel",e=>{if(!e.ctrlKey||!ok())return;e.preventDefault();const it=pageScaleItem(pageKey());it.s=clamp((it.s||1)*Math.exp(-e.deltaY*.01));applyPageScale();clearTimeout(wt);wt=setTimeout(homeLayoutSave,300)},{passive:false});
+})();
+/* ---- long-press (or right-click) a home tile to remove it ---- */
+function closeTileMenu(){document.querySelectorAll(".tilemenu").forEach(m=>m.remove())}
+document.addEventListener("pointerdown",e=>{if(!e.target.closest||!e.target.closest(".tilemenu"))closeTileMenu()},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeTileMenu()});
+window.addEventListener("hashchange",closeTileMenu);window.addEventListener("scroll",closeTileMenu,true);
+function showTileMenu(tile,x,custom,stats){
+ closeTileMenu();try{buzz(15)}catch(_){}
+ const names=()=>Array.from(stats.children).filter(n=>n.dataset.tile).map(n=>n.dataset.tile);
+ const mv=d=>{const n=names(),i=n.indexOf(x[0]),j=i+d;if(i<0||j<0||j>=n.length){closeTileMenu();return}n.splice(i,1);n.splice(j,0,x[0]);try{localStorage.setItem("tileOrder",JSON.stringify(n))}catch(e){}closeTileMenu();draw()};
+ const rm=()=>{
+  if(x[5]){const i=custom.findIndex(c=>(c.id||c.label)===x[5]);if(i>=0)custom.splice(i,1);try{localStorage.setItem("homeCustomTiles",JSON.stringify(custom))}catch(e){}}
+  else{let h=[];try{h=JSON.parse(localStorage.getItem("homeHiddenTiles")||"[]");if(!Array.isArray(h))h=[]}catch(e){}if(!h.includes(x[0]))h.push(x[0]);try{localStorage.setItem("homeHiddenTiles",JSON.stringify(h))}catch(e){}}
+  closeTileMenu();draw()};
+ const m=el("div",{class:"tilemenu",role:"menu","aria-label":"Tile options for "+x[0]},[el("div",{class:"tn",text:x[0]}),
+  el("button",{class:"danger",role:"menuitem",text:"Remove tile",on:{click:rm}}),
+  el("button",{role:"menuitem",text:"Move earlier",on:{click:()=>mv(-1)}}),el("button",{role:"menuitem",text:"Move later",on:{click:()=>mv(1)}}),
+  el("button",{role:"menuitem",text:"Cancel",on:{click:closeTileMenu}})]);
+ document.body.appendChild(m);
+ const r=tile.getBoundingClientRect(),w=m.offsetWidth||210,h=m.offsetHeight||190;
+ m.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+"px";m.style.top=(r.bottom+h+12>innerHeight?Math.max(8,r.top-h-6):r.bottom+6)+"px";
+ const f=m.querySelector("button");if(f)f.focus({preventScroll:true})}
+function tileLongPress(tile,x,custom,stats){
+ let t=0,sx=0,sy=0,fired=false,touch=false;
+ const clear=()=>{clearTimeout(t);t=0},open=()=>{if(fired)return;fired=true;clear();showTileMenu(tile,x,custom,stats)};
+ tile.addEventListener("pointerdown",e=>{if(e.button!==0)return;touch=e.pointerType!=="mouse";fired=false;sx=e.clientX;sy=e.clientY;clear();t=setTimeout(open,550)});
+ tile.addEventListener("pointermove",e=>{if(t&&Math.hypot(e.clientX-sx,e.clientY-sy)>10)clear()});
+ ["pointerup","pointercancel","pointerleave"].forEach(n=>tile.addEventListener(n,()=>{clear()}));
+ tile.addEventListener("click",e=>{if(fired){e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();setTimeout(()=>{fired=false},0)}},true);
+ tile.addEventListener("contextmenu",e=>{e.preventDefault();open()});
+ tile.addEventListener("dragstart",e=>{clear();if(touch){e.preventDefault();e.stopImmediatePropagation();open()}},true)}
 function dash(D){
  const ac=S.a.filter(a=>a.st!=="Not Active"),due=S.a.filter(isDue).length,hot=ac.filter(a=>a.il==="hot").length,buy=ac.filter(a=>a.tabs.includes("Buying")||a.tabs.includes("Definitely")).length,mov=ac.filter(a=>a.tabs.includes("Moving")).length,owe=S.a.filter(a=>a.rem&&a.rem!=="nb").length,hr=new Date().getHours();
  const go=(tab,chip)=>()=>{S.chip=chip;openPage(tab)};
@@ -587,9 +643,10 @@ function dash(D){
  let custom=[];try{custom=JSON.parse(localStorage.getItem("homeCustomTiles")||"[]");if(!Array.isArray(custom))custom=[]}catch(e){}
  custom.forEach(c=>tiles.push([c.label||"Shortcut",0,"grid",c.target||"all","",c.id||c.label]));
  let tileOrder=[];try{tileOrder=JSON.parse(localStorage.getItem("tileOrder")||"[]")}catch(e){}
+ let hiddenT=[];try{hiddenT=JSON.parse(localStorage.getItem("homeHiddenTiles")||"[]");if(!Array.isArray(hiddenT))hiddenT=[]}catch(e){}
  tiles.sort((a,b)=>{const ai=tileOrder.indexOf(a[0]),bi=tileOrder.indexOf(b[0]);return (ai<0?999:ai)-(bi<0?999:bi)});
  const stats=el("div",{class:"stats"});let dragging=null;
- tiles.forEach(x=>{
+ tiles.filter(x=>!hiddenT.includes(x[0])).forEach(x=>{
   const tile=el("button",{class:"tile",draggable:"true",title:"Drag to reorder",on:{
    click:x[3]==="home"?()=>{S.sy=0;location.hash=""}:go(x[3],x[4]),
    dragstart:e=>{dragging=x[0];e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",dragging);tile.classList.add("tile-dragging")},
@@ -598,7 +655,7 @@ function dash(D){
    dragleave:()=>tile.classList.remove("tile-over"),
    drop:e=>{e.preventDefault();tile.classList.remove("tile-over");const from=e.dataTransfer.getData("text/plain")||dragging,to=x[0];if(!from||from===to)return;const names=Array.from(stats.children).filter(n=>n.dataset.tile).map(n=>n.dataset.tile);const a=names.indexOf(from),b=names.indexOf(to);if(a<0||b<0)return;names.splice(a,1);names.splice(b,0,from);try{localStorage.setItem("tileOrder",JSON.stringify(names))}catch(err){}draw()}
   }},[ic(x[2]),el("span",{class:"num",text:String(x[1])}),el("span",{class:"lb",text:x[0]})]);
-  tile.dataset.tile=x[0];stats.appendChild(tile);
+  tile.dataset.tile=x[0];tileLongPress(tile,x,custom,stats);stats.appendChild(tile);
  });
  const addTile=el("button",{class:"tile home-add-tile",type:"button",title:"Add a home tile","aria-label":"Add a home tile",on:{click:()=>{
   const label=prompt("Name this tile (for example, Prospects):");if(!label||!label.trim())return;
@@ -861,7 +918,7 @@ function sheetView(v){
  const startPinch=()=>{const m=mid();pinch={d0:m.d,z0:Z,m0x:m.x,m0y:m.y,cx:m.x,cy:m.y,sc:1,fx:(tw.scrollLeft+m.x-PAD)/Z,fy:(tw.scrollTop+m.y)/Z};moved=true;cancelAnimationFrame(fl);zin.style.willChange="transform";zin.style.transformOrigin=(tw.scrollLeft+m.x)+"px "+(tw.scrollTop+m.y)+"px"};
  const endPinch=()=>{const p=pinch;pinch=null;zin.style.transform="";zin.style.willChange="";setZ(p.z0*p.sc);tw.scrollLeft=p.fx*Z+PAD-p.cx;tw.scrollTop=p.fy*Z-p.cy;saveZ()};
  tw.addEventListener("pointerdown",e=>{if(e.pointerType==="mouse")return;cancelAnimationFrame(fl);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(pts.size===1){sx=e.clientX;sy=e.clientY;sl=tw.scrollLeft;st=tw.scrollTop;moved=false;vel=[]}else if(pts.size===2&&!pinch)startPinch()});
+  if(pts.size===1){sx=e.clientX;sy=e.clientY;sl=tw.scrollLeft;st=tw.scrollTop;moved=false;vel=[]}else if(pts.size===2&&!pinch&&!HOME_LAYOUT.locked)startPinch()});
  tw.addEventListener("pointermove",e=>{const p=pts.get(e.pointerId);if(!p)return;p.x=e.clientX;p.y=e.clientY;
   if(pinch&&pts.size>=2){const m=mid();pinch.sc=Math.min(ZMAX/pinch.z0,Math.max(ZMIN/pinch.z0,m.d/pinch.d0));pinch.cx=m.x;pinch.cy=m.y;zin.style.transform="translate("+(m.x-pinch.m0x)+"px,"+(m.y-pinch.m0y)+"px) scale("+pinch.sc+")";return}
   if(pts.size===1){const dx=e.clientX-sx,dy=e.clientY-sy;if(!moved&&Math.hypot(dx,dy)>8){moved=true;try{tw.setPointerCapture(e.pointerId)}catch(_){}}
@@ -874,7 +931,7 @@ function sheetView(v){
    setTimeout(()=>{moved=false},60)}};
  tw.addEventListener("pointerup",up);tw.addEventListener("pointercancel",up);
  tw.addEventListener("click",e=>{if(moved){e.preventDefault();e.stopPropagation()}},true);
- let wt=0;tw.addEventListener("wheel",e=>{if(!e.ctrlKey)return;e.preventDefault();const r=tw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,gx=(tw.scrollLeft+x-PAD)/Z,gy=(tw.scrollTop+y)/Z;setZ(Z*Math.exp(-e.deltaY*.01));tw.scrollLeft=gx*Z+PAD-x;tw.scrollTop=gy*Z-y;clearTimeout(wt);wt=setTimeout(saveZ,300)},{passive:false});
+ let wt=0;tw.addEventListener("wheel",e=>{if(!e.ctrlKey||HOME_LAYOUT.locked)return;e.preventDefault();const r=tw.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,gx=(tw.scrollLeft+x-PAD)/Z,gy=(tw.scrollTop+y)/Z;setZ(Z*Math.exp(-e.deltaY*.01));tw.scrollLeft=gx*Z+PAD-x;tw.scrollTop=gy*Z-y;clearTimeout(wt);wt=setTimeout(saveZ,300)},{passive:false});
  v.appendChild(el("div",{class:"sbw"},[tw,sbar(tw,zin)]));requestAnimationFrame(sizeSheet)}
 function sbar(tw,zin){
  const th=el("div",{class:"sbt"}),bar=el("div",{class:"sbar","aria-hidden":"true"},[th]);
@@ -1084,7 +1141,7 @@ function listPage(v,V){
  {const cr=el("div",{class:"row chips",style:"flex-wrap:nowrap;gap:5px;width:100%;overflow:visible;background:none;box-shadow:none;border:0;padding:2px 0 8px;margin-bottom:12px"},[["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),style:"flex:0 0 auto;min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding:7px clamp(6px,2.2vw,12px);min-height:0;height:auto;line-height:1.2",text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}},[el("span",{"aria-hidden":"true",style:"margin-left:.4em;font-size:.82em;font-weight:600;opacity:.65",text:String(chipN(x[0]))})])));v.appendChild(cr);fitChips(cr)}
  const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
-function draw(){draw0();try{shellDraw()}catch(e){}}
+function draw(){draw0();try{applyPageScale()}catch(e){}try{shellDraw()}catch(e){}}
 function draw0(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
  $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
