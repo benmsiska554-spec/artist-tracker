@@ -2070,11 +2070,12 @@ function parseWhen(t){
 function parseLocal(w){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(w||""));if(!m)return new Date(w);return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0,0)}
 function notify(title,body,tag,pg){
  const bar=()=>alertBar(title+": "+body,pg);
- if(!document.hidden)bar();
- if(!("Notification" in window)||Notification.permission!=="granted"){if(document.hidden)bar();return}
+ /* Phone notification first. The in-app banner is only a fallback when notifications aren't allowed or fail. */
+ if(!("Notification" in window)||Notification.permission!=="granted"){bar();return}
  const opts={body:body||"",tag:tag||"at",vibrate:[200,100,200],requireInteraction:true,data:{url:location.href.split("#")[0]+(pg?"#"+pg:"")}};
- const fallback=()=>{try{new Notification(title,opts)}catch(e){if(document.hidden)bar()}};
- if(navigator.serviceWorker)navigator.serviceWorker.ready.then(r=>r.showNotification(title,opts)).catch(fallback);
+ const fallback=()=>{try{new Notification(title,opts)}catch(e){bar()}};
+ /* If no service worker becomes ready within 4s (never registered), don't hang silently: fall back */
+ if(navigator.serviceWorker)Promise.race([navigator.serviceWorker.ready,new Promise((_,rej)=>setTimeout(()=>rej(new Error("sw timeout")),4000))]).then(r=>r.showNotification(title,opts)).catch(fallback);
  else fallback()}
 let callTimers=[];
 function scheduleCallTimers(){
