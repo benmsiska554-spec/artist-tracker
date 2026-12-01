@@ -338,6 +338,12 @@ button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role=button]:focus
 .tilemenu{position:fixed;z-index:400;width:210px;padding:8px;border-radius:20px;background:var(--bg,#fff);color:var(--tx,inherit);box-shadow:var(--raise,0 10px 30px rgba(0,0,0,.28));display:grid;gap:6px;animation:pop .18s ease}
 .tilemenu .tn{font-weight:600;font-size:13px;padding:4px 10px;color:var(--mu,#666);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tilemenu button{width:100%;text-align:left;justify-content:flex-start}.tilemenu button.danger{color:var(--hot,#d23a26);font-weight:600}
+
+@keyframes bellring{0%,52%,100%{transform:rotate(0)}6%{transform:rotate(17deg)}13%{transform:rotate(-15deg)}20%{transform:rotate(11deg)}27%{transform:rotate(-8deg)}34%{transform:rotate(5deg)}41%{transform:rotate(-2deg)}}
+.ic-bell svg{transform-origin:50% 12%;animation:bellring 3.8s ease-in-out infinite}
+.home-reminder:hover .ic-bell svg,.home-reminder:focus-visible .ic-bell svg{animation-duration:1.9s}
+html.layout-locked .rz,html.layout-locked .rzr{display:none}
+.home-reminder .ic{width:20px;height:20px;flex:none;display:inline-flex}.home-reminder .ic svg{width:20px;height:20px}
 </style></head><body><div id="splash" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div><script>(function(){var s=document.getElementById("splash");if(!s)return;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1700)})()</script><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="hello" class="hello"></div><div id="dash"></div>
@@ -422,7 +428,7 @@ function guiPicker(){const cur=(()=>{try{return localStorage.getItem("gui")||"cl
    el("div",{class:"pv",style:"background:"+c[0]},[el("i",{style:"width:38%;height:24px;background:"+c[1]+";border:1px solid rgba(128,128,128,.25)"}),el("i",{style:"width:14px;height:14px;border-radius:50%;background:"+c[2]}),el("i",{style:"width:22%;height:6px;background:"+c[3]+";opacity:.7"})]),
    el("div",{class:"nm",text:(cur===k?"✓ ":"")+g.n}),el("div",{class:"ds",text:g.d})])}))}
 const IC={search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',list:'<path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',grid:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M4 10h16M10 4v16"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>',flame:'<path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',bag:'<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8a3 3 0 0 1 6 0"/>',arrow:'<path d="M4 12h15M13 6l6 6-6 6"/>',dollar:'<path d="M12 3v18M16 7.5c-1-1.2-2.5-1.8-4-1.8-2.2 0-4 1.2-4 3s1.5 2.5 4 3 4 1.2 4 3-1.8 3-4 3c-1.6 0-3.2-.7-4.2-2"/>',send:'<path d="M4 12l16-8-6 16-3-7-7-1z"/>',plus:'<path d="M12 5v14M5 12h14"/>',pen:'<path d="M5 19l1-4L16 5l3 3L9 18l-4 1z"/>',home:'<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8z"/>',bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>'};
-const ic=n=>{const s=el("span",{class:"ic","aria-hidden":"true"});s.innerHTML='<svg viewBox="0 0 24 24">'+(IC[n]||"")+'</svg>';return s};
+const ic=n=>{const s=el("span",{class:"ic ic-"+n,"aria-hidden":"true"});s.innerHTML='<svg viewBox="0 0 24 24">'+(IC[n]||"")+'</svg>';return s};
 
 /* ---- personal task list: stored locally on this device ---- */
 let TASKS=[];
@@ -875,7 +881,7 @@ function card(a){
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
- v.appendChild(el("div",{},[tip("Pinch anywhere to zoom and drag to move around. Drag the bar at the right edge of a heading to resize a column, and the bar at the bottom of an artist’s first cell to resize that row (double-tap a bar to reset it; with a keyboard, focus a bar and use the arrow keys). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
+ v.appendChild(el("div",{},[tip(HOME_LAYOUT.locked?"Sheet size is locked. To zoom or resize columns and rows, unlock the layout in Settings > Home. You can still scroll, tap a cell to edit and tap a heading to sort. Changes save to your Google Sheet.":"Pinch anywhere to zoom and drag to move around. Drag the bar at the right edge of a heading to resize a column, and the bar at the bottom of an artist’s first cell to resize that row (double-tap a bar to reset it; with a keyboard, focus a bar and use the arrow keys). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
  let W={},wrap=false;try{W=JSON.parse(localStorage.getItem("colw")||"{}")||{};wrap=localStorage.getItem("wrap")==="1"}catch(e){}
  const ZMIN=.2,ZMAX=2,PAD=16;let Z=1;try{Z=Math.min(ZMAX,Math.max(ZMIN,parseFloat(localStorage.getItem("tz"))||1))}catch(e){}
  const DW={id:130,h:150,n:220,nt:220,log:110,snd:160},dw=k=>Math.max(50,Math.round(W[k]||DW[k]||140)),saveW=()=>{try{localStorage.setItem("colw",JSON.stringify(W))}catch(e){}};
@@ -884,24 +890,24 @@ function sheetView(v){
  const rzRow=(a,tr)=>{const h=el("span",{class:"rzr",role:"separator","aria-orientation":"horizontal",tabindex:"0","aria-label":"Resize row for "+a.h,title:"Drag to resize · double-tap to reset"});
   let y0=0,h0=0;const cur=()=>H[a.id]||tr.getBoundingClientRect().height/(Z*HZ()),set=v=>{H[a.id]=Math.max(28,Math.round(v));tr.style.height=H[a.id]+"px"};
   h.addEventListener("click",e=>e.stopPropagation());
-  h.addEventListener("dblclick",e=>{e.stopPropagation();delete H[a.id];tr.style.height="";saveH()});
-  h.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();y0=e.clientY;h0=cur();h.setPointerCapture(e.pointerId);h.classList.add("dg")});
+  h.addEventListener("dblclick",e=>{e.stopPropagation();if(HOME_LAYOUT.locked)return;delete H[a.id];tr.style.height="";saveH()});
+  h.addEventListener("pointerdown",e=>{if(HOME_LAYOUT.locked)return;e.preventDefault();e.stopPropagation();y0=e.clientY;h0=cur();h.setPointerCapture(e.pointerId);h.classList.add("dg")});
   h.addEventListener("pointermove",e=>{if(!h.hasPointerCapture(e.pointerId))return;set(h0+(e.clientY-y0)/(Z*HZ()))});
   const end=e=>{h.classList.remove("dg");try{h.releasePointerCapture(e.pointerId)}catch(_){}saveH()};
   h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);
-  h.addEventListener("keydown",e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();set(cur()+(e.key==="ArrowDown"?10:-10));saveH()}});
+  h.addEventListener("keydown",e=>{if(HOME_LAYOUT.locked)return;if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();set(cur()+(e.key==="ArrowDown"?10:-10));saveH()}});
   return h};
  const setZ=z=>{Z=Math.min(ZMAX,Math.max(ZMIN,z));tbl.style.zoom=Z},saveZ=()=>{try{localStorage.setItem("tz",String(Z))}catch(e){}};
- v.appendChild(el("div",{class:"row zrow"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}}),el("button",{class:"sm",text:"Reset sizes",on:{click:()=>{try{localStorage.removeItem("colw");localStorage.removeItem("rowh")}catch(e){}draw()}}})]));
+ v.appendChild(el("div",{class:"row zrow"},[el("button",{class:"sm"+(wrap?" on":""),text:"Wrap text",on:{click:()=>{try{wrap?localStorage.removeItem("wrap"):localStorage.setItem("wrap","1")}catch(e){}draw()}}}),(HOME_LAYOUT.locked?null:el("button",{class:"sm",text:"Reset sizes",on:{click:()=>{try{localStorage.removeItem("colw");localStorage.removeItem("rowh")}catch(e){}draw()}}}))].filter(Boolean)));
  const cols=C.map(c=>el("col",{style:"width:"+dw(c[0])+"px"})),tbl=el("table",{class:"rt"+(wrap?" wr":"")}),fit=()=>{tbl.style.width=C.reduce((t,c)=>t+dw(c[0]),0)+"px"};
  const r=S.a.filter(matches);
  if(S.sort){const k=S.sort.k;r.sort((x,y)=>String(x[k]).localeCompare(String(y[k]),undefined,{numeric:true})*S.sort.d)}
  const th=el("tr",{},C.map((c,ci)=>{const h=el("span",{class:"rz",role:"separator","aria-orientation":"vertical",tabindex:"0","aria-label":"Resize "+c[1]+" column",title:"Drag to resize · double-tap to reset"});
   let x0=0,w0=0;
-  h.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();W[c[0]]=Math.max(50,dw(c[0])+(e.key==="ArrowRight"?10:-10));cols[ci].style.width=W[c[0]]+"px";fit();saveW()}});
+  h.addEventListener("keydown",e=>{if(HOME_LAYOUT.locked)return;if(e.key==="ArrowRight"||e.key==="ArrowLeft"){e.preventDefault();e.stopPropagation();W[c[0]]=Math.max(50,dw(c[0])+(e.key==="ArrowRight"?10:-10));cols[ci].style.width=W[c[0]]+"px";fit();saveW()}});
   h.addEventListener("click",e=>e.stopPropagation());
-  h.addEventListener("dblclick",e=>{e.stopPropagation();delete W[c[0]];cols[ci].style.width=dw(c[0])+"px";fit();saveW()});
-  h.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();x0=e.clientX;w0=dw(c[0]);h.setPointerCapture(e.pointerId);h.classList.add("dg")});
+  h.addEventListener("dblclick",e=>{e.stopPropagation();if(HOME_LAYOUT.locked)return;delete W[c[0]];cols[ci].style.width=dw(c[0])+"px";fit();saveW()});
+  h.addEventListener("pointerdown",e=>{if(HOME_LAYOUT.locked)return;e.preventDefault();e.stopPropagation();x0=e.clientX;w0=dw(c[0]);h.setPointerCapture(e.pointerId);h.classList.add("dg")});
   h.addEventListener("pointermove",e=>{if(!h.hasPointerCapture(e.pointerId))return;W[c[0]]=Math.max(50,w0+(e.clientX-x0)/(Z*HZ()));cols[ci].style.width=W[c[0]]+"px";fit()});
   const end=e=>{h.classList.remove("dg");try{h.releasePointerCapture(e.pointerId)}catch(_){}saveW()};
   h.addEventListener("pointerup",end);h.addEventListener("pointercancel",end);
@@ -1141,7 +1147,7 @@ function listPage(v,V){
  {const cr=el("div",{class:"row chips",style:"flex-wrap:nowrap;gap:5px;width:100%;overflow:visible;background:none;box-shadow:none;border:0;padding:2px 0 8px;margin-bottom:12px"},[["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),style:"flex:0 0 auto;min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding:7px clamp(6px,2.2vw,12px);min-height:0;height:auto;line-height:1.2",text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}},[el("span",{"aria-hidden":"true",style:"margin-left:.4em;font-size:.82em;font-weight:600;opacity:.65",text:String(chipN(x[0]))})])));v.appendChild(cr);fitChips(cr)}
  const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
-function draw(){draw0();try{applyPageScale()}catch(e){}try{shellDraw()}catch(e){}}
+function draw(){draw0();try{document.documentElement.classList.toggle("layout-locked",HOME_LAYOUT.locked);applyPageScale()}catch(e){}try{shellDraw()}catch(e){}}
 function draw0(){
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length};
  $("dl").textContent="";S.a.forEach(a=>$("dl").appendChild(el("option",{value:a.h})));
