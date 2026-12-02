@@ -1319,7 +1319,7 @@ function alertBox(){
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
 const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks","new-reminders"];
-const pageOf=()=>{const h=location.hash.slice(1);if(/^task-./.test(h))return "task";return PAGES.includes(h)?h:""};const taskRid=()=>{const m=/^#task-(.+)$/.exec(location.hash);if(!m)return"";try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
+const pageOf=()=>{const h=location.hash.slice(1);if(/^task-./.test(h))return "task";if(/^call-./.test(h))return "calledit";return PAGES.includes(h)?h:""};const taskRid=()=>{const m=/^#task-(.+)$/.exec(location.hash);if(!m)return"";try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
 function openPage(p){S.sy=window.scrollY;S.nav=true;location.hash=p}
 function backRow(title,fn){return el("div",{class:"row",style:"margin-bottom:10px"},[el("button",{class:"sm",text:"← Back",on:{click:fn||back}}),title?el("span",{class:"name",style:"font-size:20px",text:title}):null])}
 function listPage(v,V){
@@ -1347,6 +1347,7 @@ function draw0(){
  if(V==="sheet"){sheetPage(v);return}
  if(V==="new"){newPage(v);return}
  if(V==="call"){callPage(v);return}
+ if(V==="calledit"){callEditPage(v,callRid());return}
  if(V==="tasks"){tasksPage(v);return}
  if(V==="task"){taskPage(v,taskRid());return}
  if(V==="new-reminders"){newArtistRemindersPage(v);return}
@@ -2336,6 +2337,7 @@ function callPage(v){
     a&&(hasWa||hasIg)?el("button",{class:"sm",text:"Call",on:{click:showPick}}):null,
     el("button",{class:"p sm",text:"Done",on:{click:()=>{if(a){a.log.push({d:today(),t:"Call done"});touch(a)}rm()}}}),
     late?el("button",{class:"sm",text:"Snooze 1h",on:{click:()=>{const l2=callsGet(),x=l2.find(z=>z.id===c.id);if(x){const t=new Date(Date.now()+36e5);x.w=iso(t)+"T"+pad2(t.getHours())+":"+pad2(t.getMinutes());x.nt=0;callsSet(l2);scheduleCallTimers()}draw()}}}):null,
+    el("button",{class:"sm",text:"Edit",on:{click:()=>openPage("call-"+c.id)}}),
     a?el("button",{class:"sm",text:"Artist",on:{click:()=>go(a.id)}}):null,
     el("button",{class:"sm",text:"Remove",on:{click:rm}})]),
    pick]))});
@@ -2347,6 +2349,74 @@ function callPage(v){
   el("div",{class:"mu",text:perm==="granted"?"Notifications are on. You’ll get an alert when a call is due (while the app is open or in the background).":perm==="denied"?"Notifications are blocked in your browser or phone settings, so you’ll only see a banner inside the app when you open it.":perm==="default"?"Allow notifications so your phone can alert you when a call is due.":"This browser can’t show notifications, so you’ll see a banner inside the app."}),
   next?el("div",{class:"mu",text:"Next scheduled: "+next.name+" · "+fmtWhen(next.w)}):el("div",{class:"mu",text:"No upcoming call reminders."}),
   el("div",{class:"row"},[perm==="default"?el("button",{class:"p sm",text:"Allow notifications",on:{click:()=>{Notification.requestPermission().then(()=>draw())}}}):null,perm==="denied"?el("button",{class:"sm",text:"How to enable",on:{click:()=>alert("Open your phone’s Settings → Apps (or Safari/Chrome) → Artist Tracker (or the browser) → Notifications, and turn them on. Then return here and tap Send test alert.")}}):null,el("button",{class:"sm",text:"Send test alert",on:{click:()=>notify("Test call alert","Call alerts are working.","call-test","call")}})])]))}
+
+/* ---- Edit one scheduled call on its own page (#call-<id>) ---- */
+const callRid=()=>{const m=/^#call-(.+)$/.exec(location.hash);if(!m)return"";try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
+function goCalls(){if(S.nav){S.nav=false;history.back()}else location.hash="call"}
+function callEditPage(v,id){
+ document.title="Edit call · Artist Tracker";v.classList.add("callp");
+ v.appendChild(backRow("Edit call",()=>{S.ce=null;goCalls()}));
+ const c=callsGet().find(x=>x.id===id);
+ if(!c){v.appendChild(el("div",{class:"empty",text:"That call isn’t here any more."}));return}
+ let E=S.ce;
+ if(!E||E.id!==id){const p=/^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(c.w)||[];E=S.ce={id:id,aid:c.aid,d:p[1]||"",t:p[2]||"09:00",note:c.note||"",say:"",q:"",chg:false}}
+ const a=find(E.aid),oldW=c.w,late=parseLocal(c.w)<=new Date();
+ /* 1. artist */
+ const who=el("div",{class:"box det"},[el("h2",{text:"Artist"})]);
+ if(!E.chg){
+  who.appendChild(el("div",{style:"display:flex;gap:12px;align-items:center"},[a?avatar(a,40):null,el("div",{class:"h",style:"flex:1;min-width:0",text:a?a.h:c.name}),el("button",{class:"sm",text:"Change",on:{click:()=>{E.chg=true;draw()}}})]));
+  if(a)who.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Open artist page",on:{click:()=>go(a.id)}})]))}
+ else{
+  const sIn=el("input",{value:E.q,placeholder:"Search artist","aria-label":"Search artist",style:"width:100%"}),res=el("div",{style:"display:grid;gap:8px;margin-top:10px"});
+  const paint=()=>{res.textContent="";const q=E.q.trim().toLowerCase();if(!q)return;
+   const r=S.a.filter(x=>(x.h+" "+(x.ig||"")).toLowerCase().includes(q)).slice(0,8);
+   if(!r.length){res.appendChild(el("div",{class:"mu",text:"No artist found."}));return}
+   r.forEach(x=>res.appendChild(el("button",{class:"sm",style:"display:flex;gap:10px;align-items:center;width:100%;text-align:left;border-radius:var(--r2,22px);padding:8px 12px",on:{click:()=>{E.aid=x.id;E.chg=false;E.q="";draw()}}},[avatar(x,30),el("span",{class:"h",text:x.h})])))};
+  sIn.addEventListener("input",()=>{E.q=sIn.value;paint()});
+  who.appendChild(sIn);who.appendChild(res);paint();
+  who.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Keep "+(a?a.h:c.name),on:{click:()=>{E.chg=false;E.q="";draw()}}})]))}
+ v.appendChild(who);
+ /* 2. when and what */
+ const say=el("input",{value:E.say,placeholder:"e.g. “Thursday 3pm”","aria-label":"Say or type the new day and time",class:"grow"});
+ const dI=el("input",{type:"date",value:E.d,"aria-label":"Call date"}),tI=el("input",{type:"time",value:E.t||"09:00","aria-label":"Call time"});
+ const note=el("input",{value:E.note,placeholder:"What the call is about","aria-label":"Call note",style:"width:100%;box-sizing:border-box"});
+ const pv=el("div",{class:"mu",role:"status"}),vo=el("div",{class:"mu",role:"status"});
+ const prev=()=>{pv.className="mu";pv.textContent=E.d?"Reminder: "+fmtWhen(E.d+"T"+(E.t||"09:00")):"Pick a date for the call."};
+ const sync=()=>{E.say=say.value;const p=parseWhen(say.value);if(p.d){E.d=p.d;dI.value=p.d}if(p.tm){E.t=p.tm;tI.value=p.tm}prev()};
+ say.addEventListener("input",sync);
+ dI.addEventListener("change",()=>{E.d=dI.value;prev()});tI.addEventListener("change",()=>{E.t=tI.value||"09:00";prev()});
+ note.addEventListener("input",()=>{E.note=note.value});
+ const mic=el("button",{class:"sm",type:"button","aria-label":"Say the new time"});mic.innerHTML=WAVE;voice(mic,say,vo,sync,WAVE,STOPI);
+ const mic2=el("button",{class:"sm",type:"button","aria-label":"Dictate the note"});mic2.innerHTML=WAVE;voice(mic2,note,vo,()=>{E.note=note.value},WAVE,STOPI);
+ const err=t=>{pv.textContent=t;pv.className="h warm";buzz([40,60,40])};
+ const save=()=>{
+  if(!E.d)return err("Pick a date for the call.");
+  const w=E.d+"T"+(E.t||"09:00"),moved=w!==oldW;
+  if(moved&&parseLocal(w)<=new Date())return err("That time has already passed. Pick a later one.");
+  const l=callsGet(),x=l.find(z=>z.id===id);if(!x)return err("That call isn’t here any more.");
+  const na=find(E.aid),n=note.value.trim(),swapped=E.aid!==c.aid;
+  x.aid=E.aid;if(na)x.name=na.h;x.note=n;
+  if(moved){x.w=w;x.nt=0}
+  callsSet(l);scheduleCallTimers();
+  if(na&&(moved||swapped)){na.log.push({d:today(),t:"Call "+(moved?"moved to "+fmtWhen(w):"reassigned to "+na.h)+(n?": "+n:"")});touch(na)}
+  try{if("Notification" in window&&Notification.permission==="default")Notification.requestPermission()}catch(e){}
+  buzz([12,50,12]);
+  S.call=S.call||{q:"",sel:"",txt:"",d:"",t:"09:00",msg:""};
+  S.call.msg="✓ Call with "+(na?na.h:x.name)+" updated"+(moved?" for "+fmtWhen(w):"")+".";
+  S.ce=null;goCalls()};
+ say.addEventListener("keydown",e=>{if(e.key==="Enter")save()});note.addEventListener("keydown",e=>{if(e.key==="Enter")save()});
+ v.appendChild(el("div",{class:"box det"},[el("h2",{text:"When and what"}),
+  el("div",{class:"row",style:"flex-wrap:nowrap"},[say,mic]),vo,
+  el("div",{class:"g2"},[lab("Date",dI),lab("Time",tI)]),pv,
+  el("div",{class:"row",style:"flex-wrap:nowrap;margin-top:14px"},[note,mic2]),
+  el("div",{class:"row"},[el("button",{class:"p",type:"button",text:"Save changes",on:{click:save}}),el("button",{class:"sm",type:"button",text:"Cancel",on:{click:()=>{S.ce=null;goCalls()}}})])]));
+ prev();
+ /* 3. other actions */
+ const done=()=>{const na=find(c.aid);if(na){na.log.push({d:today(),t:"Call done"});touch(na)}callsSet(callsGet().filter(x=>x.id!==id));scheduleCallTimers();S.ce=null;goCalls()};
+ const del=()=>{if(!confirm("Remove this call?"))return;callsSet(callsGet().filter(x=>x.id!==id));scheduleCallTimers();S.ce=null;goCalls()};
+ const snooze=()=>{const l=callsGet(),x=l.find(z=>z.id===id);if(x){const t=new Date(Date.now()+36e5);x.w=iso(t)+"T"+pad2(t.getHours())+":"+pad2(t.getMinutes());x.nt=0;callsSet(l);scheduleCallTimers()}S.ce=null;draw()};
+ v.appendChild(el("div",{class:"box det"},[el("h2",{text:"Other actions"}),
+  el("div",{class:"row"},[el("button",{class:"p sm",text:"Mark done",on:{click:done}}),late?el("button",{class:"sm",text:"Snooze 1h",on:{click:snooze}}):null,el("button",{class:"sm",text:"Remove call",on:{click:del}})])]))}
 
 /* app shell for the Claude and ChatGPT layouts */
 IC.menu='<path d="M4 9h16M4 15h10"/>';IC.phone='<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>';IC.compose='<path d="M12 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-5"/><path d="M18.4 3.6a1.8 1.8 0 0 1 2.5 2.5L12 15l-3.5 1 1-3.5z"/>';IC.chat='<path d="M5 18l-1 3 3.5-1.7A8 8 0 1 0 5 18z"/>';IC.up='<path d="M12 19V5M6 11l6-6 6 6"/>';
@@ -2374,7 +2444,7 @@ function shellDraw(){
  const g=document.documentElement.getAttribute("data-gui"),on=g==="claude"||g==="chatgpt";
  $("vq").placeholder=on?"Hold 🎤 and say what happened…":VQ0;
  if(!on)return;
- const rid=route(),V=pageOf(),T={due:"DM now",wait:"Set follow up date",all:"All artists",sheet:"Sheet",set:"Settings","new":"New artist",call:"Calls",tasks:"Tasks",task:"Task",find:"Find artists","find-db":"Search databases","find-sp":"Spotify suggestions","find-shots":"Screenshot to leads","find-reel":"Check a reel","find-web":"Instagram & Threads"},a=rid&&find(rid);
+ const rid=route(),V=pageOf(),T={due:"DM now",wait:"Set follow up date",all:"All artists",sheet:"Sheet",set:"Settings","new":"New artist",call:"Calls",calledit:"Edit call",tasks:"Tasks",task:"Task",find:"Find artists","find-db":"Search databases","find-sp":"Spotify suggestions","find-shots":"Screenshot to leads","find-reel":"Check a reel","find-web":"Instagram & Threads"},a=rid&&find(rid);
  $("tbt").textContent=a?a.h:(V&&T[V])||"Artist Tracker";
  const n={due:S.a.filter(isDue).length,wait:S.a.filter(noDate).length},dn=$("dn");dn.textContent="";
  const it=[["","Home","home",null],["due","DM now","clock",n.due],["wait","Set date","cal",n.wait],["all","All","list",S.a.length],["find","Find artists","search",null],["call","Calls","phone",callsGet().length||null],["tasks","Tasks","list",taskList().length||null],["sheet","Sheet","grid",null],["set","Settings","gear",null]];
