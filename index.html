@@ -441,6 +441,27 @@ html[data-gui="home"].bar-hide #tabs{transform:translateX(-50%) translateY(calc(
 [data-an-off~=alerts] #abar{animation:none!important}
 [data-an-off~=panels] .det,[data-an-off~=panels] .hello{animation:none!important}
 [data-an-off~=rec] button.rec{animation:none!important}
+/* Tasks: notepad layout */
+.ntl-head{display:flex;align-items:center;margin:6px 0 16px}.ntl-title{background:none!important;box-shadow:none!important;border:0!important;padding:0;min-height:0;font-size:clamp(30px,9vw,40px);font-weight:700;letter-spacing:-.5px;display:inline-flex;align-items:center;gap:8px;color:var(--tx);border-radius:12px}.ntl-title .nt-i{color:var(--mu);display:inline-flex}
+.nt-i{display:inline-flex;flex:none}.ntl-search{display:flex;align-items:center;gap:10px;background:rgba(128,128,128,.14);border-radius:999px;padding:0 18px;margin-bottom:16px;color:var(--mu)}.ntl-search input{flex:1;min-width:0;background:transparent!important;box-shadow:none!important;border:0!important;padding:14px 0;min-height:48px;font-size:16px;border-radius:0;color:var(--tx)}
+.ntl-hint{font-size:12px;color:var(--mu);margin:-6px 4px 12px}
+.ntl-card{background:var(--sf,var(--bg));border:var(--bw,0px) solid var(--bd,transparent);border-radius:calc(var(--r,26px)*.85);padding:18px 20px;margin-bottom:14px;box-shadow:var(--raise-xs);cursor:pointer;display:grid;gap:12px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ntl-t{font-size:20px;line-height:1.3;overflow-wrap:anywhere;color:var(--tx)}.ntl-m,.ntl-f{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:16px}.nt-pinned{display:inline-flex;color:var(--ac)}.ntl-card.done .ntl-t{text-decoration:line-through;opacity:.55}
+.ntl-fab{position:fixed;right:20px;bottom:calc(100px + env(safe-area-inset-bottom,0px));width:58px;height:58px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center;color:var(--ac);box-shadow:var(--raise);z-index:40}
+.nt-top{display:flex;align-items:center;gap:6px;margin:4px 0 14px;position:relative}.nt-lbl{font-size:20px;font-weight:600;color:var(--tx)}
+.nt-ib{width:44px;height:44px;min-height:0;padding:0;display:grid;place-items:center;background:none!important;box-shadow:none!important;border:0!important;color:var(--tx);border-radius:50%}.nt-ib.on{color:var(--ac)}
+.nt-chip{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;border:1px solid var(--ln)!important;background:transparent!important;box-shadow:none!important;color:var(--tx);min-height:0}
+.nt-title{width:100%;resize:none;overflow:hidden;font-size:clamp(28px,8.5vw,36px);font-weight:700;line-height:1.2;letter-spacing:-.4px;background:transparent!important;box-shadow:none!important;border:0!important;padding:16px 0 4px;margin:0;border-radius:0;min-height:0;color:var(--tx)}
+.nt-time{color:var(--mu);font-size:15px;margin:2px 0 18px}
+.nt-body{width:100%;resize:none;overflow:hidden;font-size:18px;line-height:1.55;background:transparent!important;box-shadow:none!important;border:0!important;padding:0;border-radius:0;min-height:30vh;color:var(--tx)}
+.nt-items{display:grid;gap:2px;margin-top:10px}
+.nte{padding-bottom:96px}
+.nt-bar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--ln);z-index:40}.nt-bar .nt-ib{width:56px;height:48px}
+.nt-say{position:fixed;left:0;right:0;bottom:calc(68px + env(safe-area-inset-bottom,0px));text-align:center;font-size:13px;color:var(--mu);z-index:41;pointer-events:none}
+.nt-menu{position:absolute;right:0;top:48px;min-width:170px;padding:6px;background:var(--sf,var(--bg));border-radius:18px;box-shadow:var(--raise);z-index:50;display:grid;border:var(--bw,0px) solid var(--bd,transparent)}.nt-menu button{text-align:left;background:none!important;box-shadow:none!important;border:0!important;border-radius:12px;padding:12px 14px;min-height:0;color:var(--tx)}
+@media(max-width:899px){html:has(.nte) #tabs{display:none!important}}
+html[data-gui="home"]:has(.nte) #tabs{display:none!important}
+@media(min-width:900px){.nt-bar{left:50%;right:auto;transform:translateX(-50%);width:min(900px,100%)}html[data-gui="peach"] .nt-bar,html[data-gui="midnight"] .nt-bar{left:252px;right:0;transform:none;width:auto}}
 </style></head><body><div id="splash" aria-hidden="true"><div class="bars"><i></i><i></i><i></i><i></i><i></i></div></div><script>(function(){var s=document.getElementById("splash");if(!s)return;setTimeout(function(){s.classList.add("out");setTimeout(function(){s.remove()},500)},1700)})()</script><a class="skip" href="#view">Skip to content</a><main>
 <div class="row" style="justify-content:space-between"><h1>Artist Tracker</h1><span id="st"></span></div>
 <div id="hello" class="hello"></div><div id="dash"></div>
@@ -548,121 +569,104 @@ function taskSorted(){
  const pin=TASKS.filter(t=>t.pinned&&!t.done).sort((a,b)=>(b.pinnedAt||0)-(a.pinnedAt||0));
  return{pin:pin,act:TASKS.filter(t=>!t.pinned&&!t.done),done:TASKS.filter(t=>t.done)}}
 function goTasks(){if(S.nav){S.nav=false;history.back()}else location.hash="tasks"}
+/* Tasks: notepad style (list + editor), colours come from the active style */
+const NIC=(p,f,z)=>'<svg viewBox="0 0 24 24" width="'+(z||22)+'" height="'+(z||22)+'" fill="'+(f?"currentColor":"none")+'" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+const NP={back:'<path d="M19 12H5M11 6l-6 6 6 6"/>',share:'<circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.3 10.7l7.4-4.4M8.3 13.3l7.4 4.4"/>',more:'<circle cx="12" cy="5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="19" r="1.4" fill="currentColor"/>',folder:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',caret:'<path d="M7 10l5 5 5-5"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',list:'<path d="M4 7l2 2 3-3M4 17l2 2 3-3"/><path d="M13 8h7M13 18h7"/>',done:'<circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/>',mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',plus:'<path d="M12 5v14M5 12h14"/>',pin:'<path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/>'};
+const ntI=(p,z,f)=>{const s=el("span",{class:"nt-i"});s.innerHTML=NIC(p,f,z);return s};
+const ntBtn=(cls,ico,label,fn)=>{const b=el("button",{type:"button",class:cls,"aria-label":label,title:label,on:{click:fn}});b.innerHTML=ico;return b};
+const ntDate=ts=>{const d=new Date(ts||Date.now());return String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")};
+const ntStamp=ts=>{try{return new Date(ts||Date.now()).toLocaleString(undefined,{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"})}catch(e){return""}};
+const ntTitle=t=>(t.text&&t.text.trim())||String(t.notes||"").trim().split("\n")[0]||"New task";
 function tasksPage(v){
- document.title="Tasks · Artist Tracker";
- v.className="tasksp";
- const head=el("div",{class:"task-head"},[
-  el("div",{},[el("div",{class:"name",text:"Tasks"}),el("div",{class:"mu",id:"taskcount"})]),
-  el("button",{class:"p task-add",text:"+","aria-label":"Add task",title:"Add task",on:{click:()=>{const f=$("taskform");if(f){f.style.display=f.style.display==="none"?"grid":"none";if(f.style.display!=="none")$("tasktext").focus()}}}})
- ]);
- v.appendChild(head);
- const form=el("div",{id:"taskform",class:"box task-form",style:"display:none"},[]);
- const input=el("input",{id:"tasktext",class:"task-input",placeholder:"Name this note or task","aria-label":"Task"});
- const voiceBtn=el("button",{class:"task-voice",type:"button","aria-label":"Add task by voice",title:"Add task by voice"});voiceBtn.innerHTML=WAVE;
- const save=el("button",{class:"p sm",text:"Add",type:"button"});
- const msg=el("div",{id:"taskvoicehint",class:"task-hint",text:"Type a title or use the microphone. Tap the task afterwards to fill it in."});
- form.appendChild(el("div",{class:"row"},[input,voiceBtn]));
- form.appendChild(msg);
- form.appendChild(el("div",{class:"row"},[save,el("button",{class:"sm",text:"Cancel",type:"button",on:{click:()=>{input.value="";form.style.display="none"}}})]));
- const list=el("div",{id:"tasklist"});
- function row(t){
-  const p=taskProg(t),note=String(t.notes||"").trim().split("\n")[0];
-  const check=el("input",{type:"checkbox",class:"td-check","aria-label":"Mark task complete"});
-  check.checked=!!t.done;
-  check.addEventListener("change",()=>{t.done=check.checked;if(t.done)t.pinned=false;paint()});
-  const meta=[];if(p.n)meta.push(p.d+"/"+p.n+" done");if(note)meta.push(note);if(!meta.length)meta.push("Added "+taskDay(t.created));
-  const body=el("button",{type:"button",class:"task-open","aria-label":"Open "+t.text,on:{click:()=>openPage("task-"+t.id)}},[
-   el("span",{class:"task-text",text:t.text}),
-   el("span",{class:"task-meta",text:meta.join(" · ")}),
-   p.n?el("span",{class:"td-bar"},[el("i",{style:"width:"+Math.round(p.d/p.n*100)+"%"})]):null]);
-  const pin=el("button",{type:"button",class:"task-ib"+(t.pinned?" on":""),"aria-pressed":t.pinned?"true":"false","aria-label":t.pinned?"Unpin task":"Pin task",title:t.pinned?"Unpin":"Pin to top",on:{click:()=>{t.pinned=!t.pinned;t.pinnedAt=t.pinned?Date.now():0;paint()}}});
-  pin.innerHTML=t.pinned?PINF:PINI;
-  const go=el("span",{class:"task-go","aria-hidden":"true"});go.innerHTML=CHEVI;
-  return el("div",{class:"task-item"+(t.done?" done":"")+(t.pinned?" pinned":"")},[check,body,pin,go])}
- function section(title,arr,cls){if(!arr.length)return;list.appendChild(el("div",{class:"task-sec "+(cls||"")},[title&&cls==="pin"?(()=>{const s=el("span",{class:"task-pinic"});s.innerHTML=PINF;return s})():null,el("span",{text:title+" · "+arr.length})]));arr.forEach(t=>list.appendChild(row(t)))}
+ document.title="Tasks · Artist Tracker";v.className="ntl";
+ const n0=TASKS.length;TASKS=TASKS.filter(t=>(t.text||"").trim()||String(t.notes||"").trim()||(t.items||[]).some(i=>String(i.text||"").trim()));if(TASKS.length!==n0)saveTasks();
+ const ttl=el("button",{type:"button",class:"ntl-title","aria-haspopup":"true"}),menu=el("div",{class:"nt-menu",style:"display:none;left:0;right:auto"});
+ const closeM=()=>{menu.style.display="none";document.removeEventListener("click",closeM)};
+ const setTitle=()=>{ttl.textContent="";ttl.appendChild(el("span",{text:S.tfold||"All Tasks"}));ttl.appendChild(ntI(NP.caret,20))};
+ ttl.addEventListener("click",e=>{e.stopPropagation();if(menu.style.display!=="none"){closeM();return}
+  menu.textContent="";[["","All Tasks"]].concat([...new Set(TASKS.map(t=>t.folder||"Untitled"))].sort().map(f=>[f,f])).forEach(x=>menu.appendChild(el("button",{type:"button",text:x[1],on:{click:()=>{S.tfold=x[0];closeM();setTitle();paint()}}})));
+  menu.style.display="grid";setTimeout(()=>document.addEventListener("click",closeM),0)});
+ const q=el("input",{type:"search",placeholder:"Search","aria-label":"Search tasks",value:S.tq||""});
+ q.addEventListener("input",()=>{S.tq=q.value;paint()});
+ const list=el("div"),hint=el("div",{class:"ntl-hint",text:"Press and hold a task to pin it."});
+ const pinT=t=>{t.pinned=!t.pinned;t.pinnedAt=t.pinned?Date.now():0;if(t.pinned)t.done=false;saveTasks();paint()};
+ function card(t){
+  const p=taskProg(t),meta=[];
+  if(t.pinned){const s=el("span",{class:"nt-pinned","aria-label":"Pinned"});s.innerHTML=NIC(NP.pin,1,18);meta.push(s)}
+  meta.push(el("span",{text:ntDate(t.updated||t.created)}));
+  if(p.n)meta.push(el("span",{text:p.d+"/"+p.n}));
+  if(t.done)meta.push(el("span",{text:"Done"}));
+  const c=el("div",{class:"ntl-card"+(t.done?" done":""),tabindex:"0",role:"button","aria-label":"Open "+ntTitle(t)+(t.pinned?" (pinned)":"")},[
+   el("div",{class:"ntl-t",text:ntTitle(t)}),el("div",{class:"ntl-m"},meta),el("div",{class:"ntl-f"},[ntI(NP.folder,20),el("span",{text:t.folder||"Untitled"})])]);
+  let lp=0,fired=false;
+  c.addEventListener("pointerdown",()=>{fired=false;clearTimeout(lp);lp=setTimeout(()=>{fired=true;pinT(t)},520)});
+  ["pointerup","pointerleave","pointercancel"].forEach(ev=>c.addEventListener(ev,()=>clearTimeout(lp)));
+  c.addEventListener("contextmenu",e=>e.preventDefault());
+  c.addEventListener("click",()=>{if(fired){fired=false;return}openPage("task-"+t.id)});
+  c.addEventListener("keydown",e=>{if(e.key==="Enter")openPage("task-"+t.id);else if(e.key==="p")pinT(t)});
+  return c}
  function paint(){
-  saveTasks();list.textContent="";
-  const c=$("taskcount");if(c){const open=TASKS.filter(t=>!t.done).length;c.textContent=TASKS.length?open+" open"+(TASKS.length-open?" · "+(TASKS.length-open)+" done":""):""}
-  if(!TASKS.length){list.appendChild(el("div",{class:"empty task-empty"},[el("div",{class:"task-empty-t",text:"Your notepad is empty"}),el("div",{class:"mu",text:"Tap + to add something you shouldn’t forget. Open it to add a list and notes."})]));return}
-  const g=taskSorted();
-  section("Pinned",g.pin,"pin");
-  section(g.pin.length?"Everything else":"Tasks",g.act,"");
-  section("Completed",g.done,"dn")}
- function submit(){
-  const text=input.value.trim();if(!text){input.focus();return}
-  const t={id:taskId(),text:text,done:false,pinned:false,created:Date.now(),items:[],notes:""};
-  TASKS.unshift(t);input.value="";form.style.display="none";saveTasks();openPage("task-"+t.id)}
- save.addEventListener("click",submit);
- input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();submit()}});
- voice(voiceBtn,input,msg,()=>{},WAVE,STOPI);
- v.appendChild(form);v.appendChild(list);paint();
-}
+  list.textContent="";const qq=(S.tq||"").toLowerCase().trim(),ts=t=>t.updated||t.created||0;
+  const a=TASKS.filter(t=>(!S.tfold||(t.folder||"Untitled")===S.tfold)&&(!qq||[t.text,t.notes,t.folder,(t.items||[]).map(i=>i.text).join(" ")].join(" ").toLowerCase().includes(qq)));
+  a.sort((x,y)=>(y.pinned?1:0)-(x.pinned?1:0)||(x.pinned&&y.pinned?(y.pinnedAt||0)-(x.pinnedAt||0):0)||(x.done?1:0)-(y.done?1:0)||ts(y)-ts(x));
+  hint.style.display=a.length?"":"none";
+  if(!a.length){list.appendChild(el("div",{class:"empty",text:TASKS.length?"Nothing matches that.":"No tasks yet. Tap + to write one."}));return}
+  a.forEach(t=>list.appendChild(card(t)))}
+ const fab=ntBtn("ntl-fab",NIC(NP.plus,0,28),"New task",()=>{const t={id:taskId(),text:"",done:false,pinned:false,created:Date.now(),updated:Date.now(),items:[],notes:"",folder:S.tfold||"Untitled"};TASKS.unshift(t);saveTasks();openPage("task-"+t.id)});
+ v.appendChild(el("div",{class:"ntl-head",style:"position:relative"},[ttl,menu]));
+ v.appendChild(el("div",{class:"ntl-search"},[ntI(NP.search,22),q]));
+ v.appendChild(hint);v.appendChild(list);v.appendChild(fab);setTitle();paint()}
 function taskPage(v,id){
  const t=TASKS.find(x=>x.id===id);
- if(!t){document.title="Tasks · Artist Tracker";v.appendChild(backRow("",goTasks));v.appendChild(el("div",{class:"empty",text:"That task isn’t here any more."}));return}
- document.title=t.text+" · Tasks";v.className="tasksp taskd";
- if(!Array.isArray(t.items))t.items=[];if(typeof t.notes!=="string")t.notes="";
- const save=()=>{saveTasks()};
- const auto=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
+ if(!t){document.title="Tasks · Artist Tracker";v.className="ntl";v.appendChild(el("div",{class:"ntl-head"},[ntBtn("nt-ib",NIC(NP.back),"Back",goTasks)]));v.appendChild(el("div",{class:"empty",text:"That task isn’t here any more."}));return}
+ if(!Array.isArray(t.items))t.items=[];if(typeof t.notes!=="string")t.notes="";if(!t.folder)t.folder="Untitled";
+ v.className="nte";document.title=ntTitle(t)+" · Tasks";
+ const save=()=>{t.updated=Date.now();saveTasks()},auto=ta=>{ta.style.height="auto";ta.style.height=ta.scrollHeight+"px"};
+ const blank=()=>!(t.text||"").trim()&&!t.notes.trim()&&!t.items.some(i=>(i.text||"").trim());
+ const leave=()=>{if(blank()){TASKS=TASKS.filter(x=>x.id!==t.id);saveTasks()}goTasks()};
+ const share=()=>{const b=(t.text?t.text+"\n\n":"")+t.notes+(t.items.length?"\n\n"+t.items.map(i=>(i.done?"[x] ":"[ ] ")+i.text).join("\n"):"");if(navigator.share)navigator.share({title:t.text||"Task",text:b}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(b).then(()=>status("Copied to the clipboard."),()=>{})};
  /* top bar */
- v.appendChild(backRow("",goTasks));
- /* hero */
- const title=el("textarea",{class:"td-title",rows:1,"aria-label":"Task title",maxlength:140});title.value=t.text;
- title.addEventListener("input",()=>{auto(title);const x=title.value.replace(/\n/g," ").trim();if(x){t.text=x;document.title=x+" · Tasks";save()}});
- title.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();title.blur();const a=$("tdadd");if(a)a.focus()}});
- const meta=el("div",{class:"mu"}),bar=el("div",{class:"td-bar big"},[el("i")]);
- const pinB=el("button",{type:"button",class:"sm td-pill"}),doneB=el("button",{type:"button",class:"sm td-pill"});
- const paintHero=()=>{
-  const p=taskProg(t);
-  meta.textContent="Added "+taskDay(t.created)+(p.n?" · "+p.d+" of "+p.n+" done":"");
-  bar.style.display=p.n?"":"none";bar.firstChild.style.width=p.n?Math.round(p.d/p.n*100)+"%":"0";
-  pinB.innerHTML=(t.pinned?PINF:PINI)+"<span>"+(t.pinned?"Pinned":"Pin")+"</span>";pinB.classList.toggle("on",!!t.pinned);pinB.setAttribute("aria-pressed",t.pinned?"true":"false");
-  doneB.innerHTML="<span>"+(t.done?"Reopen":"Mark done")+"</span>";doneB.classList.toggle("on",!!t.done)};
- pinB.addEventListener("click",()=>{t.pinned=!t.pinned;t.pinnedAt=t.pinned?Date.now():0;if(t.pinned)t.done=false;save();paintHero()});
- doneB.addEventListener("click",()=>{t.done=!t.done;if(t.done)t.pinned=false;save();paintHero()});
- v.appendChild(el("div",{class:"box td-hero"+(t.pinned?" pinned":"")},[title,meta,bar,el("div",{class:"row"},[pinB,doneB])]));
+ const menu=el("div",{class:"nt-menu",style:"display:none"}),closeM=()=>{menu.style.display="none";document.removeEventListener("click",closeM)};
+ menu.appendChild(el("button",{type:"button",text:"Delete",on:{click:()=>{closeM();if(confirm("Delete this task and everything in it?")){TASKS=TASKS.filter(x=>x.id!==t.id);saveTasks();goTasks()}}}}));
+ const moreB=ntBtn("nt-ib",NIC(NP.more),"More",e=>{e.stopPropagation();if(menu.style.display==="none"){menu.style.display="grid";setTimeout(()=>document.addEventListener("click",closeM),0)}else closeM()});
+ v.appendChild(el("div",{class:"nt-top"},[ntBtn("nt-ib",NIC(NP.back),"Back",leave),el("span",{class:"nt-lbl",text:"Tasks"}),el("span",{style:"flex:1"}),ntBtn("nt-ib",NIC(NP.share),"Share",share),moreB,menu]));
+ /* folder, title, time, body */
+ const chipT=el("span",{text:t.folder});
+ v.appendChild(el("button",{type:"button",class:"nt-chip","aria-label":"Change folder",on:{click:()=>{const ex=[...new Set(TASKS.map(x=>x.folder||"Untitled"))].join(", "),n=prompt("Move to folder (existing: "+ex+")",t.folder);if(n!=null&&n.trim()){t.folder=n.trim().slice(0,30);chipT.textContent=t.folder;save()}}}},[ntI(NP.folder,18),chipT,ntI(NP.caret,16)]));
+ const title=el("textarea",{class:"nt-title",rows:1,placeholder:"Title","aria-label":"Task title",maxlength:140});title.value=t.text||"";
+ const body=el("textarea",{class:"nt-body",rows:6,placeholder:"Start writing…","aria-label":"Task notes"});body.value=t.notes;
+ title.addEventListener("input",()=>{auto(title);t.text=title.value.replace(/\n/g," ");document.title=ntTitle(t)+" · Tasks";save()});
+ title.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();body.focus()}});
+ body.addEventListener("input",()=>{auto(body);t.notes=body.value;save()});
+ v.appendChild(title);v.appendChild(el("div",{class:"nt-time",text:ntStamp(t.created)}));v.appendChild(body);
  /* checklist */
- const items=el("div",{class:"td-items"}),cnt=el("span",{class:"td-cnt"});
- const clr=el("button",{type:"button",class:"sm",text:"Clear completed",on:{click:()=>{t.items=t.items.filter(i=>!i.done);save();paintItems();paintHero()}}});
- function focusItem(i){const f=items.querySelectorAll("textarea")[i];if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}}
- function paintItems(){
-  items.textContent="";
-  const p=taskProg(t);cnt.textContent=p.n?p.d+"/"+p.n:"";clr.style.display=p.d?"":"none";
-  if(!p.n)items.appendChild(el("div",{class:"td-empty",text:"Nothing listed yet. Add a point below, or just write in Notes."}));
+ const items=el("div",{class:"nt-items"});
+ const focusItem=i=>{const f=items.querySelectorAll("textarea")[i];if(f){f.focus();f.setSelectionRange(f.value.length,f.value.length)}};
+ function paintItems(){items.textContent="";items.style.display=t.items.length?"":"none";
   t.items.forEach((it,idx)=>{
    const ck=el("input",{type:"checkbox",class:"td-check","aria-label":"Done"});ck.checked=!!it.done;
-   const tx=el("textarea",{class:"td-it",rows:1,"aria-label":"List item "+(idx+1)});tx.value=it.text;
-   ck.addEventListener("change",()=>{it.done=ck.checked;save();paintItems();paintHero()});
+   const tx=el("textarea",{class:"td-it",rows:1,placeholder:"List item","aria-label":"List item "+(idx+1)});tx.value=it.text;
+   ck.addEventListener("change",()=>{it.done=ck.checked;save();paintItems()});
    tx.addEventListener("input",()=>{auto(tx);it.text=tx.value.replace(/\n/g," ");save()});
    tx.addEventListener("keydown",e=>{
-    if(e.key==="Enter"){e.preventDefault();const n={id:taskId(),text:"",done:false};t.items.splice(idx+1,0,n);save();paintItems();paintHero();focusItem(idx+1)}
-    else if(e.key==="Backspace"&&!tx.value){e.preventDefault();t.items.splice(idx,1);save();paintItems();paintHero();focusItem(Math.max(0,idx-1))}});
-   const up=el("button",{type:"button",class:"td-mv","aria-label":"Move up",title:"Move up",text:"↑",on:{click:()=>{if(idx>0){t.items.splice(idx-1,0,t.items.splice(idx,1)[0]);save();paintItems()}}}});
-   const dn=el("button",{type:"button",class:"td-mv","aria-label":"Move down",title:"Move down",text:"↓",on:{click:()=>{if(idx<t.items.length-1){t.items.splice(idx+1,0,t.items.splice(idx,1)[0]);save();paintItems()}}}});
-   const x=el("button",{type:"button",class:"td-x","aria-label":"Remove item",title:"Remove",text:"×",on:{click:()=>{t.items.splice(idx,1);save();paintItems();paintHero()}}});
-   items.appendChild(el("div",{class:"td-row"+(it.done?" done":"")},[ck,tx,el("div",{class:"td-tools"},[up,dn,x])]));
+    if(e.key==="Enter"){e.preventDefault();t.items.splice(idx+1,0,{id:taskId(),text:"",done:false});save();paintItems();focusItem(idx+1)}
+    else if(e.key==="Backspace"&&!tx.value){e.preventDefault();t.items.splice(idx,1);save();paintItems();focusItem(Math.max(0,idx-1))}});
+   const x=el("button",{type:"button","aria-label":"Remove item",title:"Remove",text:"×",on:{click:()=>{t.items.splice(idx,1);save();paintItems()}}});
+   items.appendChild(el("div",{class:"td-row"+(it.done?" done":"")},[ck,tx,el("div",{class:"td-tools"},[x])]));
    requestAnimationFrame(()=>auto(tx))})}
- const add=el("textarea",{id:"tdadd",class:"td-it td-new",rows:1,placeholder:"Add a point…","aria-label":"New list item"});
- const mic=el("button",{type:"button",class:"task-voice","aria-label":"Add by voice",title:"Add by voice"});mic.innerHTML=WAVE;
- const plus=el("button",{type:"button",class:"p task-add",text:"+","aria-label":"Add point"});
- const vmsg=el("div",{class:"task-hint"});
- const addItem=()=>{const x=add.value.replace(/\n/g," ").trim();if(!x){add.focus();return}t.items.push({id:taskId(),text:x,done:false});add.value="";auto(add);save();paintItems();paintHero();add.focus()};
- add.addEventListener("input",()=>auto(add));
- add.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addItem()}});
- plus.addEventListener("click",addItem);
- voice(mic,add,vmsg,addItem,WAVE,STOPI);
- v.appendChild(el("div",{class:"box"},[el("div",{class:"td-h"},[el("h2",{text:"List"}),cnt,el("span",{style:"flex:1"}),clr]),items,el("div",{class:"td-addrow"},[add,mic,plus]),vmsg]));
- /* notes */
- const notes=el("textarea",{class:"td-notes",rows:5,placeholder:"Write anything here: ideas, details, things not to forget…","aria-label":"Notes"});notes.value=t.notes;
- const sv=el("span",{class:"mu",role:"status"});let tm=0;
- notes.addEventListener("input",()=>{auto(notes);t.notes=notes.value;save();sv.textContent="Saved";clearTimeout(tm);tm=setTimeout(()=>{sv.textContent=""},1200)});
- v.appendChild(el("div",{class:"box"},[el("div",{class:"td-h"},[el("h2",{text:"Notes"}),el("span",{style:"flex:1"}),sv]),notes]));
- /* delete */
- const del=el("button",{type:"button",class:"sm td-del",on:{click:()=>{if(confirm("Delete this task and everything in it?")){TASKS=TASKS.filter(x=>x.id!==t.id);saveTasks();goTasks()}}}});
- del.innerHTML=TRASHI+"<span>Delete task</span>";
- v.appendChild(el("div",{class:"row",style:"justify-content:center;margin:6px 0 24px"},[del]));
- paintHero();paintItems();requestAnimationFrame(()=>{auto(title);auto(notes)});
-}
+ v.appendChild(items);
+ /* bottom toolbar */
+ const say=el("div",{class:"nt-say",role:"status"});
+ const pinB=ntBtn("nt-ib","","Pin",()=>{t.pinned=!t.pinned;t.pinnedAt=t.pinned?Date.now():0;if(t.pinned)t.done=false;saveTasks();paintBar()});
+ const doneB=ntBtn("nt-ib","","Mark done",()=>{t.done=!t.done;if(t.done)t.pinned=false;saveTasks();paintBar()});
+ const listB=ntBtn("nt-ib",NIC(NP.list),"Add a checklist item",()=>{t.items.push({id:taskId(),text:"",done:false});save();paintItems();focusItem(t.items.length-1)});
+ const micB=ntBtn("nt-ib",NIC(NP.mic),"Dictate into the note",()=>{});micB.dataset.dict="1";
+ function paintBar(){
+  pinB.innerHTML=NIC(NP.pin,t.pinned);pinB.classList.toggle("on",!!t.pinned);pinB.setAttribute("aria-pressed",t.pinned?"true":"false");pinB.setAttribute("aria-label",t.pinned?"Unpin":"Pin");pinB.title=t.pinned?"Unpin":"Pin";
+  doneB.innerHTML=NIC(NP.done);doneB.classList.toggle("on",!!t.done);doneB.setAttribute("aria-pressed",t.done?"true":"false");doneB.setAttribute("aria-label",t.done?"Reopen":"Mark done");doneB.title=t.done?"Reopen":"Mark done"}
+ voice(micB,body,say,()=>{body.dispatchEvent(new Event("input"))},NIC(NP.mic),STOPI);
+ v.appendChild(say);v.appendChild(el("div",{class:"nt-bar"},[pinB,listB,micB,doneB]));
+ paintBar();paintItems();requestAnimationFrame(()=>{auto(title);auto(body);if(blank())title.focus()})}
 function newArtistMissing(a){
  const added=(a.log||[]).some(x=>/^Added(?:\b| by)/i.test(String(x.t||"")));
  if(!added)return [];
@@ -1653,14 +1657,15 @@ function voice(btn,inp,o,run,idle,on){
  const say=t=>{if(o)o.textContent=t};
  const unsay=()=>{if(o&&/^Listening/.test(o.textContent))o.textContent=""};
  const stop=()=>{want=false;if(rec){try{rec.stop()}catch(e){}return}if(mr){try{if(mr.state!=="inactive")mr.stop()}catch(e){}}};
+ const hint=hold=>btn.dataset.dict?(hold?"Listening… let go to finish.":"Listening… tap again to finish."):(hold?"Listening… let go to send.":"Listening… tap again to stop.");
  const start=hold=>{
-  want=true;
+  want=true;const base0=inp.value;
   const fire=()=>{try{inp.dispatchEvent(new Event("input",{bubbles:true}))}catch(e){}};
   if(SR){rec=new SR();rec.interimResults=true;if(hold)rec.continuous=true;rec.lang=navigator.language||"en-US";const base=inp.value;
    rec.onresult=e=>{let t="";for(let i=0;i<e.results.length;i++)t+=e.results[i][0].transcript;inp.value=(base?base+" ":"")+t;fire()};
    rec.onend=()=>{rec=null;want=false;setOn(false);unsay();if(inp.value.trim())run()};rec.onerror=()=>{};
    try{rec.start()}catch(e){rec=null;want=false;return}
-   setOn(true);say(hold?"Listening… let go to send.":"Listening… tap again to stop.");return}
+   setOn(true);say(hint(hold));return}
   if(!hasAI("aud")||!navigator.mediaDevices||!window.MediaRecorder){want=false;say(noAI("aud"));return}
   navigator.mediaDevices.getUserMedia({audio:true}).then(s=>{
    if(!want){s.getTracks().forEach(t=>t.stop());return}
@@ -1668,8 +1673,8 @@ function voice(btn,inp,o,run,idle,on){
    mr.onstop=()=>{s.getTracks().forEach(t=>t.stop());const m=mr.mimeType||"audio/webm";mr=null;want=false;setOn(false);const b=new Blob(ch,{type:m});
     if(b.size<1200){say("That was too short. Press and hold, then speak.");return}
     const fr=new FileReader();
-    fr.onload=()=>{say("Transcribing…");gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=t.trim();fire();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
-   mr.start();setOn(true);say(hold?"Listening… let go to send.":"Listening… tap again to stop.")}).catch(()=>{want=false;say("Microphone permission was denied. You can still type.")})};
+    fr.onload=()=>{say("Transcribing…");gem([{text:"Transcribe this audio exactly. Output only the words spoken."},{inline_data:{mime_type:m.split(";")[0],data:fr.result.split(",")[1]}}]).then(t=>{inp.value=(base0?base0+" ":"")+t.trim();fire();run()}).catch(e=>limit(e,o))};fr.readAsDataURL(b)};
+   mr.start();setOn(true);say(hint(hold))}).catch(()=>{want=false;say("Microphone permission was denied. You can still type.")})};
  btn.classList.add("vh");btn.title="Tap to record, or press and hold while you speak";
  btn.setAttribute("aria-label","Voice input. Tap to start and stop, or press and hold to record.");
  btn.addEventListener("contextmenu",e=>e.preventDefault());
