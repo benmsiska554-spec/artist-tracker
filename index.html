@@ -899,7 +899,7 @@ function sendIg(a,h){const t=draftOf(a).trim(),fin=m=>{if(t)logMsg(a,"Instagram 
  window.open("https://ig.me/m/"+h,"_blank","noopener");
  if(!t)return fin("");
  clip(t,()=>fin("✓ Message copied and saved in History. Paste it into the chat and press send."),()=>fin("Saved in History, but it couldn’t be copied automatically. Copy it from Write and send."))}
-function sendWa(a,t){t=String(t||"").trim();window.open("https://wa.me/"+a.wa+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");
+function sendWa(a,t){t=String(t||"").trim();if(!a.wa&&t){try{navigator.clipboard.writeText(t)}catch(e){}}window.open("https://wa.me/"+(a.wa||a.wu)+(t?"?text="+encodeURIComponent(t):""),"_blank","noopener");
  if(t){logMsg(a,"WhatsApp message",t);S.fmsg="✓ Message saved in History and filled in on WhatsApp. Just press send."}
  S.afterDm=a.id;draw()}
 function composeBlock(a){
@@ -913,7 +913,7 @@ function composeBlock(a){
   clip(t,()=>{logOnce();cpb.innerHTML=sic("check");m.textContent="Copied. Tap Send DM, then paste it into the chat.";buzz([12,50,12]);cpt=setTimeout(()=>{cpIcon();m.textContent=""},2000)},()=>{m.textContent="Couldn’t copy automatically. Select the text and copy it."})}));
  const mic=el("button",{class:"sm",type:"button"});mic.innerHTML=WAVE;voice(mic,ta,m,()=>{ta.dispatchEvent(new Event("input"))},WAVE,STOPI);
  const bt=[mic,el("button",{class:"p sm",text:"Send DM",on:{click:()=>{window.open("https://ig.me/m/"+igOf(a),"_blank","noopener");logOnce();S.afterDm=a.id;draw()}}}),cpb];
- if(a.wa)bt.push(el("button",{class:"p sm",text:"Open WhatsApp with message",on:{click:chk(()=>sendWa(a,ta.value))}}));
+ if(a.wa||a.wu)bt.push(el("button",{class:"p sm",text:"Open WhatsApp with message",on:{click:chk(()=>sendWa(a,ta.value))}}));
  bt.push(el("button",{class:"sm",text:"Clear",on:{click:()=>{ta.value="";lsSet("draft:"+a.id,"");m.textContent=""}}}));
  return el("div",{style:"display:grid;gap:8px"},[tip("Type, speak, or paste your message, then tap the copy icon and Send DM. Instagram can’t be filled in from a link, so paste the copied message into the chat and press send. WhatsApp opens with the message already filled in. Either way the message is saved in History. The app can’t send it for you or see whether you pressed send.","tl"),ta,el("div",{class:"row"},bt),m])}
 function page(a,v){
@@ -980,24 +980,25 @@ function page(a,v){
  const wm=el("div",{class:"mu"});
  const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";buzz([40,60,40]);return}setWa(a,n)};
  wi.addEventListener("keydown",e=>{if(e.key==="Enter")waFix()});
- const waEdit=!waOk||E.wa;
+ const waLinked=waOk||!!a.wu;
+ const waEdit=!waLinked||E.wa;
  const wui=el("input",{value:a.wu||"",placeholder:"WhatsApp username, e.g. ciciyeboah","aria-label":"WhatsApp username",autocapitalize:"none",autocomplete:"off",style:"flex:1;width:100%"});
  const wuFix=()=>{const u=wui.value.trim().replace(/^@/,"").replace(/\s+/g,"");if(!u){wm.textContent="Enter their WhatsApp username.";buzz([40,60,40]);return}a.wu=u;a.nowa=false;wumap[a.id]=u;saveWu();a.log.push({d:today(),t:"WhatsApp username saved: "+u});E.wu=false;touch(a);draw()};
  wui.addEventListener("keydown",e=>{if(e.key==="Enter")wuFix()});
  if(a.nowa&&!waOk){sec("WhatsApp",[el("div",{class:"row"},[el("span",{class:"mu",text:"Marked as no WhatsApp."}),el("button",{class:"sm",text:"Add WhatsApp",on:{click:()=>{a.nowa=false;a.log.push({d:today(),t:"WhatsApp section reopened"});touch(a);draw()}}})])])}else sec("WhatsApp",[
-  el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
-  waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>sendWa(a,draftOf(a)||wmsg.value.trim())}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
-  a.wu&&!E.wu?el("div",{class:"row"},[el("span",{class:"h ok",text:"✓ WhatsApp username: "+a.wu}),el("button",{class:"sm",text:"Copy",on:{click:()=>{try{navigator.clipboard.writeText(a.wu);wm.textContent="Username copied. Search it in WhatsApp."}catch(e){}}}}),el("button",{class:"sm",text:"Change username",on:{click:()=>{E.wu=true;draw()}}})]):null,
+  el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:(a.wu?"No phone number needed, the username is linked.":"No WhatsApp number saved yet.")}),
+  waLinked?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+(a.wa||a.wu),"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>sendWa(a,draftOf(a)||wmsg.value.trim())}}),!E.wa&&waOk?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null,!E.wa&&!waOk?el("button",{class:"sm",text:"Add number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  a.wu&&!E.wu?el("div",{class:"row"},[el("span",{class:"h ok",text:"✓ Linked WhatsApp username: "+a.wu}),el("button",{class:"sm",text:"Copy",on:{click:()=>{try{navigator.clipboard.writeText(a.wu);wm.textContent="Username copied. Search it in WhatsApp."}catch(e){}}}}),el("button",{class:"sm",text:"Change username",on:{click:()=>{E.wu=true;draw()}}})]):null,
   E.wu?tip("Paste their WhatsApp username (no @ needed). You can add a phone number later too.","tl"):null,
   E.wu?el("div",{class:"row"},[wui]):null,
   E.wu?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save username",on:{click:wuFix}}),el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wu=false;draw()}}}),a.wu?el("button",{class:"sm",text:"Remove username",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp username removed"});a.wu="";delete wumap[a.id];saveWu();E.wu=false;touch(a);draw()}}}):null]):null,
   waOk&&!a.wu&&!E.wu?el("div",{class:"row"},[el("button",{class:"sm",text:"Username",on:{click:()=>{E.wu=true;draw()}}})]):null,
-  waOk?el("div",{class:"row"},[wmsg]):null,
+  waLinked?el("div",{class:"row"},[wmsg]):null,
   waEdit?tip("Paste their number with the country code. Saving it marks it as verified automatically.","tl"):null,
   waEdit?el("div",{class:"row"},[wi]):null,
   waEdit?wm:null,
-  waEdit?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null,!waOk&&!a.wu&&!E.wu?el("button",{class:"sm",text:"Username",on:{click:()=>{E.wu=true;draw()}}}):null,!waOk&&!a.wu?el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}):null]):null,
-  !waOk?tip("“No WhatsApp” hides this section. You can add a number or username any time.","tl"):null,
+  waEdit?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waLinked?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null,!waOk&&!a.wu&&!E.wu?el("button",{class:"sm",text:"Username",on:{click:()=>{E.wu=true;draw()}}}):null,!waOk&&!a.wu?el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}):null]):null,
+  !waLinked?tip("“No WhatsApp” hides this section. You can add a number or username any time.","tl"):null,
   waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
@@ -1058,7 +1059,7 @@ function card(a){
  const c=el("div",{class:"card",on:{click:()=>go(a.id)}});
  c.appendChild(el("div",{class:"top",style:"align-items:center;gap:12px"},[
   avatar(a,34),
-  el("div",{},[el("div",{},[el("a",{class:"h",href:"#a-"+encodeURIComponent(a.id),"aria-label":"Open "+a.h,text:a.h,on:{click:e=>e.preventDefault()}}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Buying")||a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,a.tabs.includes("Moving")?el("span",{class:"b cool",text:"moving fwd"+(a.rk?" #"+a.rk:"")}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),a.wa?el("a",{class:"b",href:"https://wa.me/"+a.wa,target:"_blank",rel:"noopener",text:"WA",title:"Open WhatsApp",on:{click:e=>e.stopPropagation()}}):null,a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.tabs.includes("Moving")&&a.step?"Next: "+a.step.slice(0,50)+" · ":"")+(a.n||"").slice(0,90)+m})]),
+  el("div",{},[el("div",{},[el("a",{class:"h",href:"#a-"+encodeURIComponent(a.id),"aria-label":"Open "+a.h,text:a.h,on:{click:e=>e.preventDefault()}}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Buying")||a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,a.tabs.includes("Moving")?el("span",{class:"b cool",text:"moving fwd"+(a.rk?" #"+a.rk:"")}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),(a.wa||a.wu)?el("a",{class:"b",href:"https://wa.me/"+(a.wa||a.wu),target:"_blank",rel:"noopener",text:"WA",title:"Open WhatsApp",on:{click:e=>e.stopPropagation()}}):null,a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.tabs.includes("Moving")&&a.step?"Next: "+a.step.slice(0,50)+" · ":"")+(a.n||"").slice(0,90)+m})]),
   el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
  return c}
 function sheetView(v){
@@ -2331,14 +2332,14 @@ function callPage(v){
  if(!L.length)cb.appendChild(el("div",{class:"mu",text:"No calls set."}));
  L.forEach(c=>{
   const a=find(c.aid),late=parseLocal(c.w)<=new Date(),rm=()=>{callsSet(callsGet().filter(x=>x.id!==c.id));draw()};
-  const ig=a?igOf(a):"",hasWa=!!(a&&a.wa),hasIg=!!ig;
+  const ig=a?igOf(a):"",hasWa=!!(a&&(a.wa||a.wu)),hasIg=!!ig;
   const pick=el("div",{class:"row",style:"margin-top:8px;display:none"});
   const showPick=()=>{
    if(pick.style.display!=="none"){pick.style.display="none";return}
    pick.textContent="";
-   if(hasWa)pick.appendChild(el("button",{class:"p sm",text:"WhatsApp",on:{click:()=>{window.open("https://wa.me/"+a.wa,"_blank","noopener");pick.style.display="none"}}}));
+   if(hasWa)pick.appendChild(el("button",{class:"p sm",text:"WhatsApp",on:{click:()=>{window.open("https://wa.me/"+(a.wa||a.wu),"_blank","noopener");pick.style.display="none"}}}));
    if(hasIg)pick.appendChild(el("button",{class:"p sm",text:"Instagram",on:{click:()=>{window.open("https://ig.me/m/"+ig,"_blank","noopener");pick.style.display="none"}}}));
-   if(hasWa)pick.appendChild(el("button",{class:"sm",text:"Phone",on:{click:()=>{window.location.href="tel:+"+a.wa;pick.style.display="none"}}}));
+   if(hasWa&&a.wa)pick.appendChild(el("button",{class:"sm",text:"Phone",on:{click:()=>{window.location.href="tel:+"+a.wa;pick.style.display="none"}}}));
    if(!hasWa&&!hasIg)pick.appendChild(el("span",{class:"mu",text:"Add WhatsApp or Instagram on their page first."}));
    pick.style.display="flex"};
   cb.appendChild(el("div",{class:"card",style:"cursor:default"},[
