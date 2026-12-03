@@ -459,7 +459,7 @@ html[data-gui="home"].bar-hide #tabs{transform:translateX(-50%) translateY(calc(
 </main>
 <script>
 (function(){
-const C=[["id","ID"],["h","Artist"],["st","Status"],["il","Interest"],["last","Last contact"],["nx","Next follow-up"],["nt","Follow-up note"],["tabs","Lists"],["fee","Fee"],["paid","Paid"],["rem","Remaining"],["fu","Pay follow-up"],["rk","Rank"],["step","Next step"],["pt","Project"],["sg","Stage"],["rel","Release"],["snd","Sound"],["rr","Response"],["n","Notes"],["w","Wait flag"],["log","History"],["ig","Instagram"],["wa","WhatsApp"]];
+const C=[["id","ID"],["h","Artist"],["st","Status"],["il","Interest"],["last","Last contact"],["nx","Next follow-up"],["nt","Follow-up note"],["tabs","Lists"],["fee","Fee"],["paid","Paid"],["rem","Remaining"],["fu","Pay follow-up"],["rk","Rank"],["step","Next step"],["pt","Project"],["sg","Stage"],["rel","Release"],["snd","Sound"],["rr","Response"],["n","Notes"],["w","Wait flag"],["log","History"],["ig","Instagram"],["wa","WhatsApp"],["wu","WA username"]];
 const $=i=>document.getElementById(i);
 /* ---- setup link: bring settings over from another device ---- */
 const SHARE=["url","token","qkey","qmodel","qok","gkey","model","gok","okey","omodel","first","priv","spid","uname","pname"];
@@ -486,9 +486,11 @@ const pretty=d=>d?new Date(d+"T12:00:00").toLocaleDateString(undefined,{day:"num
 const find=id=>S.a.find(a=>a.id===id);
 let igm={};try{igm=JSON.parse(localStorage.getItem("igmap")||"{}")}catch(e){}
 let wam={};try{wam=JSON.parse(localStorage.getItem("wamap")||"{}")}catch(e){}
+let wumap={};try{wumap=JSON.parse(localStorage.getItem("wumap")||"{}")}catch(e){}
+function saveWu(){try{localStorage.setItem("wumap",JSON.stringify(wumap))}catch(e){}}
 function saveWam(){try{localStorage.setItem("wamap",JSON.stringify(wam))}catch(e){}}
 function saveIgm(){try{localStorage.setItem("igmap",JSON.stringify(igm))}catch(e){}}
-function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wa){wam[a.id]=a.wa}else if(wam[a.id]&&!a.nowa){a.wa=wam[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();saveWam();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
+function mergeIg(sync){let n=0;S.a.forEach(a=>{if(a.ig){igm[a.id]=a.ig}else if(igm[a.id]){a.ig=igm[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wa){wam[a.id]=a.wa}else if(wam[a.id]&&!a.nowa){a.wa=wam[a.id];if(sync){S.dirty[a.id]=1;n++}}if(a.wu){wumap[a.id]=a.wu}else if(wumap[a.id]){a.wu=wumap[a.id];if(sync){S.dirty[a.id]=1;n++}}});saveIgm();saveWam();saveWu();if(n){clearTimeout(ft);ft=setTimeout(flush,1500)}}
 const waOf=v=>{let d=String(v||"").replace(/\D/g,"").replace(/^00/,"");return /^[1-9]\d{6,14}$/.test(d)?d:""};
 const igOf=a=>String(a.ig||a.h||"").trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i,"").replace(/^@/,"").replace(/[\/?].*$/,"").replace(/\s+/g,"").toLowerCase();
 /* strict Instagram handle from AI/screenshot text: no spaces (a display name is not a handle), only letters, numbers . _ */
@@ -666,7 +668,7 @@ function newArtistMissing(a){
  if(!added)return [];
  const missing=[];
  if(!String(a.ig||"").trim())missing.push("Instagram");
- if(!a.wa&&!a.nowa)missing.push("WhatsApp");
+ if(!a.wa&&!a.wu&&!a.nowa)missing.push("WhatsApp");
  if(!a.il)missing.push("Interest");
  if(!a.pt)missing.push("Project");
  if(!a.sg)missing.push("Stage");
@@ -979,15 +981,23 @@ function page(a,v){
  const waFix=()=>{const n=waOf(wi.value);if(!n){wm.textContent="Enter the full number starting with the country code (not 0), like +44 7700 900123.";buzz([40,60,40]);return}setWa(a,n)};
  wi.addEventListener("keydown",e=>{if(e.key==="Enter")waFix()});
  const waEdit=!waOk||E.wa;
+ const wui=el("input",{value:a.wu||"",placeholder:"WhatsApp username, e.g. ciciyeboah","aria-label":"WhatsApp username",autocapitalize:"none",autocomplete:"off",style:"flex:1;width:100%"});
+ const wuFix=()=>{const u=wui.value.trim().replace(/^@/,"").replace(/\s+/g,"");if(!u){wm.textContent="Enter their WhatsApp username.";buzz([40,60,40]);return}a.wu=u;a.nowa=false;wumap[a.id]=u;saveWu();a.log.push({d:today(),t:"WhatsApp username saved: "+u});E.wu=false;touch(a);draw()};
+ wui.addEventListener("keydown",e=>{if(e.key==="Enter")wuFix()});
  if(a.nowa&&!waOk){sec("WhatsApp",[el("div",{class:"row"},[el("span",{class:"mu",text:"Marked as no WhatsApp."}),el("button",{class:"sm",text:"Add WhatsApp",on:{click:()=>{a.nowa=false;a.log.push({d:today(),t:"WhatsApp section reopened"});touch(a);draw()}}})])])}else sec("WhatsApp",[
   el("div",{class:"h "+(waOk?"ok":"mu"),text:waOk?"✓ Verified WhatsApp: +"+a.wa:"No WhatsApp number saved yet."}),
   waOk?el("div",{class:"row"},[el("button",{class:"sm",text:"Open WhatsApp",on:{click:()=>window.open("https://wa.me/"+a.wa,"_blank","noopener")}}),el("button",{class:"p sm",text:"Send DM",on:{click:()=>sendWa(a,draftOf(a)||wmsg.value.trim())}}),!E.wa?el("button",{class:"sm",text:"Change number",on:{click:()=>{E.wa=true;draw()}}}):null]):null,
+  a.wu&&!E.wu?el("div",{class:"row"},[el("span",{class:"h ok",text:"✓ WhatsApp username: "+a.wu}),el("button",{class:"sm",text:"Copy",on:{click:()=>{try{navigator.clipboard.writeText(a.wu);wm.textContent="Username copied. Search it in WhatsApp."}catch(e){}}}}),el("button",{class:"sm",text:"Change username",on:{click:()=>{E.wu=true;draw()}}})]):null,
+  E.wu?tip("Paste their WhatsApp username (no @ needed). You can add a phone number later too.","tl"):null,
+  E.wu?el("div",{class:"row"},[wui]):null,
+  E.wu?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save username",on:{click:wuFix}}),el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wu=false;draw()}}}),a.wu?el("button",{class:"sm",text:"Remove username",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp username removed"});a.wu="";delete wumap[a.id];saveWu();E.wu=false;touch(a);draw()}}}):null]):null,
+  waOk&&!a.wu&&!E.wu?el("div",{class:"row"},[el("button",{class:"sm",text:"Username",on:{click:()=>{E.wu=true;draw()}}})]):null,
   waOk?el("div",{class:"row"},[wmsg]):null,
   waEdit?tip("Paste their number with the country code. Saving it marks it as verified automatically.","tl"):null,
   waEdit?el("div",{class:"row"},[wi]):null,
   waEdit?wm:null,
-  waEdit?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null,!waOk?el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}):null]):null,
-  !waOk?tip("“No WhatsApp” hides this section. You can add a number any time.","tl"):null,
+  waEdit?el("div",{class:"row"},[el("button",{class:"p sm",text:"Save number",on:{click:waFix}}),waOk?el("button",{class:"sm",text:"Cancel",on:{click:()=>{E.wa=false;draw()}}}):null,!waOk&&!a.wu&&!E.wu?el("button",{class:"sm",text:"Username",on:{click:()=>{E.wu=true;draw()}}}):null,!waOk&&!a.wu?el("button",{class:"sm",text:"No WhatsApp",on:{click:()=>{a.nowa=true;delete wam[a.id];saveWam();a.log.push({d:today(),t:"No WhatsApp"});E.wa=false;touch(a);draw()}}}):null]):null,
+  !waOk?tip("“No WhatsApp” hides this section. You can add a number or username any time.","tl"):null,
   waOk&&E.wa?el("div",{class:"row"},[el("button",{class:"sm",text:"Remove number",on:{click:()=>{a.log.push({d:today(),t:"WhatsApp removed"});a.wa="";delete wam[a.id];saveWam();E.wa=false;touch(a);draw()}}})]):null]);
  /* follow-up */
  const nx=el("input",{type:"date",value:a.nx||""});nx.addEventListener("change",()=>{a.nx=nx.value;touch(a);draw()});
