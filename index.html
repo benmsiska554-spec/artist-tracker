@@ -1309,12 +1309,70 @@ function dueNote(test){
  const n=S.a.filter(isDue).map(a=>a.h);if(!test&&!n.length)return;
  const title=test?"Test alert":n.length+(n.length>1?" artists":" artist")+" to DM today",
   body=test?"Due alerts are working.":n.slice(0,6).join(", ")+(n.length>6?" +"+(n.length-6)+" more":"");
- notify(title,body,"due-"+today(),"due")}
+ notify(title,body,test?"test-"+Date.now():"due-"+today(),"due")}
 function dueCheck(){
  if(cfg.alerts!=="1"||!S.a.length||cfg.lastAlert===today())return;
  const d=new Date(),hm=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
  if(hm<(cfg.atime||"09:00"))return;
  cfg.lastAlert=today();aiSave();dueNote(false)}
+/* ---- Phone alerts through ntfy: scheduled ahead of time, so they arrive even when the app is closed ---- */
+const NTFY="https://ntfy.sh/";
+const nsGet=()=>{try{return JSON.parse(localStorage.getItem("ntfySched")||"{}")||{}}catch(e){return{}}};
+const nsSet=o=>{try{localStorage.setItem("ntfySched",JSON.stringify(o))}catch(e){}};
+const ntfyOn=()=>cfg.ntfyOn==="1"&&!!cfg.ntfyTopic;
+const seqOf=x=>String(x).replace(/[^A-Za-z0-9_-]/g,"_").slice(0,60);
+function ntfyPublish(seq,body,whenMs,pg,title){
+ const h={"Title":title||"Artist Tracker","Priority":"high","Tags":"bell","Click":location.href.split("#")[0]+(pg?"#"+pg:"")};
+ if(whenMs)h["Delay"]=String(Math.round(whenMs/1000));
+ return fetch(NTFY+encodeURIComponent(cfg.ntfyTopic)+(seq?"/"+seq:""),{method:"POST",headers:h,body:body,keepalive:true}).then(r=>{if(!r.ok)throw new Error("ntfy "+r.status)})}
+function ntfyDelete(seq){return fetch(NTFY+encodeURIComponent(cfg.ntfyTopic)+"/"+seq,{method:"DELETE",keepalive:true}).then(()=>{},()=>{})}
+function ntfyWanted(){
+ const now=Date.now(),lo=now+20000,hi=now+3*864e5-36e5,out={};
+ callsGet().filter(c=>!c.nt).forEach(c=>{const w=parseLocal(c.w).getTime();if(w>lo&&w<hi)out[seqOf("call-"+c.id)]={t:w,b:(c.name||"Artist")+(c.note?" · "+c.note:""),pg:"call",ti:"Call reminder"}});
+ const hm=String(cfg.atime||"09:00").split(":"),H=+hm[0]||9,M=+hm[1]||0;
+ for(let k=0;k<4;k++){const d=new Date();d.setDate(d.getDate()+k);const day=iso(d);d.setHours(H,M,0,0);const w=d.getTime();if(w<=lo||w>=hi)continue;
+  if(cfg.alerts==="1"&&!(k===0&&cfg.lastAlert===day)){const n=S.a.filter(a=>a.st!=="Not Active"&&a.nx&&a.nx<=day).length;if(n)out["due-"+day]={t:w,b:n+(n>1?" artists":" artist")+" to DM today",pg:"due",ti:"Follow-ups due"}}
+  if(cfg.newArtistAlerts==="1"&&cfg.newArtistAlertDay!==day){const n=incompleteNewArtists().length;if(n)out["newart-"+day]={t:w,b:n+" artist"+(n===1?"":"s")+" need details. Tap to review.",pg:"new-reminders",ti:"New artist reminder"}}}
+ return out}
+function ntfyCovered(tag){tag=String(tag||"");const k=tag.indexOf("call-")===0?seqOf(tag):tag.indexOf("new-artists-")===0?"newart-"+tag.slice(12):tag;return !!nsGet()[k]}
+let nsBusy=false,nsT=0;
+function ntfyLater(){clearTimeout(nsT);nsT=setTimeout(ntfySync,4000)}
+async function ntfySync(){
+ if(!ntfyOn()||nsBusy||navigator.onLine===false||!S.a.length)return;nsBusy=true;
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ try{
+  const want=ntfyWanted(),have=nsGet(),now=Date.now();
+  for(const k of Object.keys(have)){const h=have[k];
+   if(h.t<now-2*864e5){delete have[k];continue}
+   if(!want[k]&&h.t>now+15000){await ntfyDelete(k);delete have[k];nsSet(have);await sleep(700)}}
+  for(const k of Object.keys(want)){const w=want[k],h=have[k];
+   if(h&&h.t===w.t&&h.b===w.b)continue;
+   if(h&&h.t>now+15000){await ntfyDelete(k);await sleep(1500)}
+   await ntfyPublish(k,w.b,w.t,w.pg,w.ti);have[k]={t:w.t,b:w.b};nsSet(have);await sleep(700)}
+  nsSet(have)}catch(e){}finally{nsBusy=false}}
+function ntfyBox(){
+ const topic=cfg.ntfyTopic||"",on=ntfyOn(),box=el("div",{style:"display:grid;gap:10px"}),msg=el("div",{class:"mu",role:"status"});
+ box.appendChild(el("div",{class:"mu",style:"font-weight:600",text:"Phone alerts when the app is closed"}));
+ box.appendChild(tip("Your alerts are scheduled with the free ntfy app, so they arrive on your phone even when Artist Tracker is closed. They show up from the ntfy app, not from this app. Alerts are scheduled up to 3 days ahead, so open Artist Tracker at least every 3 days. The alert text (artist names and notes) passes through ntfy.sh, and your topic name works like a password, so don’t share it.","tl"));
+ const test=()=>{msg.textContent="Sending…";ntfyPublish("","Phone alerts are working. You can close the app.",0,"","Artist Tracker test").then(()=>{msg.textContent="Sent. It should arrive on your phone in a few seconds."},()=>{msg.textContent="Couldn’t reach ntfy. Check your internet and try again."})};
+ if(!topic){
+  box.appendChild(el("div",{class:"row"},[el("button",{class:"p sm",text:"Set up phone alerts",on:{click:()=>{const r=new Uint8Array(16);crypto.getRandomValues(r);cfg.ntfyTopic="artist-tracker-"+[...r].map(x=>(x%36).toString(36)).join("");aiSave();draw()}}})]))}
+ else if(!on){
+  const inp=el("input",{value:topic,readonly:"readonly","aria-label":"Your ntfy topic",style:"width:100%"});
+  box.appendChild(el("div",{class:"mu",text:"1. Install the ntfy app."}));
+  box.appendChild(el("div",{class:"row"},[el("a",{class:"sm",href:"https://play.google.com/store/apps/details?id=io.heckel.ntfy",target:"_blank",rel:"noopener",text:"Get ntfy on Google Play",style:"text-decoration:none;display:inline-block"})]));
+  box.appendChild(el("div",{class:"mu",text:"2. Open ntfy, tap +, and subscribe to exactly this topic:"}));
+  box.appendChild(inp);
+  box.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Copy topic",on:{click:()=>{try{navigator.clipboard.writeText(topic).then(()=>{msg.textContent="Copied."})}catch(e){inp.select()}}}})]));
+  box.appendChild(el("div",{class:"mu",text:"3. Send a test. When it arrives on your phone, tap “It arrived”."}));
+  box.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Send test",on:{click:test}}),el("button",{class:"p sm",text:"It arrived",on:{click:()=>{cfg.ntfyOn="1";aiSave();draw();ntfySync()}}}),el("button",{class:"sm",text:"Start over",on:{click:()=>{cfg.ntfyTopic="";aiSave();draw()}}})]));
+  box.appendChild(msg)}
+ else{
+  const n=Object.values(nsGet()).filter(x=>x.t>Date.now()).length;
+  box.appendChild(el("div",{class:"mu",text:"On. "+n+" alert"+(n===1?"":"s")+" scheduled with ntfy."}));
+  box.appendChild(el("div",{class:"row"},[el("button",{class:"sm",text:"Send test",on:{click:test}}),el("button",{class:"sm",text:"Turn off",on:{click:()=>{const h=nsGet();Object.keys(h).forEach(k=>{if(h[k].t>Date.now())ntfyDelete(k)});nsSet({});cfg.ntfyOn="";aiSave();draw()}}})]));
+  box.appendChild(msg)}
+ return box}
 function alertBox(){
  const on=cfg.alerts==="1",perm=("Notification" in window)?Notification.permission:"unsupported",
   t=el("input",{type:"time",value:cfg.atime||"09:00","aria-label":"Alert time"});
@@ -1330,7 +1388,7 @@ function alertBox(){
   el("div",{class:"divider"}),
   el("div",{class:"mu",style:"font-weight:600",text:"New artist detail reminders"}),
   tip("When enabled, a New artist reminder appears on the Home screen. Tap it to see newly added artists with missing profile details, then tap an artist to open their profile. You’ll also get a daily notification while the app is open or running in the background. It cannot wake a fully closed app. Details are considered filled when Instagram, WhatsApp (or No WhatsApp), interest, project, stage, sound/references, release and notes are entered.","tl"),
-  el("div",{class:"row"},[el("button",{class:"sm"+(cfg.newArtistAlerts==="1"?" on":""),text:cfg.newArtistAlerts==="1"?"New artist reminders: On":"New artist reminders: Off",on:{click:()=>{cfg.newArtistAlerts=cfg.newArtistAlerts==="1"?"":"1";cfg.newArtistAlertDay="";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}if(cfg.newArtistAlerts==="1")ask().then(()=>{newArtistCheck();draw()});else draw()}}})])])}
+  el("div",{class:"row"},[el("button",{class:"sm"+(cfg.newArtistAlerts==="1"?" on":""),text:cfg.newArtistAlerts==="1"?"New artist reminders: On":"New artist reminders: Off",on:{click:()=>{cfg.newArtistAlerts=cfg.newArtistAlerts==="1"?"":"1";cfg.newArtistAlertDay="";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}if(cfg.newArtistAlerts==="1")ask().then(()=>{newArtistCheck();draw()});else draw()}}})]),el("div",{class:"divider"}),ntfyBox()])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
 const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks","new-reminders"];
@@ -1389,7 +1447,7 @@ const AIP={
  gemini:{n:"Gemini",k:"gkey",m:"model",dm:"gemini-flash-latest",ok:"gok",img:99,aud:1,h:"Handles recordings and voice well. The free tier may train on your data outside the UK, EU and Switzerland, so only confirm if your key is on a paid billing plan. Get a key at aistudio.google.com/apikey"},
  openrouter:{n:"OpenRouter",k:"okey",m:"omodel",dm:"openrouter/free",img:4,np:1,h:"Backup only. Free models there may log prompts, so it is skipped in privacy mode. Get a key at openrouter.ai/keys"}};
 const AIO=["groq","gemini","openrouter"];
-const aiSave=()=>{try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}};
+const aiSave=()=>{try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}ntfyLater()};
 if(!cfg.fdef){cfg.fdef="1";if(!cfg.fmin&&!cfg.fmax){cfg.fmin="300";cfg.fmax="20K"}aiSave()}
 const aiPriv=()=>cfg.priv!=="0";
 function aiOk(id,t){const p=AIP[id];if(!cfg[p.k])return false;if(t==="aud"&&!p.aud)return false;if(aiPriv()&&(p.np||cfg[p.ok]!=="1"))return false;return true}
@@ -2197,7 +2255,7 @@ function findPage(v,V){
 
 /* ---- Calls: reminders to phone an artist. Kept on this device, with an alert at the time. ---- */
 const callsGet=()=>{const l=lsGet("calls",[]);return Array.isArray(l)?l.filter(c=>c&&c.id&&c.w):[]};
-const callsSet=l=>lsSet("calls",l);
+const callsSet=l=>{lsSet("calls",l);ntfyLater()};
 const pad2=n=>String(n).padStart(2,"0");
 const fmtWhen=w=>{const d=typeof parseLocal==="function"?parseLocal(w):new Date(w);if(isNaN(d))return String(w);return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
 function parseWhen(t){
@@ -2227,6 +2285,7 @@ function parseWhen(t){
 function parseLocal(w){const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(String(w||""));if(!m)return new Date(w);return new Date(+m[1],+m[2]-1,+m[3],+m[4],+m[5],0,0)}
 function notify(title,body,tag,pg){
  const bar=()=>alertBar(title+": "+body,pg);
+ if(ntfyOn()&&ntfyCovered(tag)){bar();return}
  /* Phone notification first. The in-app banner is only a fallback when notifications aren't allowed or fail. */
  if(!("Notification" in window)||Notification.permission!=="granted"){bar();return}
  const opts={body:body||"",tag:tag||"at",vibrate:[200,100,200],requireInteraction:true,data:{url:location.href.split("#")[0]+(pg?"#"+pg:"")}};
@@ -2576,7 +2635,7 @@ window.addEventListener("online",flush);
  window.addEventListener("scroll",()=>{if(!tk){tk=true;requestAnimationFrame(upd)}},{passive:true});
  window.addEventListener("hashchange",()=>{show();ly=window.scrollY});
  window.addEventListener("resize",()=>{show();ly=window.scrollY});
- document.addEventListener("focusin",e=>{if(e.target&&e.target.closest&&e.target.closest("#tabs"))show()})})();setInterval(dueCheck,60000);setInterval(newArtistCheck,60000);setInterval(callCheck,20000);callCheck();scheduleCallTimers();document.addEventListener("visibilitychange",()=>{if(!document.hidden){dueCheck();newArtistCheck();callCheck();scheduleCallTimers()}});
+ document.addEventListener("focusin",e=>{if(e.target&&e.target.closest&&e.target.closest("#tabs"))show()})})();setInterval(dueCheck,60000);setInterval(newArtistCheck,60000);setInterval(callCheck,20000);setInterval(ntfySync,300000);setTimeout(ntfySync,8000);document.addEventListener("visibilitychange",()=>{if(document.hidden)ntfySync()});callCheck();scheduleCallTimers();document.addEventListener("visibilitychange",()=>{if(!document.hidden){dueCheck();newArtistCheck();callCheck();scheduleCallTimers()}});
  try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.type==="notif-click"){if(String(e.data.tag||"").indexOf("call")===0)openPage("call");else if(String(e.data.tag||"").indexOf("due")===0)openPage("due")}})}catch(x){}
 /* bottom bar: slide it down to hide it, tap or slide up the small handle to bring it back */
 (function(){
