@@ -557,7 +557,7 @@ let TASKS=[];
 try{TASKS=JSON.parse(localStorage.getItem("artistTasks")||"[]");if(!Array.isArray(TASKS))TASKS=[]}catch(e){TASKS=[]}
 TASKS=TASKS.filter(t=>t&&t.id);
 function taskList(){return TASKS}
-function saveTasks(){try{localStorage.setItem("artistTasks",JSON.stringify(TASKS))}catch(e){status("Could not save tasks on this device.")}}
+function saveTasks(){try{localStorage.setItem("artistTasks",JSON.stringify(TASKS))}catch(e){status("Could not save tasks on this device.")}try{xDel("tasks",TASKS);xLater()}catch(e){}}
 const taskId=()=>"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const PINI='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>';
 const PINF='<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 14v7"/></svg>';
@@ -1300,7 +1300,7 @@ function settings(v){
   return}
  const ST=S.syncTab||"connect";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:8px;gap:4px;flex-wrap:nowrap"},[["connect","Connect"],["file","File"],["link","Link"],["alerts","Alerts"],["tidy","Tidy"]].map(x=>el("button",{class:"sm"+(ST===x[0]?" on":""),"aria-pressed":ST===x[0]?"true":"false",style:"font-size:11.5px;padding:4px 9px;min-height:0;height:auto;line-height:1.2;flex:0 0 auto;box-shadow:none",text:x[1],on:{click:()=>{S.syncTab=x[0];draw()}}}))));
- if(ST==="file")v.appendChild(syncBox("file"));else if(ST==="link")v.appendChild(syncBox());else if(ST==="alerts")v.appendChild(alertBox());else if(ST==="tidy")v.appendChild(tidyBox());else v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),backupRow(),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored on this device. To use them on another device, use the File tab (encrypted) or Link tab above instead of typing them again.","tl")]))}
+ if(ST==="file")v.appendChild(syncBox("file"));else if(ST==="link")v.appendChild(syncBox());else if(ST==="alerts")v.appendChild(alertBox());else if(ST==="tidy")v.appendChild(tidyBox());else v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load();try{xSync(true).then(()=>draw())}catch(e){}}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),backupRow(),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored on this device. To use them on another device, use the File tab (encrypted) or Link tab above instead of typing them again.","tl")]))}
 /* due alerts (while the app is open or running in the background) */
 function alertBar(text,pg){const o=$("abar");if(o)o.remove();
  const b=el("div",{class:"box",id:"abar"},[el("div",{class:"row"},[el("div",{class:"grow",style:"font-weight:600",text:text}),el("button",{class:"sm",text:"Open",on:{click:()=>{b.remove();S.chip="";openPage(pg||"due")}}}),el("button",{class:"sm",text:"Dismiss",on:{click:()=>b.remove()}})])]);
@@ -1412,6 +1412,8 @@ function backupRow(){
  fi.addEventListener("change",()=>{const f=fi.files[0];fi.value="";if(f)restoreData(f,msg)});
  return el("div",{style:"display:grid;gap:8px;margin:10px 0"},[
   el("div",{class:"row"},[el("button",{text:"Download full backup",on:{click:backupAll}}),el("button",{text:"Restore tasks and calls",on:{click:()=>fi.click()}}),fi]),
+  el("div",{class:"row"},[el("button",{text:"Sync tasks and calls now",on:{click:()=>{xSync(true).then(()=>draw())}}})]),
+  el("div",{class:"mu",role:"status",text:XS.msg||"Tasks and call reminders also save to your Google Sheet, in the Tasks and Calls tabs, so they show on any phone you sign in on."}),
   el("div",{class:"mu",text:"The full backup holds your artists, tasks and call reminders in one file. It leaves out your keys and settings. Keep it somewhere safe, for example in Google Drive."}),msg])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
@@ -2279,7 +2281,79 @@ function findPage(v,V){
 
 /* ---- Calls: reminders to phone an artist. Kept on this device, with an alert at the time. ---- */
 const callsGet=()=>{const l=lsGet("calls",[]);return Array.isArray(l)?l.filter(c=>c&&c.id&&c.w):[]};
-const callsSet=l=>{lsSet("calls",l);ntfyLater()};
+const callsSet=l=>{try{xStamp("calls",l)}catch(e){}lsSet("calls",l);ntfyLater();try{xLater()}catch(e){}};
+/* ---- Sync tasks and calls with the Google Sheet (tabs "Tasks" and "Calls") ----
+   Newest edit wins, item by item. Deletions are remembered so a deleted item doesn't come back.
+   Nothing here touches the artist sync. If the Google script isn't updated yet, nothing is sent. */
+var XS={busy:false,timer:0,again:false,mute:false,want:false,last:0,ok:null,msg:""},XM=null;
+function xh(s){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return(4294967296*(2097151&h2)+(h1>>>0)).toString(36)}
+function xmGet(){if(!XM){XM=lsGet("xsync",null);if(!XM||typeof XM!=="object")XM={}}["tasks","calls"].forEach(k=>{if(!XM[k]||typeof XM[k]!=="object")XM[k]={};const M=XM[k];M.ids=M.ids||{};M.tomb=M.tomb||{};M.tp=M.tp||{}});return XM}
+function xmSave(){lsSet("xsync",XM)}
+function xsig(it){return xh(JSON.stringify(it,(k,v)=>k==="updated"?undefined:v))}
+function xsum(kind,it){const s=kind==="tasks"?(it.folder?it.folder+": ":"")+String(it.text||"").split("\n")[0]:String(it.name||"")+(it.w?" · "+String(it.w):"");return s.slice(0,120)}
+/* note deletions the moment they happen (cheap: ids only), so the delete time is the real one */
+function xDel(kind,list){
+ const M=xmGet()[kind],now=Date.now(),seen={};list.forEach(it=>{if(it&&it.id)seen[it.id]=1});
+ const gone=Object.keys(M.ids).filter(id=>!seen[id]);if(!gone.length)return;
+ /* if most of the list suddenly vanished, assume the phone lost it and don't tell the Sheet to delete it all */
+ if(gone.length>=8&&gone.length>=Object.keys(M.ids).length*0.6){XS.warn=true;return}
+ gone.forEach(id=>{if(M.ids[id].p>0)M.tomb[id]=now;delete M.ids[id]});xmSave()}
+/* give every local item a version time; notice deletions */
+function xStamp(kind,list){
+ const M=xmGet()[kind],now=Date.now(),seen={};
+ list.forEach(it=>{if(!it||!it.id)return;const id=it.id,s=xsig(it);let b=M.ids[id];seen[id]=1;
+  if(M.tomb[id]&&!b){it.updated=now;delete M.tomb[id];delete M.tp[id]}
+  if(!b){if(!it.updated)it.updated=now;M.ids[id]={s:s,u:it.updated,p:0}}
+  else if(b.s!==s){if(it.updated===b.u)it.updated=now;b.s=s;b.u=it.updated}});
+ xDel(kind,list);xmSave()}
+/* bring in what the Sheet has; returns true if this phone's data changed */
+function xApply(kind,items){
+ const M=xmGet()[kind],isT=kind==="tasks",list=isT?TASKS:callsGet();let ch=false;
+ const at=id=>{for(let i=0;i<list.length;i++)if(list[i].id===id)return i;return-1};
+ items.forEach(si=>{
+  const id=String(si.id),su=Number(si.updated)||0,i=at(id),lo=i<0?null:list[i],lu=lo?(lo.updated||0):0;
+  if(si.deleted){
+   if(lo&&lu<=su){list.splice(i,1);delete M.ids[id];M.tomb[id]=su;M.tp[id]=su;ch=true}
+   else if(!lo&&(M.tomb[id]||0)<su){M.tomb[id]=su;M.tp[id]=su}
+   return}
+  if(!si.data||typeof si.data!=="object")return;
+  const data=Object.assign({},si.data,{id:id,updated:su});
+  if(!lo){if((M.tomb[id]||0)>=su)return;list.push(data);delete M.tomb[id];delete M.tp[id];M.ids[id]={s:xsig(data),u:su,p:su};ch=true}
+  else if(su>lu){Object.keys(lo).forEach(k=>{delete lo[k]});Object.assign(lo,data);M.ids[id]={s:xsig(lo),u:su,p:su};ch=true}
+  else if(su===lu&&M.ids[id])M.ids[id].p=Math.max(M.ids[id].p||0,su)});
+ if(ch){xmSave();XS.mute=true;try{if(isT)saveTasks();else callsSet(list)}finally{XS.mute=false}}
+ return ch}
+/* what the Sheet doesn't have yet */
+function xPending(kind){
+ const M=xmGet()[kind],list=kind==="tasks"?TASKS:callsGet(),out=[];
+ list.forEach(it=>{const b=M.ids[it.id];if(b&&(it.updated||0)>(b.p||0))out.push({id:it.id,updated:it.updated||0,deleted:false,summary:xsum(kind,it),data:it})});
+ Object.keys(M.tomb).forEach(id=>{if((M.tomb[id]||0)>(M.tp[id]||0))out.push({id:id,updated:M.tomb[id],deleted:true,summary:"",data:null})});
+ return out}
+function xcall(kind,items){
+ if(!cfg.url||!cfg.token)return Promise.reject(new Error("no url"));
+ const p=items?fetch(cfg.url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:cfg.token,kind:kind,items:items})}):fetch(cfg.url+"?token="+encodeURIComponent(cfg.token)+"&kind="+kind);
+ return p.then(r=>r.json()).then(j=>{if(j&&j.error)throw new Error(j.error);return j})}
+function xtyping(){const e=document.activeElement;return!!e&&(/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)||e.isContentEditable===true)}
+function xLater(ms){if(!XS||XS.mute)return;XS.want=true;if(XS.busy){XS.again=true;return}clearTimeout(XS.timer);XS.timer=setTimeout(()=>{xSync(false)},ms||2500)}
+function xSync(manual){
+ if(XS.busy)return Promise.resolve();
+ if(!cfg.url||!cfg.token){XS.msg="Add your script link and secret word first.";return Promise.resolve()}
+ XS.busy=true;XS.want=false;XS.msg="Syncing…";XS.warn=false;
+ try{xStamp("tasks",TASKS);try{localStorage.setItem("artistTasks",JSON.stringify(TASKS))}catch(e){}
+  const l=callsGet();xStamp("calls",l);lsSet("calls",l)}catch(e){}
+ const one=kind=>xcall(kind).then(j=>{
+  if(!j||!Array.isArray(j.items))throw new Error("old-script");
+  const ch=xApply(kind,j.items),pend=xPending(kind);
+  if(!pend.length)return ch;
+  return xcall(kind,pend).then(r=>{if(!r||r.ok!==true)throw new Error("push");
+   const M=xmGet()[kind];pend.forEach(p=>{if(p.deleted)M.tp[p.id]=p.updated;else if(M.ids[p.id])M.ids[p.id].p=p.updated});xmSave();return ch})});
+ return one("tasks").then(a=>one("calls").then(b=>a||b)).then(ch=>{
+   XS.ok=true;XS.last=Date.now();XS.msg="Tasks and calls synced at "+new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+".";
+   if(ch&&!xtyping())draw()})
+  .catch(e=>{XS.ok=false;const old=e&&e.message==="old-script";
+   XS.msg=old?"Your Google script hasn’t been updated yet, so tasks and calls are only on this phone.":"Couldn’t sync tasks and calls ("+String(e&&e.message||e).replace(/\s+/g," ").slice(0,70)+"). Will try again.";
+   if(!old)xLater(60000)})
+  .then(()=>{XS.busy=false;if(XS.again){XS.again=false;xLater(1500)}})}
 const pad2=n=>String(n).padStart(2,"0");
 const fmtWhen=w=>{const d=typeof parseLocal==="function"?parseLocal(w):new Date(w);if(isNaN(d))return String(w);return d.toLocaleDateString(undefined,{weekday:"short",day:"numeric",month:"short"})+" · "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})};
 function parseWhen(t){
@@ -2645,6 +2719,10 @@ loadDirty();
 spBoot();
 if(!cfg.url&&!location.hash)location.replace("#set");
 draw();if(cfg.url)load();
+if(cfg.url)setTimeout(()=>{try{xSync(false)}catch(e){}},3500);
+document.addEventListener("visibilitychange",()=>{if(!cfg.url)return;if(document.hidden){if(XS.want)xSync(false)}else if(Date.now()-XS.last>30000)xSync(false)});
+window.addEventListener("online",()=>xLater(1500));
+setInterval(()=>{if(!document.hidden&&cfg.url&&Date.now()-XS.last>170000)xSync(false)},180000);
 window.addEventListener("hashchange",()=>{draw();window.scrollTo(0,(route()||pageOf())?0:(S.sy||0))});
 window.addEventListener("online",flush);
 (function(){const root=document.documentElement;let ly=window.scrollY,tk=false;
