@@ -1300,7 +1300,7 @@ function settings(v){
   return}
  const ST=S.syncTab||"connect";
  v.appendChild(el("div",{class:"row",style:"margin-bottom:8px;gap:4px;flex-wrap:nowrap"},[["connect","Connect"],["file","File"],["link","Link"],["alerts","Alerts"],["tidy","Tidy"]].map(x=>el("button",{class:"sm"+(ST===x[0]?" on":""),"aria-pressed":ST===x[0]?"true":"false",style:"font-size:11.5px;padding:4px 9px;min-height:0;height:auto;line-height:1.2;flex:0 0 auto;box-shadow:none",text:x[1],on:{click:()=>{S.syncTab=x[0];draw()}}}))));
- if(ST==="file")v.appendChild(syncBox("file"));else if(ST==="link")v.appendChild(syncBox());else if(ST==="alerts")v.appendChild(alertBox());else if(ST==="tidy")v.appendChild(tidyBox());else v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored on this device. To use them on another device, use the File tab (encrypted) or Link tab above instead of typing them again.","tl")]))}
+ if(ST==="file")v.appendChild(syncBox("file"));else if(ST==="link")v.appendChild(syncBox());else if(ST==="alerts")v.appendChild(alertBox());else if(ST==="tidy")v.appendChild(tidyBox());else v.appendChild(el("div",{class:"box det"},[f("url","Google script link (ends in /exec)","https://script.google.com/macros/s/…/exec"),f("token","Secret word (same as TOKEN in the script)","",""),el("div",{class:"row"},[el("button",{class:"p",text:"Save and sync",on:{click:()=>{S.tab="due";load()}}}),el("button",{text:"Download backup (CSV)",on:{click:backup}})]),backupRow(),tip("Offline: after your first visit the app opens without internet. Changes you make offline are kept on this device and sync to your Google Sheet when you’re back online. Voice, chat reading and profile pictures need internet.","tl"),tip("Settings are stored on this device. To use them on another device, use the File tab (encrypted) or Link tab above instead of typing them again.","tl")]))}
 /* due alerts (while the app is open or running in the background) */
 function alertBar(text,pg){const o=$("abar");if(o)o.remove();
  const b=el("div",{class:"box",id:"abar"},[el("div",{class:"row"},[el("div",{class:"grow",style:"font-weight:600",text:text}),el("button",{class:"sm",text:"Open",on:{click:()=>{b.remove();S.chip="";openPage(pg||"due")}}}),el("button",{class:"sm",text:"Dismiss",on:{click:()=>b.remove()}})])]);
@@ -1389,6 +1389,30 @@ function alertBox(){
   el("div",{class:"mu",style:"font-weight:600",text:"New artist detail reminders"}),
   tip("When enabled, a New artist reminder appears on the Home screen. Tap it to see newly added artists with missing profile details, then tap an artist to open their profile. You’ll also get a daily notification while the app is open or running in the background. It cannot wake a fully closed app. Details are considered filled when Instagram, WhatsApp (or No WhatsApp), interest, project, stage, sound/references, release and notes are entered.","tl"),
   el("div",{class:"row"},[el("button",{class:"sm"+(cfg.newArtistAlerts==="1"?" on":""),text:cfg.newArtistAlerts==="1"?"New artist reminders: On":"New artist reminders: Off",on:{click:()=>{cfg.newArtistAlerts=cfg.newArtistAlerts==="1"?"":"1";cfg.newArtistAlertDay="";try{localStorage.setItem("cfg",JSON.stringify(cfg))}catch(e){}if(cfg.newArtistAlerts==="1")ask().then(()=>{newArtistCheck();draw()});else draw()}}})]),el("div",{class:"divider"}),ntfyBox()])}
+/* ---- full backup: artists + tasks + call reminders ---- */
+function backupAll(){
+ const data={app:"artist-tracker",v:1,saved:new Date().toISOString(),tasks:TASKS,calls:callsGet(),artists:S.a.map(toRow)};
+ const u=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+ const l=el("a",{href:u,download:"artist-tracker-backup-"+today()+".json"});document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+function restoreData(file,out){
+ const fr=new FileReader();
+ fr.onerror=()=>{out.textContent="Couldn’t read that file."};
+ fr.onload=()=>{try{
+  let d;try{d=JSON.parse(String(fr.result).replace(/^\ufeff/,""))}catch(e){out.textContent="That file isn’t a backup I can read.";return}
+  if(!d||d.app!=="artist-tracker"){out.textContent="That doesn’t look like an Artist Tracker backup.";return}
+  const merge=(cur,inc)=>{const m=new Map(cur.map(x=>[x.id,x]));let add=0,upd=0;inc.forEach(x=>{if(!x||!x.id)return;const o=m.get(x.id);if(!o){m.set(x.id,x);add++}else if((x.updated||0)>(o.updated||0)){m.set(x.id,x);upd++}});return[[...m.values()],add,upd]};
+  const t=merge(Array.isArray(TASKS)?TASKS:[],Array.isArray(d.tasks)?d.tasks:[]),c=merge(callsGet(),Array.isArray(d.calls)?d.calls:[]);
+  TASKS=t[0];saveTasks();callsSet(c[0]);
+  S.bkMsg="Restored "+t[1]+" new task"+(t[1]===1?"":"s")+" and "+c[1]+" new call reminder"+(c[1]===1?"":"s")+(t[2]?" ("+t[2]+" task"+(t[2]===1?"":"s")+" updated to the newer copy)":"")+". Nothing on this phone was deleted.";
+  draw()}catch(e){out.textContent="Something went wrong reading that backup. Nothing was changed."}};
+ fr.readAsText(file)}
+function backupRow(){
+ const msg=el("div",{class:"mu",role:"status",text:S.bkMsg||""});S.bkMsg="";
+ const fi=el("input",{type:"file",accept:".json,application/json",style:"display:none","aria-label":"Choose a backup file"});
+ fi.addEventListener("change",()=>{const f=fi.files[0];fi.value="";if(f)restoreData(f,msg)});
+ return el("div",{style:"display:grid;gap:8px;margin:10px 0"},[
+  el("div",{class:"row"},[el("button",{text:"Download full backup",on:{click:backupAll}}),el("button",{text:"Restore tasks and calls",on:{click:()=>fi.click()}}),fi]),
+  el("div",{class:"mu",text:"The full backup holds your artists, tasks and call reminders in one file. It leaves out your keys and settings. Keep it somewhere safe, for example in Google Drive."}),msg])}
 function backup(){const q=v=>'"'+String(v==null?"":v).replace(/"/g,'""')+'"';const csv="\ufeff"+C.map(c=>q(c[1])).join(",")+"\n"+S.a.map(a=>{const r=toRow(a);return C.map(c=>q(r[c[1]])).join(",")}).join("\n");
  const u=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));const l=el("a",{href:u,download:"artists-"+today()+".csv"});document.body.appendChild(l);l.click();l.remove()}
 const PAGES=["due","wait","all","call","find","find-db","find-sp","find-shots","find-reel","find-web","sheet","set","new","tasks","new-reminders"];
