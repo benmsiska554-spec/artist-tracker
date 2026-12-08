@@ -869,7 +869,14 @@ function flush(){
  const ids=Object.keys(S.dirty);if(!ids.length)return;
  ids.forEach(i=>delete S.dirty[i]);saveDirty();
  call({action:"save",rows:ids.map(find).filter(Boolean).map(toRow)}).then(()=>status("Saved ✓")).catch(()=>{ids.forEach(i=>S.dirty[i]=1);saveDirty();status("Offline. Changes saved on this device, will sync later.");clearTimeout(ft);ft=setTimeout(flush,15000)})}
-const isDue=a=>a.st!=="Not Active"&&a.nx&&a.nx<=today();
+const DMCOOL=3; /* days an artist you DM'd stays off DM now; they return after that if still due */
+const dmed=a=>!!(a.last&&a.nx&&a.last>=a.nx&&a.last>=add(1-DMCOOL));
+const isDue=a=>a.st!=="Not Active"&&a.nx&&a.nx<=today()&&!dmed(a);
+function dmDone(a){
+ S.dmUndo={id:a.id,snap:structuredClone(a),h:a.h};
+ a.last=today();a.nx=add(DMCOOL);a.log.push({d:today(),t:"DM’d, next in "+DMCOOL+"d"});
+ const y=window.scrollY;touch(a);draw();window.scrollTo(0,y)}
+function dmBar(){const u=S.dmUndo;return el("div",{class:"row",role:"status",style:"margin-bottom:10px;gap:10px;align-items:center"},[el("span",{class:"mu",text:"✓ "+u.h+" DM’d. Back on the list in "+DMCOOL+" days."}),el("button",{class:"sm",text:"Undo",on:{click:()=>{const a=find(u.id);if(a){Object.assign(a,u.snap);touch(a)}S.dmUndo=null;draw()}}})])}
 const noDate=a=>a.st!=="Not Active"&&!a.nx;
 function rank(a){const b=a.tabs.includes("Definitely")?-2:a.tabs.includes("Buying")?-1:0;const i={hot:0,warm:1,"light warm":2}[a.il];return b*10+(i===undefined?3:i)}
 function chipOk(a,c){
@@ -890,7 +897,7 @@ function fld(a,k,ph,area){const i=el(area?"textarea":"input",{value:a[k]||"",pla
  return i}
 function sel(a,k,o){const s=el("select",{"aria-label":k},o.map(v=>el("option",{value:v,text:v||"—"})));s.value=a[k]||"";s.addEventListener("change",()=>{a[k]=s.value;touch(a);draw()});return s}
 const route=()=>{const m=/^#a-(.+)$/.exec(location.hash);if(!m)return null;try{return decodeURIComponent(m[1])}catch(e){return m[1]}};
-function go(id){S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
+function go(id){S.dmUndo=null;S.edit={ig:false,wa:false};S.pnote="";S.undo=null;S.sy=window.scrollY;S.nav=true;location.hash="a-"+encodeURIComponent(id)}
 function back(){if(S.nav){S.nav=false;history.back()}else location.hash=""}
 const isSheet=()=>location.hash==="#sheet";const isNew=()=>location.hash==="#new";
 function lab(t,i){return el("label",{class:"mu",text:t},[i])}
@@ -1057,14 +1064,14 @@ function avatar(a,sz){
  if(have)put(e[1]);
  if(!e||age>(have?30:3)*864e5)avGet(h).then(v=>{if(have)return;if(v==="direct")put(avUrl(h));else if(v)put(v)});
  return d}
-function card(a){
+function card(a,dm){
  const od=a.nx&&a.nx<today()?diff(today(),a.nx):0;
  const m=a.rem&&a.rem!=="nb"?" · owes $"+a.rem:a.fee&&a.fee!=="nb"?" · fee $"+a.fee:"";
  const c=el("div",{class:"card",on:{click:()=>go(a.id)}});
  c.appendChild(el("div",{class:"top",style:"align-items:center;gap:12px"},[
   avatar(a,34),
   el("div",{},[el("div",{},[el("a",{class:"h",href:"#a-"+encodeURIComponent(a.id),"aria-label":"Open "+a.h,text:a.h,on:{click:e=>e.preventDefault()}}),a.il?el("span",{class:"b "+(a.il==="hot"?"hot":a.il.includes("warm")?"warm":"cool"),text:a.il}):null,a.tabs.includes("Buying")||a.tabs.includes("Definitely")?el("span",{class:"b ok",text:"buying"}):null,a.tabs.includes("Moving")?el("span",{class:"b cool",text:"moving fwd"+(a.rk?" #"+a.rk:"")}):null,el("a",{class:"b",href:"https://instagram.com/"+igOf(a),target:"_blank",rel:"noopener",text:"IG",title:"Open Instagram",on:{click:e=>e.stopPropagation()}}),(a.wa||a.wu)?el("a",{class:"b",href:"https://wa.me/"+(a.wa||a.wu),target:"_blank",rel:"noopener",text:"WA",title:"Open WhatsApp",on:{click:e=>e.stopPropagation()}}):null,a.ig?el("span",{class:"b ok",text:"✓ verified"}):null]),el("div",{class:"mu",text:(a.tabs.includes("Moving")&&a.step?"Next: "+a.step.slice(0,50)+" · ":"")+(a.n||"").slice(0,90)+m})]),
-  el("div",{class:"mu",style:"text-align:right;white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"})]));
+  el("div",{style:"display:grid;gap:6px;justify-items:end;flex:none"},[el("div",{class:"mu",style:"white-space:nowrap",text:(a.nx?(od?od+"d overdue":pretty(a.nx)):(a.nt||"no date"))+"  ›"}),dm?el("button",{class:"sm","aria-label":"Mark "+a.h+" as DM’d today",text:"DM’d ✓",on:{click:e=>{e.stopPropagation();dmDone(a)}}}):null])]));
  return c}
 function sheetView(v){
  v.appendChild(el("div",{},[tip("Pinch anywhere to zoom and drag to move around. Drag the bar at the right edge of a heading to resize a column, and the bar at the bottom of an artist’s first cell to resize that row (double-tap a bar to reset it; with a keyboard, focus a bar and use the arrow keys). Tap a cell to edit, a heading to sort. Changes save to your Google Sheet.","tl")]));
@@ -1426,7 +1433,8 @@ function listPage(v,V){
  v.className="lst";v.appendChild(backRow({due:"DM now",wait:"Set follow up date",all:"All artists"}[V]));
  v.appendChild(el("div",{class:"row"},[(()=>{const i=el("input",{value:S.q,placeholder:"Search artists or notes",class:"grow"});i.addEventListener("input",()=>{S.q=i.value;const p=i.selectionStart;draw();const j=$("view").querySelector("input");j.focus();j.setSelectionRange(p,p)});return i})()]));
  {const cr=el("div",{class:"row chips",style:"flex-wrap:nowrap;gap:5px;width:100%;overflow:visible;background:none;box-shadow:none;border:0;padding:2px 0 8px;margin-bottom:12px"},[["hot","Hot"],["buy","Buying"],["move","Moving forward"],["owed","Owes money"]].map(x=>el("button",{class:"sm"+(S.chip===x[0]?" on":""),style:"flex:0 0 auto;min-width:0;white-space:nowrap;font-size:clamp(11px,3.5vw,15px);padding:7px clamp(6px,2.2vw,12px);min-height:0;height:auto;line-height:1.2",text:x[1],on:{click:()=>{S.chip=S.chip===x[0]?"":x[0];draw()}}},[el("span",{"aria-hidden":"true",style:"margin-left:.4em;font-size:.82em;font-weight:600;opacity:.65",text:String(chipN(x[0]))})])));v.appendChild(cr);fitChips(cr)}
- const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a)));
+ if(V!=="due")S.dmUndo=null;if(V==="due"&&S.dmUndo)v.insertBefore(dmBar(),v.children[1]||null);
+ const r=rows();r.slice(0,150).forEach(a=>v.appendChild(card(a,V==="due")));
  $("msg").textContent=!S.a.length?(cfg.url?"No artists yet. Check Settings.":"Open Settings and add your script link."):!r.length?"Nothing here. Nice.":r.length>150?"Showing 150 of "+r.length+". Use search or filters.":""}
 function draw(){
  /* redrawing the SAME artist page (after a save) keeps your scroll position; the tab is kept by tabsFor */
